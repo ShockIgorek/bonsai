@@ -52,10 +52,17 @@ window.nav = navIndex;
 
 initRouter();
 
-// Галерея состояний для пошаговой правки интерфейса: ?ui=states
-if (new URLSearchParams(window.location.search).get('ui') === 'states') {
+// Галерея состояний для пошаговой правки интерфейса:
+// ?ui=states или ?ui=states&state=screen-moods
+const uiParams = new URLSearchParams(window.location.search);
+if (uiParams.get('ui') === 'states') {
   import('./views/ui-gallery.js').then(module => {
     module.mountUiGalleryLauncher();
-    module.renderUiGallery();
+    const stateId = uiParams.get('state');
+    if (stateId) {
+      import('./dev/ui-states.js').then(states => states.openUiState(stateId));
+    } else {
+      module.renderUiGallery();
+    }
   });
 }

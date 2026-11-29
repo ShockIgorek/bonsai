@@ -1,5 +1,5 @@
 .moods-screen {
-  padding: 24px 16px;
+  padding: 10px 16px 24px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -13,7 +13,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  min-height: 36px;
 }
 
 .moods-title {
@@ -21,7 +22,18 @@
   font-weight: 700;
   margin: 0;
   flex: 1;
+  line-height: 1.1;
   color: var(--text-main);
+}
+
+.moods-header .back-btn {
+  margin-top: -4px;
+}
+
+.moods-header .back-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 4;
 }
 
 .help-btn {
@@ -117,7 +129,8 @@
   color: var(--text-main);
   font-family: inherit;
   padding: 0;
-  min-height: 180px;
+  height: 360px;
+  min-height: 360px;
 }
 
 .mood-card:active { transform: scale(0.97); }
@@ -156,12 +169,20 @@
   background: var(--bg-panel);
 }
 
+.mood-cover-placeholder svg {
+  width: 44px;
+  height: 44px;
+  opacity: 0.65;
+}
+
 .mood-info {
-  padding: 12px 14px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .mood-name {
@@ -169,6 +190,9 @@
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mood-desc {
@@ -185,7 +209,8 @@
 .edit-mood-btn {
   position: absolute;
   top: 8px;
-  right: 8px;
+  left: 8px;
+  right: auto;
   background: color-mix(in srgb, var(--bg-main) 55%, transparent);
   border: none;
   cursor: pointer;
@@ -209,8 +234,8 @@
 
 .mood-active-badge {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 78px;
+  right: 8px;
   width: 24px;
   height: 24px;
   background: var(--accent);
@@ -224,27 +249,58 @@
   z-index: 2;
 }
 
+.mood-active-badge svg {
+  width: 14px;
+  height: 14px;
+  stroke: var(--bg-main);
+}
+
 /* Карточка "Добавить" */
 .mood-card.add-mood {
   align-items: center;
   justify-content: center;
+  gap: 14px;
   border-style: dashed;
+  background: var(--bg-panel);
 }
-.mood-card.add-mood .mood-cover-placeholder {
-  height: 110px;
-  width: 100%;
-  border: none;
-  background: transparent;
+
+.mood-card.add-mood:hover {
+  border-color: var(--accent);
 }
-.mood-card.add-mood .mood-name {
-  padding: 12px 14px;
-  font-weight: 600;
+
+.add-mood-plus {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.add-mood-plus svg {
+  width: 44px;
+  height: 44px;
+  stroke: var(--accent);
+}
+
+.mood-card.add-mood:hover .add-mood-plus {
+  transform: scale(1.05);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.add-mood-label {
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text-secondary);
 }
 
 .mood-priority-btn {
   width: 100%;
-  margin-top: 8px;
+  margin-top: auto;
   padding: 8px 10px;
   background: var(--bg-panel);
   border: 1px solid var(--border);
@@ -255,6 +311,7 @@
   font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
+  flex-shrink: 0;
   transition: border-color 0.15s, color 0.15s;
 }
 
@@ -277,6 +334,10 @@
   font-size: 12px;
   line-height: 1.35;
   color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .mood-sorting-prefix {
@@ -298,19 +359,32 @@
 }
 
 .mood-sorting-edit {
-  align-self: flex-start;
-  background: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: none;
-  padding: 2px 0 0;
-  color: var(--accent);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg-main) 55%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  z-index: 2;
+  opacity: 0.9;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.mood-sorting-edit svg {
+  width: 18px;
+  height: 18px;
 }
 
 .mood-sorting-edit:hover {
-  text-decoration: underline;
+  opacity: 1;
+  transform: scale(1.1);
 }
 
 .mood-top-title {

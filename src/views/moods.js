@@ -29,9 +29,9 @@ export function renderMoodsScreen({ startup = false } = {}) {
   main.innerHTML = `
     <div class="moods-screen">
       <div class="moods-header">
-        <button class="back-btn" aria-label="Назад">←</button>
+        <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
         <h1 class="moods-title">Настроения</h1>
-        <button class="help-btn" aria-label="Справка">?</button>
+        <button class="help-btn" type="button" aria-label="Справка">?</button>
       </div>
 
       <div class="moods-grid">
@@ -48,7 +48,7 @@ export function renderMoodsScreen({ startup = false } = {}) {
             <div class="mood-cover">
               ${m.image
                 ? `<img src="${m.image}" alt="${escapeHtml(m.name)}" style="filter: ${filter};" onerror="this.style.display='none'"/>`
-                : `<div class="mood-cover-placeholder" style="filter: ${filter};">🌱</div>`}
+                : `<div class="mood-cover-placeholder" style="filter: ${filter};">${ICONS.sprout}</div>`}
             </div>
 
             <div class="mood-info">
@@ -62,7 +62,7 @@ export function renderMoodsScreen({ startup = false } = {}) {
                     <span class="mood-sorting-word ${index === 0 ? 'is-top' : ''}">${escapeHtml(item.word)}</span>${index < sortingSummary.length - 1 ? '<span class="mood-sorting-arrow">→</span>' : ''}
                   `).join('')}
                 </div>
-                <button class="mood-sorting-edit" type="button" data-sorting="${m.id}">Настроить</button>
+                <button class="mood-sorting-edit" type="button" data-sorting="${m.id}" aria-label="Настроить сортировку" title="Настроить сортировку">${ICONS.sliders}</button>
               </div>
 
               <div class="mood-top">
@@ -81,15 +81,13 @@ export function renderMoodsScreen({ startup = false } = {}) {
 
             <button class="edit-mood-btn" data-edit="${m.id}" aria-label="Редактировать">${ICONS.edit}</button>
             
-            ${isActive ? '<div class="mood-active-badge">✓</div>' : ''}
+            ${isActive ? `<div class="mood-active-badge">${ICONS.check}</div>` : ''}
           </div>
         `}).join('')}
 
         <div class="mood-card add-mood" data-mood="add" role="button" tabindex="0">
-          <div class="mood-cover-placeholder" style="background: var(--bg-panel); border: 2px dashed var(--border);">
-            <span style="color: var(--text-muted); font-size: 32px;">+</span>
-          </div>
-          <span class="mood-name" style="padding: 16px;">Добавить</span>
+          <span class="add-mood-plus" aria-hidden="true">${ICONS.plus}</span>
+          <span class="add-mood-label">Добавить</span>
         </div>
       </div>
     </div>

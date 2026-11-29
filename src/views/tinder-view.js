@@ -202,16 +202,20 @@ export function renderTinderView() {
         difficulty: task.difficulty
       }, sorting);
 
-      let multiplier = 1;
+      let value = 0;
       if (isQuotaTask(task)) {
         const quotaState = getQuotaSessionState(task, now);
-        if (quotaState && quotaState.isDone) multiplier = 0.02;
-        else if (quotaState && quotaState.minGapRemainingMs > 0) multiplier = 0.5;
+        if (quotaState && quotaState.isDone) {
+          // Закрытая квота всегда уходит в самый конец колоды.
+          value = -1;
+        } else {
+          const multiplier = quotaState && quotaState.minGapRemainingMs > 0 ? 0.5 : 1;
+          value = base * multiplier;
+        }
       } else {
-        multiplier = getCooldownState(task, now).multiplier;
+        value = base * getCooldownState(task, now).multiplier;
       }
 
-      const value = base * multiplier;
       return pausedIds.has(task.id) ? 1000 + value : value;
     };
 

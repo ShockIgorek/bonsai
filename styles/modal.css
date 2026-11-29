@@ -193,6 +193,139 @@
   background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
+/* Дополнительные параметры циклической задачи */
+.schedule-modal .modal-body {
+  gap: 14px;
+}
+
+.schedule-mode-row {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+}
+
+.schedule-mode-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-mode-btn.active {
+  background: var(--accent);
+  color: var(--bg-main);
+}
+
+.schedule-grid {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+}
+
+.schedule-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.schedule-grid-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.schedule-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.schedule-field .input-field {
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.schedule-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.schedule-preview strong {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.schedule-error {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--danger);
+}
+
+.wake-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.wake-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+}
+
+.wake-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wake-item-main strong {
+  font-size: 14px;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wake-item-main span {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wake-item-time {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Настройка весов и направлений сортировки настроения */
 .sorting-presets {
   display: flex;
@@ -333,6 +466,21 @@
   font-size: 22px;
   font-variant-numeric: tabular-nums;
   color: var(--text-main);
+}
+
+.completion-quota-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.completion-quota-line strong {
+  font-size: 22px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .completion-check {

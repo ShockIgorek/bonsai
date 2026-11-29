@@ -35,6 +35,7 @@ export function buildNavIndex(root) {
       difficultyCalibrated: !!node.difficultyCalibrated,
       deadline: node.deadline || null,
       interval: node.interval || null,
+      quota: node.quota || null,
       completionHistory: Array.isArray(node.completionHistory) ? node.completionHistory : [],
       series: node.series || 0,
       ref: node,

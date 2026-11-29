@@ -2,6 +2,11 @@ import { getTasksTree } from '../data/tasks-store.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { logCompletion } from '../data/archive-store.js';
 import { getAverageDifficulty } from '../logic/cyclic-schedule.js';
+import {
+  getQuota,
+  getQuotaSessionState,
+  ensureQuotaSession
+} from '../logic/task-schedule.js';
 import { applyActualTimeStats } from '../logic/task-time.js';
 import {
   getTimerForTask,
@@ -37,10 +42,17 @@ export function openCompletionModal(task, moodId, onDone) {
     ? average
     : (Number.isFinite(Number(task.difficulty)) ? Number(task.difficulty) : 5);
 
+  const quota = getQuota(task);
+  const isQuota = !!quota;
+  const quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
+
   const estimateMinutes = getTaskEstimateMinutes(task.duration);
   const prefillMinutes = Math.max(1, Math.round(estimateMinutes));
 
-  let activeTimer = getTimerForTask(task.id);
+  // У задач с квотой таймер не используется.
+  if (isQuota && getTimerForTask(task.id)) stopTimer(task.id);
+
+  let activeTimer = isQuota ? null : getTimerForTask(task.id);
   const resumeAfterCancel = !!(activeTimer && !activeTimer.isPaused);
   if (resumeAfterCancel) {
     pauseTimer(task.id);
@@ -62,34 +74,47 @@ export function openCompletionModal(task, moodId, onDone) {
           ${task.path && task.path.length ? `<div class="completion-task-path">${escapeHtml(task.path.slice(0, -1).join(' / '))}</div>` : ''}
         </div>
 
-        <div class="completion-section">
-          <div class="completion-section-title">Время</div>
-
-          ${activeTimer ? `
-            <div class="completion-timer-line">
-              <span>По таймеру</span>
-              <strong id="completion-timer-display">${formatTimerClock(getTimerElapsedMs(activeTimer))}</strong>
+        ${isQuota ? `
+          <div class="completion-section">
+            <div class="completion-section-title">Квота</div>
+            <div class="completion-quota-line">
+              <strong>${quotaState ? quotaState.completed : 0} / ${quota ? quota.count : 0}</strong>
+              <span>${quotaState && quotaState.remaining > 1
+                ? `осталось ${quotaState.remaining}`
+                : (quotaState && quotaState.remaining === 1 ? 'последнее выполнение' : '')}</span>
             </div>
-            <label class="completion-check">
-              <input id="completion-use-timer" type="checkbox" checked />
-              Использовать это время
-            </label>
-          ` : ''}
-
-          <div id="completion-manual-time" style="display: ${activeTimer ? 'none' : 'block'};">
-            <div class="completion-time-stepper">
-              <button type="button" data-action="time-minus" aria-label="Уменьшить время">−</button>
-              <input id="completion-actual-minutes" type="number" min="0" step="1" inputmode="decimal" value="${prefillMinutes}" />
-              <span class="completion-time-unit">мин</span>
-              <button type="button" data-action="time-plus" aria-label="Увеличить время">+</button>
-            </div>
-            <div class="completion-time-hint">Оценка: ${formatTaskDuration({ estimated: estimateMinutes })}</div>
-            <label class="completion-check">
-              <input id="completion-save-time" type="checkbox" checked />
-              Записать как фактическое
-            </label>
+            <div class="completion-time-hint">Время для задач с квотой не записывается.</div>
           </div>
-        </div>
+        ` : `
+          <div class="completion-section">
+            <div class="completion-section-title">Время</div>
+
+            ${activeTimer ? `
+              <div class="completion-timer-line">
+                <span>По таймеру</span>
+                <strong id="completion-timer-display">${formatTimerClock(getTimerElapsedMs(activeTimer))}</strong>
+              </div>
+              <label class="completion-check">
+                <input id="completion-use-timer" type="checkbox" checked />
+                Использовать это время
+              </label>
+            ` : ''}
+
+            <div id="completion-manual-time" style="display: ${activeTimer ? 'none' : 'block'};">
+              <div class="completion-time-stepper">
+                <button type="button" data-action="time-minus" aria-label="Уменьшить время">−</button>
+                <input id="completion-actual-minutes" type="number" min="0" step="1" inputmode="decimal" value="${prefillMinutes}" />
+                <span class="completion-time-unit">мин</span>
+                <button type="button" data-action="time-plus" aria-label="Увеличить время">+</button>
+              </div>
+              <div class="completion-time-hint">Оценка: ${formatTaskDuration({ estimated: estimateMinutes })}</div>
+              <label class="completion-check">
+                <input id="completion-save-time" type="checkbox" checked />
+                Записать как фактическое
+              </label>
+            </div>
+          </div>
+        `}
 
         <div class="completion-section">
           <div class="completion-section-title">Сложность</div>
@@ -165,6 +190,7 @@ export function openCompletionModal(task, moodId, onDone) {
   }
 
   function getActualMinutesForSave() {
+    if (isQuota) return null;
     const timer = getTimerForTask(task.id);
     const useTimer = useTimerEl ? useTimerEl.checked : false;
 
@@ -216,6 +242,21 @@ export function openCompletionModal(task, moodId, onDone) {
 
       const node = findById(tree);
       if (node) {
+        if (isQuota) {
+          ensureQuotaSession(node, now);
+          const state = getQuotaSessionState(node, now);
+          if (state.isDone) {
+            saving = false;
+            close({ resume: false });
+            return;
+          }
+          if (state.minGapRemainingMs > 0) {
+            saving = false;
+            window.alert('Слишком рано: минимальный интервал между выполнениями ещё не прошёл.');
+            return;
+          }
+        }
+
         if (!Array.isArray(node.completionHistory)) node.completionHistory = [];
         node.completionHistory.push({
           at: now,
@@ -223,6 +264,7 @@ export function openCompletionModal(task, moodId, onDone) {
           moodId,
           actualMinutes
         });
+        if (node.interval) delete node.interval.wakeAdjustedAt;
         applyActualTimeStats(node);
         await saveTasksTreeWithRecovery(tree);
       }
@@ -246,12 +288,14 @@ export function openCompletionModal(task, moodId, onDone) {
     }
   }
 
-  overlay.querySelector('[data-action="time-minus"]').addEventListener('click', () => {
+  overlay.querySelector('[data-action="time-minus"]')?.addEventListener('click', () => {
+    if (!timeInput) return;
     const value = Number(timeInput.value) || 0;
     timeInput.value = String(Math.max(0, value - 1));
   });
 
-  overlay.querySelector('[data-action="time-plus"]').addEventListener('click', () => {
+  overlay.querySelector('[data-action="time-plus"]')?.addEventListener('click', () => {
+    if (!timeInput) return;
     const value = Number(timeInput.value) || 0;
     timeInput.value = String(value + 1);
   });

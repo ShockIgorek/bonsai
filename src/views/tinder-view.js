@@ -7,6 +7,13 @@ import { formatInterval, formatTaskDuration, formatCountdown, formatLastComplete
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import { getCooldownState, getLastCompletionAt, getDifficultyRatings } from '../logic/cyclic-schedule.js';
+import {
+  getQuota,
+  getQuotaSessionState,
+  getQuotaBarSegments,
+  getQuotaSummary,
+  isQuotaTask
+} from '../logic/task-schedule.js';
 import { getDisplayStreakSegments } from '../logic/streak.js';
 import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
@@ -144,6 +151,19 @@ function renderStreakSegments(statuses) {
   }).join('');
 }
 
+function renderQuotaSegments(statuses) {
+  return statuses.map(state => {
+    const filled = state === 'full' || state === 'partial';
+    const background = filled ? 'var(--accent)' : 'var(--bg-panel)';
+    const opacity = state === 'partial' ? '0.4' : (state === 'empty' ? '0.45' : '1');
+    const shadow = state === 'full'
+      ? '0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)'
+      : 'none';
+
+    return `<div style="flex: 1; height: 8px; background: ${background}; opacity: ${opacity}; box-shadow: ${shadow};"></div>`;
+  }).join('');
+}
+
 export function renderTinderView() {
   const main = document.getElementById('main-content');
   if (!main) return;
@@ -182,7 +202,16 @@ export function renderTinderView() {
         difficulty: task.difficulty
       }, sorting);
 
-      const value = base * getCooldownState(task, now).multiplier;
+      let multiplier = 1;
+      if (isQuotaTask(task)) {
+        const quotaState = getQuotaSessionState(task, now);
+        if (quotaState && quotaState.isDone) multiplier = 0.02;
+        else if (quotaState && quotaState.minGapRemainingMs > 0) multiplier = 0.5;
+      } else {
+        multiplier = getCooldownState(task, now).multiplier;
+      }
+
+      const value = base * multiplier;
       return pausedIds.has(task.id) ? 1000 + value : value;
     };
 
@@ -308,20 +337,52 @@ export function renderTinderView() {
     const leafTimeScore = Number.isFinite(leaf.timeScore) ? leaf.timeScore : 5;
     const leafDifficulty = Number.isFinite(leaf.difficulty) ? leaf.difficulty : 5;
     const isCyclic = leaf.type === 'cyclic';
-    const cooldown = getCooldownState(leaf, Date.now());
-    const isCooling = isCyclic && cooldown.isCooling;
-    const isBonus = isCyclic && !isCooling && !!cooldown.bonusActive;
+    const quota = getQuota(leaf);
+    const isQuota = !!quota;
+    const quotaState = isQuota ? getQuotaSessionState(leaf, Date.now()) : null;
+    const isInterval = isCyclic && !isQuota;
+    const cooldown = isInterval ? getCooldownState(leaf, Date.now()) : null;
+    const isCooling = isInterval && cooldown.isCooling;
+    const isBonus = isInterval && !isCooling && !!cooldown.bonusActive;
     const bonusUntil = isBonus && cooldown.bonusEndsAt
       ? ` до ${formatShortDateTime(cooldown.bonusEndsAt)}`
       : '';
-    const cardOpacity = isCooling ? cooldown.opacity : 1;
+    const isQuotaDone = !!(isQuota && quotaState && quotaState.isDone);
+    const isQuotaGap = !!(isQuota && quotaState && quotaState.minGapRemainingMs > 0);
+    const isQuotaBlocked = isQuotaDone || isQuotaGap;
+    const cardOpacity = isCooling
+      ? cooldown.opacity
+      : (isQuotaDone ? 0.45 : (isQuotaGap ? 0.7 : 1));
+    const overlayRatio = isCooling
+      ? cooldown.ratio
+      : (isQuotaGap ? 1 - quotaState.minGapRemainingMs / Math.max(1, quotaState.minGapMs) : 0);
+    const showCooldownOverlay = isCooling || isQuotaGap;
+    const overlayNextAt = isCooling
+      ? cooldown.nextAt
+      : (isQuotaGap ? quotaState.lastCompletedAt + quotaState.minGapMs : null);
+    const overlayRemainingMs = isCooling
+      ? cooldown.remainingMs
+      : (isQuotaGap ? quotaState.minGapRemainingMs : 0);
+    const overlayRestoreLabel = isCooling ? 'восстановится' : 'следующий раз';
+    const overlayCountdownLabel = isCooling ? 'до восстановления' : 'через';
+    const quotaLabel = isQuota && quotaState
+      ? `${quotaState.completed} / ${quotaState.count}`
+      : '';
+    const quotaPeriodLabel = isQuota && quota
+      ? (quotaState && quotaState.active
+        ? getQuotaSummary(quota).replace(/^\d+\s+(раз|раза)\s+/, '')
+        : 'начнётся с первого выполнения')
+      : '';
+    const quotaDeadlineText = isQuota && quotaState && quotaState.deadline
+      ? `до ${formatShortDateTime(quotaState.deadline)}`
+      : '';
     const lastCompletedAt = getLastCompletionAt(leaf);
     const streak = getDisplayStreakSegments(leaf, Date.now());
-    const taskTimer = getTimerForTask(leaf.id);
+    const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
-    const canUseTimer = isCyclic || !!taskTimer;
-    const canComplete = isCyclic || leaf.type === 'single';
+    const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
+    const canComplete = leaf.type === 'single' || (isCyclic && !isQuotaBlocked);
     const timeIsActual = getAverageActualMinutes(leaf) !== null;
     const timeIsCalibrated = !!(leaf.duration && leaf.duration.calibrated);
     const timeSource = timeIsActual ? 'факт' : (timeIsCalibrated ? 'калибровка' : 'оценка');
@@ -340,11 +401,13 @@ export function renderTinderView() {
     const timerButtonIcon = timerIsRunning
       ? ICONS.pause
       : (timerIsPaused ? ICONS.play : ICONS.timer);
-    const timerButtonTitle = !canUseTimer
-      ? 'Таймер доступен для циклических задач'
-      : (taskTimer
-        ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
-        : 'Таймер');
+    const timerButtonTitle = isQuota
+      ? 'Таймер недоступен для задач с квотой'
+      : (!canUseTimer
+        ? 'Таймер доступен для циклических задач'
+        : (taskTimer
+          ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
+          : 'Таймер'));
 
     main.innerHTML = `
       <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
@@ -365,38 +428,52 @@ export function renderTinderView() {
             <!-- Радиальный кулдаун поверх картинки -->
             <div
               id="tinder-cooldown-shade"
-              style="position: absolute; inset: 0; z-index: 2; pointer-events: none; background: ${isCooling ? cooldownShadeBackground(cooldown.ratio) : 'transparent'}; transition: background 0.3s linear;"
+              style="position: absolute; inset: 0; z-index: 2; pointer-events: none; background: ${showCooldownOverlay ? cooldownShadeBackground(overlayRatio) : 'transparent'}; transition: background 0.3s linear;"
             ></div>
 
             <!-- Граница сектора кулдауна -->
             <div
               id="tinder-cooldown-hand"
-              style="display: ${isCooling ? 'block' : 'none'}; position: absolute; left: 50%; top: 0; bottom: 50%; width: 2px; margin-left: -1px; transform-origin: 50% 100%; transform: rotate(${isCooling ? cooldownSweepDegrees(cooldown.ratio) : 0}deg); background: color-mix(in srgb, var(--text-main) 30%, transparent); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--bg-main) 95%, transparent); z-index: 3; pointer-events: none; will-change: transform;"
+              style="display: ${showCooldownOverlay ? 'block' : 'none'}; position: absolute; left: 50%; top: 0; bottom: 50%; width: 2px; margin-left: -1px; transform-origin: 50% 100%; transform: rotate(${showCooldownOverlay ? cooldownSweepDegrees(overlayRatio) : 0}deg); background: color-mix(in srgb, var(--text-main) 30%, transparent); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--bg-main) 95%, transparent); z-index: 3; pointer-events: none; will-change: transform;"
             ></div>
 
-            <!-- Полоса серии: последние 10 циклов -->
+            <!-- Полоса прогресса: серия циклов или квота за период -->
             ${isCyclic ? `
-              <div id="tinder-streak" style="position: absolute; bottom: 40px; left: 0; right: 0; display: flex; gap: 2px; z-index: 3;">
-                ${renderStreakSegments(streak)}
+              <div id="tinder-quota-label" style="display: ${isQuota ? 'flex' : 'none'}; position: absolute; bottom: 54px; left: 0; right: 0; justify-content: space-between; align-items: baseline; z-index: 3; pointer-events: none; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+                <span>${quotaLabel}</span>
+                <span>${quotaPeriodLabel}</span>
               </div>
 
-              <!-- Время восстановления — по центру картинки -->
+              <div id="tinder-streak" style="position: absolute; bottom: 40px; left: 0; right: 0; display: flex; gap: 2px; z-index: 3;">
+                ${isQuota ? renderQuotaSegments(getQuotaBarSegments(quotaState)) : renderStreakSegments(streak)}
+              </div>
+
+              <!-- Время восстановления / следующий приём — по центру картинки -->
               <div
                 id="tinder-cooldown"
-                style="display: ${isCooling ? 'flex' : 'none'}; position: absolute; top: 50%; left: 16px; right: 16px; transform: translateY(-50%); z-index: 4; justify-content: center; pointer-events: none;"
+                style="display: ${showCooldownOverlay ? 'flex' : 'none'}; position: absolute; top: 50%; left: 16px; right: 16px; transform: translateY(-50%); z-index: 4; justify-content: center; pointer-events: none;"
               >
                 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 200px; padding: 13px 18px; border-radius: 17px; background: color-mix(in srgb, var(--bg-main) 76%, transparent); text-align: center; box-shadow: 0 4px 18px rgba(0,0,0,0.3); backdrop-filter: blur(3px);">
                   <div id="tinder-restore-at" style="font-size: 13px; line-height: 1.3; color: var(--text-secondary); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-                    ${isCooling ? `восстановится ${formatShortDateTime(cooldown.nextAt)}` : ''}
+                    ${showCooldownOverlay ? `${overlayRestoreLabel} ${formatShortDateTime(overlayNextAt)}` : ''}
                   </div>
                   <div id="tinder-cooldown-percent" title="Прогресс восстановления" style="font-size: 15px; font-weight: 800; line-height: 1.1; color: var(--text-main); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-                    ${isCooling ? `${cooldownPercent(cooldown.ratio)}%` : ''}
+                    ${showCooldownOverlay ? `${cooldownPercent(overlayRatio)}%` : ''}
                   </div>
                   <div id="tinder-countdown" style="color: var(--accent); font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: 0.2px; text-shadow: 0 1px 4px rgba(0,0,0,0.8);">
-                    ${isCooling ? `до восстановления ${formatCountdown(cooldown.remainingMs)}` : ''}
+                    ${showCooldownOverlay ? `${overlayCountdownLabel} ${formatCountdown(overlayRemainingMs)}` : ''}
                   </div>
                 </div>
               </div>
+
+              ${isQuotaDone ? `
+                <div id="tinder-quota-done" style="position: absolute; top: 50%; left: 16px; right: 16px; transform: translateY(-50%); z-index: 4; display: flex; justify-content: center; pointer-events: none;">
+                  <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 200px; padding: 13px 18px; border-radius: 17px; background: color-mix(in srgb, var(--bg-main) 76%, transparent); text-align: center; box-shadow: 0 4px 18px rgba(0,0,0,0.3); backdrop-filter: blur(3px);">
+                    <div style="font-size: 22px; font-weight: 800; color: var(--accent);">Готово ${quotaState.completed}/${quotaState.count}</div>
+                    <div style="font-size: 13px; color: var(--text-secondary);">до ${formatShortDateTime(quotaState.deadline)}</div>
+                  </div>
+                </div>
+              ` : ''}
             ` : ''}
           </div>
 
@@ -436,21 +513,29 @@ export function renderTinderView() {
             <div style="display: flex; justify-content: space-evenly; align-items: center; margin-top: -32px; margin-bottom: 8px;">
               <button id="tinder-hide" class="tinder-action-btn" style="background: ${isNormalMode ? 'var(--bg-panel)' : 'var(--danger)'}; border: 3px solid ${isNormalMode ? 'var(--border)' : 'var(--danger)'}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${isNormalMode ? 'not-allowed' : 'pointer'}; display: flex; align-items: center; justify-content: center; opacity: ${isNormalMode ? '0.3' : '1'}; pointer-events: ${isNormalMode ? 'none' : 'auto'};" title="Скрыть">${ICONS.x}</button>
               <button id="tinder-timer-main" class="tinder-action-btn tinder-timer-btn ${timerButtonClass}" style="background: ${timerButtonBg}; border: 3px solid ${timerButtonBorder}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${canUseTimer ? 'pointer' : 'not-allowed'}; display: flex; align-items: center; justify-content: center; opacity: ${canUseTimer ? '1' : '0.3'}; pointer-events: ${canUseTimer ? 'auto' : 'none'};" title="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
-              <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
+              <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling || isQuotaBlocked ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
             </div>
 
-            ${isCyclic ? `
+            ${isCyclic && !isQuota ? `
               <button id="tinder-repeat" type="button" style="display: ${isCooling ? 'block' : 'none'}; width: 100%; margin: 0 0 10px; padding: 10px; border: none; border-radius: 12px; background: var(--accent); color: var(--bg-main); font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer;">
                 Выполнить повторно
               </button>
+            ` : ''}
+
+            ${isQuotaDone ? `
+              <div style="width: 100%; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-secondary); text-align: center; font-size: 13px; font-weight: 700;">
+                Квота закрыта · следующая сессия после дедлайна
+              </div>
             ` : ''}
 
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
               <h2 style="font-size: 28px; font-weight: 800; color: var(--text-main); margin: 0 0 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${leaf.name}</h2>
-              <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px;">
+              <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
+                ${isQuota ? `<span style="color: var(--accent);" title="Расписание">${ICONS.cyclic} ${getQuotaSummary(quota)}</span>` : ''}
+                ${quotaDeadlineText ? `<span style="color: var(--accent);" title="Дедлайн сессии">${ICONS.calendar} ${quotaDeadlineText}</span>` : ''}
                 ${leaf.deadline ? `<span style="color: var(--accent);" title="Дедлайн">${ICONS.calendar} ${leaf.deadline}</span>` : ''}
                 ${leaf.interval ? `<span style="color: var(--accent);" title="Интервал">${ICONS.timer} ${formatInterval(leaf.interval.totalMinutes)}</span>` : ''}
                 ${isCyclic && lastCompletedAt ? `
@@ -621,16 +706,63 @@ export function renderTinderView() {
     applyMetricStyle(main.querySelector('#tinder-priority-value'), leafPriority);
     applyMetricStyle(main.querySelector('#tinder-difficulty-value'), leafDifficulty);
 
-    // ===== Живой кулдаун =====
-    // Таймер, прозрачность и полоса серии обновляются каждую секунду,
+    // ===== Живой кулдаун / квота =====
+    // Таймер, прозрачность и полоса прогресса обновляются каждую секунду,
     // порядок колоды — раз в минуту, чтобы карточка не прыгала под пальцем.
     let wasCooling = isCooling;
     let wasBonus = isBonus;
+    let wasQuotaState = quotaState;
 
     const tick = () => {
       const current = leaves[currentIndex];
       if (!current || current.type !== 'cyclic') return;
 
+      if (isQuotaTask(current)) {
+        const now = Date.now();
+        const nextState = getQuotaSessionState(current, now);
+        const previous = wasQuotaState;
+        wasQuotaState = nextState;
+
+        const sessionExpired = !!(previous && previous.active && !nextState.active);
+        const gapEnded = !!(previous
+          && previous.minGapRemainingMs > 0
+          && nextState.minGapRemainingMs <= 0);
+        const becameDone = !!(previous && !previous.isDone && nextState.isDone);
+
+        if (sessionExpired || gapEnded || becameDone) {
+          refreshAfterTimer();
+          render();
+          return;
+        }
+
+        if (nextState.minGapRemainingMs > 0) {
+          const ratio = 1 - nextState.minGapRemainingMs / Math.max(1, nextState.minGapMs);
+          const restoreAtEl = main.querySelector('#tinder-restore-at');
+          if (restoreAtEl) {
+            restoreAtEl.textContent = `следующий раз ${formatShortDateTime(nextState.lastCompletedAt + nextState.minGapMs)}`;
+          }
+
+          const percentEl = main.querySelector('#tinder-cooldown-percent');
+          if (percentEl) percentEl.textContent = `${cooldownPercent(ratio)}%`;
+
+          const countdownEl = main.querySelector('#tinder-countdown');
+          if (countdownEl) {
+            countdownEl.textContent = `через ${formatCountdown(nextState.minGapRemainingMs)}`;
+          }
+
+          const shadeEl = main.querySelector('#tinder-cooldown-shade');
+          if (shadeEl) shadeEl.style.background = cooldownShadeBackground(ratio);
+
+          const handEl = main.querySelector('#tinder-cooldown-hand');
+          if (handEl) {
+            handEl.style.display = 'block';
+            handEl.style.transform = `rotate(${cooldownSweepDegrees(ratio)}deg)`;
+          }
+        }
+        return;
+      }
+
+      wasQuotaState = null;
       const state = getCooldownState(current, Date.now());
 
       if (!state.isCooling) {

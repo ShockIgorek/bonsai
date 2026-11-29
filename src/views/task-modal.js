@@ -5,13 +5,81 @@ import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compacti
 import { timeToScore } from '../logic/task-metrics.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
-import { getTimers, stopTimer } from '../data/timer-store.js';
+import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
+import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
 
 function saveErrorMessage(err, subject) {
   if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
     return 'Не хватает места для сохранения. Уменьши или удали фото.';
   }
   return `Не удалось сохранить ${subject}. Попробуй ещё раз.`;
+}
+
+function defaultQuotaDraft() {
+  return {
+    count: 1,
+    period: 'day',
+    periodMinutes: 1440,
+    minGap: { mode: 'time', value: 0 }
+  };
+}
+
+function scheduleDraftFromTask(task) {
+  const quota = getQuota(task);
+  return {
+    mode: quota ? 'quota' : 'interval',
+    intervalMinutes: Math.max(1, Number(task && task.interval && task.interval.totalMinutes) || 1440),
+    quota: quota || defaultQuotaDraft()
+  };
+}
+
+function scheduleSummaryForDraft(draft) {
+  if (!draft) return '';
+  return getScheduleSummary(draft.mode === 'quota'
+    ? { quota: draft.quota }
+    : { interval: { totalMinutes: draft.intervalMinutes } });
+}
+
+function scheduleFieldsForDraft(draft, previousQuota) {
+  if (draft.mode !== 'quota') {
+    return { interval: { totalMinutes: Math.max(1, Number(draft.intervalMinutes) || 1) } };
+  }
+
+  const quota = {
+    ...draft.quota,
+    sessionStartedAt: null,
+    sessionDeadline: null
+  };
+
+  // Меняем период или количество — начинаем сессию заново.
+  const samePeriod = previousQuota
+    && previousQuota.count === quota.count
+    && previousQuota.period === quota.period
+    && (quota.period !== 'custom' || previousQuota.periodMinutes === quota.periodMinutes);
+
+  if (samePeriod) {
+    quota.sessionStartedAt = previousQuota.sessionStartedAt || null;
+    quota.sessionDeadline = previousQuota.sessionDeadline || null;
+  }
+
+  return { quota };
+}
+
+function attachScheduleEditor(button, summaryEl, getDraft, setDraft) {
+  const refresh = () => {
+    if (summaryEl) summaryEl.textContent = scheduleSummaryForDraft(getDraft());
+  };
+
+  button.addEventListener('click', () => {
+    import('./schedule-modal.js').then(({ openScheduleModal }) => {
+      openScheduleModal(getDraft(), (next) => {
+        setDraft(next);
+        refresh();
+      });
+    });
+  });
+
+  refresh();
 }
 
 /**
@@ -69,14 +137,13 @@ export function openAddTaskModal(folderName, onSaved) {
 
       <!-- Поля для циклической -->
       <div id="task-cyclic-fields" style="display: none; flex-direction: column; gap: 8px;">
-        <label class="input-label">Интервал</label>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <input class="input-field" id="task-interval-days" type="number" value="1" min="0" style="flex: 1; text-align: center;" placeholder="0" />
-          <span style="color: var(--text-secondary); font-size: 13px;">дн.</span>
-          <input class="input-field" id="task-interval-hours" type="number" value="0" min="0" max="23" style="flex: 1; text-align: center;" placeholder="0" />
-          <span style="color: var(--text-secondary); font-size: 13px;">ч.</span>
-          <input class="input-field" id="task-interval-minutes" type="number" value="0" min="0" max="59" style="flex: 1; text-align: center;" placeholder="0" />
-          <span style="color: var(--text-secondary); font-size: 13px;">мин.</span>
+        <label class="input-label">Расписание</label>
+        <button class="input-field" id="task-schedule-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span id="task-schedule-summary">Каждые 1 д</span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
+          Интервал, квота за период и минимальная частота — внутри.
         </div>
       </div>
 
@@ -134,6 +201,17 @@ export function openAddTaskModal(folderName, onSaved) {
   const typeError = screen.querySelector('#type-error');
   const cyclicFields = screen.querySelector('#task-cyclic-fields');
   const singleFields = screen.querySelector('#task-single-fields');
+  let scheduleDraft = {
+    mode: 'interval',
+    intervalMinutes: 1440,
+    quota: defaultQuotaDraft()
+  };
+  attachScheduleEditor(
+    screen.querySelector('#task-schedule-btn'),
+    screen.querySelector('#task-schedule-summary'),
+    () => scheduleDraft,
+    (next) => { scheduleDraft = next; }
+  );
   const priorityDisplay = screen.querySelector('#priority-value');
   const difficultyDisplay = screen.querySelector('#difficulty-value');
   const timeDisplay = screen.querySelector('#time-value');
@@ -315,11 +393,6 @@ export function openAddTaskModal(folderName, onSaved) {
     try {
       const priority = priorityValue;
 
-      const intervalDays = parseInt(screen.querySelector('#task-interval-days').value) || 0;
-      const intervalHours = parseInt(screen.querySelector('#task-interval-hours').value) || 0;
-      const intervalMinutes = parseInt(screen.querySelector('#task-interval-minutes').value) || 0;
-      const intervalTotalMinutes = intervalDays * 24 * 60 + intervalHours * 60 + intervalMinutes;
-
       const taskData = {
         id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
         name, desc, type, priority,
@@ -327,7 +400,9 @@ export function openAddTaskModal(folderName, onSaved) {
         timeScore: timeToScore(timeMinutes),
         image: currentImageData,
         duration: { estimated: timeMinutes, actual: null },
-        ...(type === 'cyclic' ? { interval: { totalMinutes: intervalTotalMinutes } } : { deadline: screen.querySelector('#task-deadline').value || null })
+        ...(type === 'cyclic'
+          ? scheduleFieldsForDraft(scheduleDraft, null)
+          : { deadline: screen.querySelector('#task-deadline').value || null })
       };
 
       const tree = getTasksTree();
@@ -416,14 +491,13 @@ export function openEditTaskModal(task, onSaved) {
 
       <!-- Поля для циклической -->
       <div id="task-cyclic-fields" style="display: ${task.type === 'cyclic' ? 'flex' : 'none'}; flex-direction: column; gap: 8px;">
-        <label class="input-label">Интервал</label>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <input class="input-field" id="task-interval-days" type="number" value="${task.interval && task.interval.totalMinutes ? Math.floor(task.interval.totalMinutes / 1440) : 1}" min="0" style="flex: 1; text-align: center;" />
-          <span style="color: var(--text-secondary); font-size: 13px;">дн.</span>
-          <input class="input-field" id="task-interval-hours" type="number" value="${task.interval && task.interval.totalMinutes ? Math.floor((task.interval.totalMinutes % 1440) / 60) : 0}" min="0" max="23" style="flex: 1; text-align: center;" />
-          <span style="color: var(--text-secondary); font-size: 13px;">ч.</span>
-          <input class="input-field" id="task-interval-minutes" type="number" value="${task.interval && task.interval.totalMinutes ? task.interval.totalMinutes % 60 : 0}" min="0" max="59" style="flex: 1; text-align: center;" />
-          <span style="color: var(--text-secondary); font-size: 13px;">мин.</span>
+        <label class="input-label">Расписание</label>
+        <button class="input-field" id="task-schedule-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span id="task-schedule-summary">Расписание</span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
+          Интервал, квота за период и минимальная частота — внутри.
         </div>
       </div>
 
@@ -532,6 +606,14 @@ export function openEditTaskModal(task, onSaved) {
   const cyclicFields = screen.querySelector('#task-cyclic-fields');
   const singleFields = screen.querySelector('#task-single-fields');
 
+  let scheduleDraft = scheduleDraftFromTask(task);
+  attachScheduleEditor(
+    screen.querySelector('#task-schedule-btn'),
+    screen.querySelector('#task-schedule-summary'),
+    () => scheduleDraft,
+    (next) => { scheduleDraft = next; }
+  );
+
   typeSingle.addEventListener('change', () => {
     if (typeSingle.checked) {
       typeCyclic.checked = false;
@@ -589,10 +671,14 @@ export function openEditTaskModal(task, onSaved) {
     saving = true;
 
     try {
-      const intervalDays = parseInt(screen.querySelector('#task-interval-days').value) || 0;
-      const intervalHours = parseInt(screen.querySelector('#task-interval-hours').value) || 0;
-      const intervalMinutes = parseInt(screen.querySelector('#task-interval-minutes').value) || 0;
-      const intervalTotalMinutes = intervalDays * 24 * 60 + intervalHours * 60 + intervalMinutes;
+      const previousQuota = getQuota(task);
+      const scheduleFields = type === 'cyclic'
+        ? scheduleFieldsForDraft(scheduleDraft, previousQuota)
+        : null;
+
+      if (type === 'cyclic' && scheduleFields.quota && getTimerForTask(task.id)) {
+        stopTimer(task.id);
+      }
 
       const tree = getTasksTree();
       function findAndUpdate(node, oldName) {
@@ -602,11 +688,18 @@ export function openEditTaskModal(task, onSaved) {
           node.image = currentImageData;
           node.type = type;
           if (type === 'cyclic') {
-            node.interval = { totalMinutes: intervalTotalMinutes };
+            if (scheduleFields.quota) {
+              node.quota = scheduleFields.quota;
+              delete node.interval;
+            } else {
+              node.interval = scheduleFields.interval;
+              delete node.quota;
+            }
             delete node.deadline;
           } else {
             node.deadline = screen.querySelector('#task-deadline').value || null;
             delete node.interval;
+            delete node.quota;
           }
           return true;
         }

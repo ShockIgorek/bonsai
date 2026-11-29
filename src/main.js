@@ -2,9 +2,28 @@ import { demoTree } from '../data/demo-tree.js';
 import { buildNavIndex } from './store.js';
 import { initRouter } from './router.js';
 import { initNetlifyCleanup } from './utils/netlify-cleanup.js';
+import { markActivity, checkWakeGap } from './data/wake-store.js';
 import { registerSW } from 'virtual:pwa-register';
 
 initNetlifyCleanup();
+
+// Пробуждение: проверяем перерыв до отметки активности,
+// иначе первый же тап сбросит разницу.
+checkWakeGap();
+markActivity();
+
+document.addEventListener('pointerdown', () => markActivity(), { passive: true });
+document.addEventListener('keydown', () => markActivity());
+document.addEventListener('touchstart', () => markActivity(), { passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    markActivity(Date.now(), true);
+  } else {
+    checkWakeGap();
+    markActivity();
+    import('./views/wake-modal.js').then(module => module.maybePromptWake());
+  }
+});
 
 // autoUpdate: при выходе новой версии Workbox сам перезагрузит страницу.
 // Периодическая проверка нужна, чтобы установленное PWA не жило

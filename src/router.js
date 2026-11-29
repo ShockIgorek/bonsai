@@ -27,6 +27,8 @@ export function showMainView(mode = 'tinder') {
 
   renderLayout({ showHeader: true, showTabs: true });
   renderMainView(mode);
+
+  import('./views/wake-modal.js').then(module => module.maybePromptWake());
 }
 
 export function showMoodsScreen() {

@@ -48,9 +48,13 @@ export function getCooldownState(task, now = Date.now()) {
   }
 
   const intervalMs = intervalMinutes * 60000;
+  const baseNextAt = lastAt + intervalMs;
+  const wakeAdjustedAt = Number(task && task.interval && task.interval.wakeAdjustedAt) || 0;
+  const wakeAdjusted = wakeAdjustedAt > lastAt && wakeAdjustedAt < baseNextAt;
+  const nextAt = wakeAdjusted ? wakeAdjustedAt : baseNextAt;
+  const effectiveIntervalMs = Math.max(1, nextAt - lastAt);
   const elapsed = Math.max(0, now - lastAt);
-  const ratio = elapsed / intervalMs;
-  const nextAt = lastAt + intervalMs;
+  const ratio = elapsed / effectiveIntervalMs;
 
   if (ratio < 1) {
     const multiplier = Math.max(0, Math.min(1, ratio));
@@ -65,12 +69,14 @@ export function getCooldownState(task, now = Date.now()) {
       remainingMs: Math.max(0, nextAt - now),
       nextAt,
       lastAt,
+      wakeAdjusted,
       bonusEndsAt: null,
       bonusRemainingMs: 0
     };
   }
 
-  const bonusActive = ratio < BONUS_WINDOW_END;
+  // Досрочное пробуждение не даёт бонус: это подстройка, а не таймер.
+  const bonusActive = !wakeAdjusted && ratio < BONUS_WINDOW_END;
   const bonusEndsAt = bonusActive ? lastAt + intervalMs * BONUS_WINDOW_END : null;
   return {
     hasSchedule: true,
@@ -81,6 +87,7 @@ export function getCooldownState(task, now = Date.now()) {
     remainingMs: 0,
     nextAt,
     lastAt,
+    wakeAdjusted,
     bonusActive,
     bonusEndsAt,
     bonusRemainingMs: bonusEndsAt ? Math.max(0, bonusEndsAt - now) : 0

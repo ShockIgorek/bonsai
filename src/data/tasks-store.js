@@ -30,6 +30,24 @@ function ensureIds(node, state) {
 }
 
 /**
+ * Старые задачи могли не иметь type. Если есть интервал — это циклическая,
+ * иначе одноразовая. Папкам type не нужен.
+ */
+function ensureTypes(node, state) {
+  const isLeaf = !Array.isArray(node.children) || node.children.length === 0;
+
+  if (isLeaf && node.type !== 'cyclic' && node.type !== 'single') {
+    const hasInterval = node.interval && Number(node.interval.totalMinutes) > 0;
+    node.type = hasInterval ? 'cyclic' : 'single';
+    state.changed = true;
+  }
+
+  if (Array.isArray(node.children)) {
+    node.children.forEach(child => ensureTypes(child, state));
+  }
+}
+
+/**
  * Получить текущее дерево задач.
  * Если в localStorage ничего нет — берём demoTree и сохраняем его.
  */
@@ -55,6 +73,7 @@ export function getTasksTree() {
   const state = { n: 0, changed: false, used: new Set() };
   collectIds(tree, state.used);
   ensureIds(tree, state);
+  ensureTypes(tree, state);
 
   if (needsSave || state.changed) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));

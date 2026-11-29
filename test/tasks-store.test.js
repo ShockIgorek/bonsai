@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getTasksTree } from '../src/data/tasks-store.js';
+import { installMemoryStorage } from './helpers/memory-storage.js';
+
+test('legacy leaf with interval becomes cyclic', () => {
+  const memory = installMemoryStorage({
+    'bonsai-tasks-tree': {
+      name: 'Корень',
+      children: [
+        {
+          id: 'legacy-cyclic',
+          name: 'Старая циклическая',
+          interval: { totalMinutes: 60 }
+        },
+        {
+          id: 'legacy-single',
+          name: 'Старая одноразовая',
+          deadline: '2026-12-31'
+        }
+      ]
+    }
+  });
+
+  const tree = getTasksTree();
+  const [cyclic, single] = tree.children;
+
+  assert.equal(cyclic.type, 'cyclic');
+  assert.equal(single.type, 'single');
+
+  const saved = JSON.parse(memory.storage.getItem('bonsai-tasks-tree'));
+  assert.equal(saved.children[0].type, 'cyclic');
+  assert.equal(saved.children[1].type, 'single');
+});
+
+test('folder does not receive a task type', () => {
+  const memory = installMemoryStorage({
+    'bonsai-tasks-tree': {
+      name: 'Корень',
+      children: [
+        {
+          id: 'folder',
+          name: 'Папка',
+          children: [
+            { id: 'child', name: 'Дочерняя', interval: { totalMinutes: 30 } }
+          ]
+        }
+      ]
+    }
+  });
+
+  const tree = getTasksTree();
+  assert.equal(tree.children[0].type, undefined);
+  assert.equal(tree.children[0].children[0].type, 'cyclic');
+
+  const saved = JSON.parse(memory.storage.getItem('bonsai-tasks-tree'));
+  assert.equal(saved.children[0].type, undefined);
+});

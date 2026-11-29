@@ -29,7 +29,7 @@ export function buildNavIndex(root) {
       name: node.name,
       desc: node.desc || '',
       image: node.image || '',
-      type: node.type || 'single',
+      type: node.type || (node.interval && Number(node.interval.totalMinutes) > 0 ? 'cyclic' : 'single'),
       priority: node.priority !== undefined ? node.priority : 5.0,
       difficulty: getEffectiveDifficulty(node),
       timeScore: quotaTask

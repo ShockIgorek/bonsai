@@ -377,7 +377,7 @@ export function renderTinderView() {
 
               <p style="font-size: 14px; line-height: 1.45; color: var(--text-secondary); margin: 0; max-width: 280px;">
                 ${isCreateCard
-                  ? 'Создай задачу и вернись в колоду. Свайп вправо — к задачам.'
+                  ? 'Создай задачу и вернись в колоду. Свайп влево — к задачам.'
                   : (hasTasks ? 'Ты молодец. Можно создать ещё одну задачу или вернуться в начало.' : 'Создай первую задачу, чтобы начать.')}
               </p>
 
@@ -393,7 +393,7 @@ export function renderTinderView() {
               ` : ''}
 
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                ${isCreateCard ? 'Свайп вправо — к задачам' : 'Свайп влево — к последней задаче'}
+                ${isCreateCard ? 'Свайп влево — к задачам' : 'Свайп вправо — к последней задаче'}
               </div>
             </div>
           </div>
@@ -645,19 +645,20 @@ export function renderTinderView() {
           return;
         }
 
-        // На виртуальных карточках крайние свайпы не открывают модалки.
-        if (dx < 0 && currentIndex === -1) {
+        // Свайп: палец влево — следующая карточка, вправо — предыдущая.
+        // На виртуальных карточках крайние свайпы просто возвращают карточку.
+        if (dx > 0 && currentIndex === -1) {
           resetCard();
           return;
         }
-        if (dx > 0 && currentIndex === leaves.length) {
+        if (dx < 0 && currentIndex === leaves.length) {
           resetCard();
           return;
         }
 
         card.style.transform = `translateX(${dx > 0 ? 500 : -500}px)`;
         window.setTimeout(() => {
-          if (dx > 0) goNext();
+          if (dx < 0) goNext();
           else goPrev();
         }, 200);
       };

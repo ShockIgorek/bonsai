@@ -56,3 +56,13 @@ test('folder does not receive a task type', () => {
   const saved = JSON.parse(memory.storage.getItem('bonsai-tasks-tree'));
   assert.equal(saved.children[0].type, undefined);
 });
+
+test('fresh storage starts with an empty tree, not demo tasks', () => {
+  const memory = installMemoryStorage();
+
+  const tree = getTasksTree();
+
+  assert.equal(tree.name, 'Мои задачи');
+  assert.deepEqual(tree.children, []);
+  assert.ok(memory.storage.getItem('bonsai-tasks-tree'));
+});

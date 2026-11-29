@@ -1,6 +1,5 @@
-import { demoTree } from '../../data/demo-tree.js';
-
 const STORAGE_KEY = 'bonsai-tasks-tree';
+const EMPTY_TREE = { name: 'Мои задачи', children: [] };
 
 /**
  * Проставляет id узлам без id (старые данные/demoTree) и сохраняет их.
@@ -49,7 +48,7 @@ function ensureTypes(node, state) {
 
 /**
  * Получить текущее дерево задач.
- * Если в localStorage ничего нет — берём demoTree и сохраняем его.
+ * Если в localStorage ничего нет — создаём пустое дерево.
  */
 export function getTasksTree() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -60,13 +59,13 @@ export function getTasksTree() {
     try {
       tree = JSON.parse(saved);
     } catch (e) {
-      console.warn('Ошибка парсинга дерева задач, сбрасываем на demoTree');
+      console.warn('Ошибка парсинга дерева задач, создаём пустое дерево');
     }
   }
 
   if (!tree) {
-    // Первый запуск или битые данные — берём demoTree
-    tree = JSON.parse(JSON.stringify(demoTree));
+    // Новый origin начинается с пустого дерева, а не с демо-задач.
+    tree = JSON.parse(JSON.stringify(EMPTY_TREE));
     needsSave = true;
   }
 
@@ -90,7 +89,7 @@ export function saveTasksTree(tree) {
 }
 
 /**
- * Сбросить дерево к demoTree (полезно для отладки).
+ * Сбросить дерево к пустому состоянию.
  */
 export function resetTasksTree() {
   localStorage.removeItem(STORAGE_KEY);

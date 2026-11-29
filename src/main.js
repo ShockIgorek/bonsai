@@ -1,5 +1,3 @@
-import { demoTree } from '../data/demo-tree.js';
-import { buildNavIndex } from './store.js';
 import { initRouter } from './router.js';
 import { initNetlifyCleanup } from './utils/netlify-cleanup.js';
 import { markActivity, checkWakeGap } from './data/wake-store.js';
@@ -47,8 +45,6 @@ registerSW({
   }
 });
 
-const navIndex = buildNavIndex(demoTree);
-window.nav = navIndex;
 
 initRouter();
 

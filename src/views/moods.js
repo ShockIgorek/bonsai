@@ -31,7 +31,7 @@ export function renderMoodsScreen({ startup = false } = {}) {
       <div class="moods-header">
         <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
         <h1 class="moods-title">Настроения</h1>
-        <button class="help-btn" type="button" aria-label="Справка">?</button>
+        <button class="help-btn" type="button" aria-label="Справка">${ICONS.help}</button>
       </div>
 
       <div class="moods-grid">
@@ -153,6 +153,10 @@ export function renderMoodsScreen({ startup = false } = {}) {
 
   main.querySelector('.add-mood')?.addEventListener('click', () => {
     openMoodModal(null, () => renderMoodsScreen({ startup }));
+  });
+
+  main.querySelector('.help-btn')?.addEventListener('click', () => {
+    import('./help-modal.js').then(module => module.openHelpModal('moods'));
   });
 
   main.querySelector('.back-btn')?.addEventListener('click', () => {

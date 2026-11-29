@@ -53,6 +53,11 @@
 
 .help-btn:hover { background: var(--bg-panel); }
 
+.help-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 .moods-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

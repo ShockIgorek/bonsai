@@ -66,6 +66,8 @@ export function addMood(mood) {
  * @param {string} taskId — id задачи (из nav.byId)
  */
 export function hideTaskForMood(moodId, taskId) {
+  // «Норма» — всегда полный список задач, скрывать в ней нельзя.
+  if (moodId === 'default') return;
   const moods = getMoods();
   const mood = moods.find(m => m.id === moodId);
   if (!mood) return;
@@ -96,6 +98,8 @@ export function showTaskForMood(moodId, taskId) {
  * @returns {boolean}
  */
 export function isTaskHiddenForMood(moodId, taskId) {
+  // «Норма» — всегда полный список задач.
+  if (moodId === 'default') return false;
   const moods = getMoods();
   const mood = moods.find(m => m.id === moodId);
   if (!mood || !mood.hiddenTasks) return false;

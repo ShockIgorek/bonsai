@@ -51,3 +51,11 @@ const navIndex = buildNavIndex(demoTree);
 window.nav = navIndex;
 
 initRouter();
+
+// Галерея состояний для пошаговой правки интерфейса: ?ui=states
+if (new URLSearchParams(window.location.search).get('ui') === 'states') {
+  import('./views/ui-gallery.js').then(module => {
+    module.mountUiGalleryLauncher();
+    module.renderUiGallery();
+  });
+}

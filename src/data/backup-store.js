@@ -160,6 +160,10 @@ export function validateFullBackup(backup) {
     return 'Повреждены дополнительные данные.';
   }
 
+  if (data.testTimers != null && typeof data.testTimers !== 'object') {
+    return 'Повреждены тестовые таймеры.';
+  }
+
   return null;
 }
 
@@ -208,6 +212,19 @@ export function restoreFullBackup(backup) {
 
   for (const key of TRANSIENT_KEYS) {
     localStorage.removeItem(key);
+  }
+
+  // Только для тестовых бэкапов: позволяет открыть состояния таймеров.
+  // Обычный экспорт приложения никогда не создаёт это поле.
+  if (data.testTimers && typeof data.testTimers === 'object') {
+    const timers = {};
+    for (const [id, timer] of Object.entries(data.testTimers)) {
+      if (!timer || typeof timer !== 'object') continue;
+      timers[id] = timer;
+    }
+    if (Object.keys(timers).length) {
+      localStorage.setItem('bonsai-timers', JSON.stringify(timers));
+    }
   }
 
   return getBackupSummary(backup);

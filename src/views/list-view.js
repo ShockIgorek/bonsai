@@ -8,7 +8,8 @@ import {
 } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { completeSingleTask } from '../data/archive-store.js';
-import { getTimerForTask, stopTimer } from '../data/timer-store.js';
+import { getTimerForTask, getTimerElapsedMs, stopTimer } from '../data/timer-store.js';
+import { getCooldownState } from '../logic/cyclic-schedule.js';
 import {
   SORT_OPTIONS,
   METRIC_LABELS,
@@ -24,6 +25,11 @@ import {
 } from '../logic/task-schedule.js';
 import { getDisplayStreakSegments } from '../logic/streak.js';
 import { isQuotaError } from '../utils/media-compaction.js';
+import {
+  formatTimerClock,
+  formatCountdown,
+  formatShortDateTime
+} from '../utils/format-time.js';
 import { ICONS } from '../utils/icons.js';
 import { openTaskView } from './task-view.js';
 
@@ -73,9 +79,43 @@ function completeButtonTitle(task) {
   return 'Минимальный интервал ещё не прошёл';
 }
 
+function getTaskVisualState(task) {
+  const quota = getQuota(task);
+  const isQuota = !!quota;
+  const quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
+  const cooldown = task.type === 'cyclic' && !isQuota
+    ? getCooldownState(task, Date.now())
+    : null;
+  const timer = getTimerForTask(task.id);
+  const isQuotaDone = !!(quotaState && quotaState.isDone);
+  const isQuotaGap = !!(quotaState && quotaState.minGapRemainingMs > 0);
+
+  return {
+    quota,
+    isQuota,
+    quotaState,
+    cooldown,
+    timer,
+    timerRunning: !!(timer && !timer.isPaused),
+    timerPaused: !!(timer && timer.isPaused),
+    isCooling: !!(cooldown && cooldown.isCooling),
+    isBonus: !!(cooldown && !cooldown.isCooling && cooldown.bonusActive),
+    isQuotaDone,
+    isQuotaGap,
+    quotaGapPercent: isQuotaGap && quotaState.minGapMs > 0
+      ? Math.round(100 - (quotaState.minGapRemainingMs / quotaState.minGapMs) * 100)
+      : 0
+  };
+}
+
 export function renderListView() {
   const main = document.getElementById('main-content');
   if (!main) return;
+
+  if (typeof window.__listCleanup === 'function') {
+    window.__listCleanup();
+    window.__listCleanup = null;
+  }
 
   const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
@@ -163,6 +203,7 @@ export function renderListView() {
   }
 
   function renderRow(task) {
+    const visual = getTaskVisualState(task);
     const tinderDisabled = task.hidden ? 'disabled' : '';
     const completeDisabled = canCompleteTask(task) ? '' : 'disabled';
     const hideDisabled = !task.hidden && activeMoodId === 'default' ? 'disabled' : '';
@@ -172,13 +213,69 @@ export function renderListView() {
       ? `<img src="${escapeHtml(task.image)}" alt="" loading="lazy" draggable="false" />`
       : `<span class="list-row-thumb-placeholder">${ICONS.sprout}</span>`;
 
+    const rowClasses = [
+      'list-row',
+      task.hidden ? 'is-hidden' : '',
+      visual.timerRunning ? 'has-timer-running' : '',
+      visual.timerPaused ? 'has-timer-paused' : ''
+    ].filter(Boolean).join(' ');
+
+    let thumbOverlay = '';
+    if (visual.isCooling) {
+      thumbOverlay = `
+        <span class="list-row-thumb-overlay">
+          ${ICONS.timer}
+          <strong>${Math.round(visual.cooldown.ratio * 100)}%</strong>
+        </span>
+      `;
+    } else if (visual.isQuotaDone) {
+      thumbOverlay = `
+        <span class="list-row-thumb-overlay is-done">
+          ${ICONS.check}
+          <strong>готово</strong>
+        </span>
+      `;
+    } else if (visual.isQuotaGap) {
+      thumbOverlay = `
+        <span class="list-row-thumb-overlay">
+          ${ICONS.timer}
+          <strong>${visual.quotaGapPercent}%</strong>
+        </span>
+      `;
+    }
+
+    const completeIcon = visual.isCooling ? ICONS.cyclic : ICONS.check;
+    const completeClass = visual.isCooling ? 'is-repeat' : 'is-complete';
+    const completeTitle = visual.isCooling ? 'Выполнить повторно' : completeButtonTitle(task);
+
+    const statusItems = [];
+    if (visual.isCooling) {
+      statusItems.push(`<span class="list-row-status">${ICONS.timer} восстановится ${formatShortDateTime(visual.cooldown.nextAt)} · ${formatCountdown(visual.cooldown.remainingMs)}</span>`);
+    }
+    if (visual.isQuotaDone) {
+      statusItems.push(`<span class="list-row-status">${ICONS.check} готово ${visual.quotaState.completed}/${visual.quotaState.count} · до ${formatShortDateTime(visual.quotaState.deadline)}</span>`);
+    }
+    if (visual.isQuotaGap) {
+      statusItems.push(`<span class="list-row-status">${ICONS.timer} следующий раз через ${formatCountdown(visual.quotaState.minGapRemainingMs)}</span>`);
+    }
+    if (visual.isBonus) {
+      statusItems.push(`<span class="list-row-status is-bonus">${ICONS.cyclic} бонус +25% до ${formatShortDateTime(visual.cooldown.bonusEndsAt)}</span>`);
+    }
+
+    const timerBadge = visual.timer
+      ? `<span class="list-row-timer ${visual.timerPaused ? 'is-paused' : ''}" data-timer-task="${task.id}">${ICONS.timer} ${formatTimerClock(getTimerElapsedMs(visual.timer))}${visual.timerPaused ? ' · пауза' : ''}</span>`
+      : '';
+
     return `
       <div class="list-row-wrap" data-id="${task.id}">
-        <div class="list-row ${task.hidden ? 'is-hidden' : ''}" data-id="${task.id}">
+        <div class="${rowClasses}" data-id="${task.id}">
           ${renderMiniProgress(task)}
 
           <div class="list-row-content">
-            <span class="list-row-thumb" aria-hidden="true">${thumb}</span>
+            <span class="list-row-thumb" aria-hidden="true">
+              ${thumb}
+              ${thumbOverlay}
+            </span>
 
             <button class="list-row-main" type="button" data-action="open" data-id="${task.id}">
               <span class="list-row-title">${escapeHtml(task.name)}</span>
@@ -187,13 +284,15 @@ export function renderListView() {
               <span class="list-row-meta">
                 ${task.type === 'cyclic' ? ICONS.cyclic : ICONS.single}
                 ${metric ? `<span class="list-row-metric">${escapeHtml(metric)}</span><span>${metricLabel}</span>` : ''}
+                ${timerBadge}
                 ${task.hidden ? '<span class="list-row-badge">скрыта</span>' : ''}
               </span>
+              ${statusItems.length ? `<span class="list-row-statuses">${statusItems.join('')}</span>` : ''}
             </button>
 
             <div class="list-row-actions">
-              <button class="list-row-action is-complete" type="button" data-action="complete" data-id="${task.id}" title="${escapeHtml(completeButtonTitle(task))}" ${completeDisabled}>
-                ${ICONS.check}
+              <button class="list-row-action ${completeClass}" type="button" data-action="complete" data-id="${task.id}" title="${escapeHtml(completeTitle)}" ${completeDisabled}>
+                ${completeIcon}
               </button>
               <button class="list-row-action is-accent" type="button" data-action="tinder" data-id="${task.id}" title="${task.hidden ? 'Скрыта в этом настроении' : 'Открыть в Тиндере'}" ${tinderDisabled}>
                 ${ICONS.tinder}
@@ -440,6 +539,36 @@ export function renderListView() {
   });
 
   renderItems();
+
+  const refreshTimerLabels = () => {
+    let missingTimer = false;
+
+    itemsEl.querySelectorAll('[data-timer-task]').forEach(label => {
+      const timer = getTimerForTask(label.dataset.timerTask);
+      if (!timer) {
+        missingTimer = true;
+        return;
+      }
+
+      label.classList.toggle('is-paused', !!timer.isPaused);
+      label.innerHTML = `${ICONS.timer} ${formatTimerClock(getTimerElapsedMs(timer))}${timer.isPaused ? ' · пауза' : ''}`;
+    });
+
+    if (missingTimer) renderItems();
+  };
+
+  const timerId = window.setInterval(refreshTimerLabels, 1000);
+  const cooldownId = window.setInterval(() => {
+    const blocked = document.querySelector(
+      '.completion-modal-overlay, .task-editor-screen, .task-view-screen, .ui-gallery, .priority-screen'
+    );
+    if (!blocked) renderItems();
+  }, 60000);
+
+  window.__listCleanup = () => {
+    window.clearInterval(timerId);
+    window.clearInterval(cooldownId);
+  };
 }
 
 function showToast(message) {

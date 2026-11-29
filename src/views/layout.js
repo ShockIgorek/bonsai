@@ -17,6 +17,10 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
     window.__globalTimerCleanup();
     window.__globalTimerCleanup = null;
   }
+  if (typeof window.__listCleanup === 'function') {
+    window.__listCleanup();
+    window.__listCleanup = null;
+  }
 
   // Текущий режим (для подсветки таб-бара)
   const currentMode = localStorage.getItem('bonsai-current-mode') || 'tinder';

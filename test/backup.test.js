@@ -157,3 +157,23 @@ test('backup validation rejects foreign and broken files', () => {
     data: { tasksTree: { name: 'x' }, moods: [] }
   }), /настроений/i);
 });
+
+test('test backup can seed timer states', () => {
+  seedStorage();
+  const backup = createFullBackup();
+  backup.data.testTimers = {
+    'task-a': {
+      taskId: 'task-a',
+      taskName: 'Задача A',
+      isPaused: true,
+      accumulatedMs: 1800000
+    }
+  };
+  const memory = installMemoryStorage();
+
+  restoreFullBackup(backup);
+
+  const timers = JSON.parse(memory.storage.getItem('bonsai-timers'));
+  assert.equal(timers['task-a'].isPaused, true);
+  assert.equal(timers['task-a'].accumulatedMs, 1800000);
+});

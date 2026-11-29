@@ -9,6 +9,7 @@ export const UI_STATES = [
     items: [
       ['screen-moods', 'Настроения'],
       ['screen-themes', 'Темы'],
+      ['screen-themes-for-mood', 'Тема настроения'],
       ['screen-tinder-ready', 'Тиндер'],
       ['screen-tinder-end', 'Тиндер: конец'],
       ['screen-tinder-create', 'Тиндер: создание'],
@@ -175,6 +176,10 @@ export async function openUiState(id) {
       return;
 
     case 'screen-themes':
+      router.showThemesScreen({});
+      return;
+
+    case 'screen-themes-for-mood':
       router.showThemesScreen({ forMoodId: mood && mood.id });
       return;
 

@@ -1,5 +1,5 @@
 .themes-screen {
-  padding: 24px 16px;
+  padding: 10px 16px 24px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -12,8 +12,9 @@
 .themes-title {
   font-size: 24px;
   font-weight: 700;
-  margin: 0 0 20px;
-  text-align: center;
+  margin: 0;
+  line-height: 1.1;
+  text-align: left;
   color: var(--text-main);
 }
 
@@ -175,7 +176,22 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  min-height: 36px;
+}
+
+.themes-header-row .themes-title {
+  flex: 1;
+}
+
+.themes-header-row .back-btn {
+  margin-top: -4px;
+}
+
+.themes-header-row .back-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 4;
 }
 
 .back-btn {

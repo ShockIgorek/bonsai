@@ -1,5 +1,6 @@
 import { getMoods, updateMood } from '../data/moods-store.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
+import { ICONS } from '../utils/icons.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -52,7 +53,7 @@ export function renderThemesScreen({ forMoodId } = {}) {
   app.innerHTML = `
     <div class="themes-screen">
       <div class="themes-header-row">
-        <button class="back-btn" aria-label="Назад">←</button>
+        <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
         <h1 class="themes-title">${forMoodId ? 'Тема настроения' : 'Выбери тему'}</h1>
       </div>
       <div class="themes-list">

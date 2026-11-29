@@ -23,7 +23,7 @@
 | `screen-list-flat` | Список без группировки |
 | `screen-list-grouped` | Список со средними по папкам |
 | `screen-list-search-empty` | Список: поиск без результатов |
-| `screen-list-hidden` | Список с показом скрытых задач |
+| `screen-list-hidden` | Список: режим «Только скрытые» |
 | `screen-nav-root` | Навигация в корне |
 | `screen-nav-folder` | Навигация внутри папки |
 | `screen-nav-hidden` | Навигация с показом скрытых |

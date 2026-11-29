@@ -129,7 +129,7 @@ function singleTask(ctx) {
 function withListOptions(options, action) {
   const keys = {
     'bonsai-list-group': String(Boolean(options.group)),
-    'bonsai-show-hidden': String(Boolean(options.hidden))
+    'bonsai-list-only-hidden': String(Boolean(options.hidden))
   };
   const previous = {};
 

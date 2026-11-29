@@ -29,7 +29,7 @@ import { openTaskView } from './task-view.js';
 
 const SORT_STORAGE = 'bonsai-list-sort';
 const GROUP_STORAGE = 'bonsai-list-group';
-const HIDDEN_STORAGE = 'bonsai-show-hidden';
+const ONLY_HIDDEN_STORAGE = 'bonsai-list-only-hidden';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -85,18 +85,20 @@ export function renderListView() {
     || SORT_OPTIONS[0];
   let sortId = sort.id;
   let groupByFolder = localStorage.getItem(GROUP_STORAGE) === 'true';
-  let showHidden = localStorage.getItem(HIDDEN_STORAGE) === 'true';
+  let onlyHidden = localStorage.getItem(ONLY_HIDDEN_STORAGE) === 'true';
   let query = '';
-  let suppressClickUntil = 0;
 
   main.innerHTML = `
     <div class="list-view">
-      <div class="list-top">
-        <div class="list-title-row">
-          <h2 class="list-title">Задачи</h2>
+      <div class="list-page-head">
+        <h2 class="list-title">Задачи</h2>
+        <div class="list-head-right">
           <span class="list-count" id="list-count"></span>
+          <button class="list-help-btn" id="list-help" type="button" aria-label="Справка">${ICONS.help}</button>
         </div>
+      </div>
 
+      <div class="list-toolbar" aria-label="Сортировка и поиск">
         <div class="list-search-wrap">
           ${ICONS.search}
           <input class="list-search" id="list-search" type="search" inputmode="search" placeholder="Поиск по названию" autocomplete="off" />
@@ -110,12 +112,10 @@ export function renderListView() {
             <input id="list-group" type="checkbox" ${groupByFolder ? 'checked' : ''} />
             Средние по папкам
           </label>
-          <button class="list-hidden-toggle ${showHidden ? 'is-active' : ''}" id="list-hidden-toggle" type="button">
-            ${showHidden ? 'Скрыть скрытые' : 'Показать скрытые'}
+          <button class="list-hidden-toggle ${onlyHidden ? 'is-active' : ''}" id="list-hidden-toggle" type="button">
+            ${onlyHidden ? 'Все задачи' : 'Только скрытые'}
           </button>
         </div>
-
-        <div class="list-hint" id="list-hint"></div>
       </div>
 
       <div id="list-items"></div>
@@ -124,24 +124,11 @@ export function renderListView() {
 
   const itemsEl = main.querySelector('#list-items');
   const countEl = main.querySelector('#list-count');
-  const hintEl = main.querySelector('#list-hint');
   const searchEl = main.querySelector('#list-search');
   const sortEl = main.querySelector('#list-sort');
   const groupEl = main.querySelector('#list-group');
   const hiddenToggle = main.querySelector('#list-hidden-toggle');
-
-  function updateHint() {
-    if (!activeMood || activeMoodId === 'default') {
-      hintEl.textContent = '«Норма» показывает все задачи. Скрытие доступно в других настроениях.';
-      hintEl.style.display = 'flex';
-      return;
-    }
-
-    hintEl.textContent = showHidden
-      ? `Свайп вправо — скрыть или показать задачу для «${activeMood.name}».`
-      : `Свайп вправо по задаче — скрыть её для «${activeMood.name}».`;
-    hintEl.style.display = 'flex';
-  }
+  const helpBtn = main.querySelector('#list-help');
 
   function isHiddenDeep(nav, node) {
     let current = node;
@@ -163,7 +150,6 @@ export function renderListView() {
       if (!node.isLeaf || node.id === nav.rootId) return;
 
       const hidden = activeMoodId !== 'default' && isHiddenDeep(nav, node);
-      if (hidden && !showHidden) return;
       if (search && !node.name.toLowerCase().includes(search)) return;
 
       tasks.push({
@@ -179,24 +165,24 @@ export function renderListView() {
   function renderRow(task) {
     const tinderDisabled = task.hidden ? 'disabled' : '';
     const completeDisabled = canCompleteTask(task) ? '' : 'disabled';
+    const hideDisabled = !task.hidden && activeMoodId === 'default' ? 'disabled' : '';
     const metric = formatMetricValue(task, sort.key);
     const metricLabel = METRIC_LABELS[sort.key];
+    const thumb = task.image
+      ? `<img src="${escapeHtml(task.image)}" alt="" loading="lazy" draggable="false" />`
+      : `<span class="list-row-thumb-placeholder">${ICONS.sprout}</span>`;
 
     return `
       <div class="list-row-wrap" data-id="${task.id}">
-        ${activeMoodId !== 'default' ? `
-          <div class="list-row-swipe-hint ${task.hidden ? 'is-show' : 'is-hide'}">
-            ${task.hidden ? ICONS.eye : ICONS.eyeOff}
-            <span>${task.hidden ? 'Показать' : 'Скрыть'}</span>
-          </div>
-        ` : ''}
-
         <div class="list-row ${task.hidden ? 'is-hidden' : ''}" data-id="${task.id}">
           ${renderMiniProgress(task)}
 
           <div class="list-row-content">
+            <span class="list-row-thumb" aria-hidden="true">${thumb}</span>
+
             <button class="list-row-main" type="button" data-action="open" data-id="${task.id}">
               <span class="list-row-title">${escapeHtml(task.name)}</span>
+              ${task.desc ? `<span class="list-row-desc">${escapeHtml(task.desc)}</span>` : ''}
               <span class="list-row-path">${escapeHtml(task.path.slice(0, -1).join(' / ') || 'Корень')}</span>
               <span class="list-row-meta">
                 ${task.type === 'cyclic' ? ICONS.cyclic : ICONS.single}
@@ -219,7 +205,11 @@ export function renderListView() {
                 <button class="list-row-action" type="button" data-action="show" data-id="${task.id}" title="Показать для настроения">
                   ${ICONS.eye}
                 </button>
-              ` : ''}
+              ` : `
+                <button class="list-row-action" type="button" data-action="hide" data-id="${task.id}" title="${activeMoodId === 'default' ? 'В «Норме» скрытие недоступно' : `Скрыть для «${activeMood.name}»`}" ${hideDisabled}>
+                  ${ICONS.eyeOff}
+                </button>
+              `}
             </div>
           </div>
         </div>
@@ -230,12 +220,6 @@ export function renderListView() {
   function bindRowActions(taskById, nav) {
     itemsEl.querySelectorAll('[data-action]').forEach(button => {
       button.addEventListener('click', async event => {
-        if (Date.now() < suppressClickUntil) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-
         const task = taskById.get(button.dataset.id);
         if (!task) return;
         const action = button.dataset.action;
@@ -291,6 +275,17 @@ export function renderListView() {
           return;
         }
 
+        if (action === 'hide') {
+          if (activeMoodId === 'default') {
+            showToast('В «Норме» скрытие недоступно: она всегда показывает все задачи.');
+            return;
+          }
+          hideTaskForMood(activeMoodId, task.id);
+          showToast(`Скрыто для «${activeMood.name}».`);
+          renderItems();
+          return;
+        }
+
         if (action === 'show') {
           let current = nav.byId.get(task.id);
           while (current) {
@@ -305,7 +300,6 @@ export function renderListView() {
 
     itemsEl.querySelectorAll('.list-group-header').forEach(header => {
       header.addEventListener('click', () => {
-        if (Date.now() < suppressClickUntil) return;
         try {
           const path = JSON.parse(header.dataset.path);
           localStorage.setItem('bonsai-nav-target-path', JSON.stringify(path));
@@ -318,104 +312,10 @@ export function renderListView() {
     });
   }
 
-  function attachSwipe(row, task, nav) {
-    let startX = 0;
-    let startY = 0;
-    let lastDx = 0;
-    let swiping = false;
-    const wrap = row.closest('.list-row-wrap');
-    const hint = wrap ? wrap.querySelector('.list-row-swipe-hint') : null;
-
-    row.addEventListener('touchstart', event => {
-      if (event.touches.length !== 1) return;
-      startX = event.touches[0].clientX;
-      startY = event.touches[0].clientY;
-      lastDx = 0;
-      swiping = false;
-      row.style.transition = 'none';
-      if (hint) hint.style.opacity = '0';
-    }, { passive: true });
-
-    row.addEventListener('touchmove', event => {
-      if (event.touches.length !== 1) return;
-      const dx = event.touches[0].clientX - startX;
-      const dy = event.touches[0].clientY - startY;
-
-      if (!swiping && Math.abs(dx) > Math.abs(dy) && dx > 10) {
-        swiping = true;
-      }
-      if (!swiping) return;
-
-      lastDx = dx;
-      row.style.transform = `translateX(${Math.min(140, Math.max(0, dx))}px)`;
-      if (hint) hint.style.opacity = String(Math.min(1, dx / 80));
-    }, { passive: true });
-
-    row.addEventListener('touchend', () => {
-      row.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
-
-      if (!swiping || lastDx <= 70) {
-        row.style.transform = 'translateX(0)';
-        if (hint) hint.style.opacity = '0';
-        swiping = false;
-        return;
-      }
-
-      suppressClickUntil = Date.now() + 500;
-      if (hint) hint.style.opacity = '1';
-      toggleHidden(row, task, nav);
-      swiping = false;
-    });
-  }
-
-  function toggleHidden(row, task, nav) {
-    if (!activeMood || activeMoodId === 'default') {
-      row.style.transform = 'translateX(0)';
-      showToast('В «Норме» скрытие недоступно: она всегда показывает все задачи.');
-      return;
-    }
-
-    const wasHidden = task.hidden;
-    if (wasHidden) {
-      let current = nav.byId.get(task.id);
-      while (current) {
-        showTaskForMood(activeMoodId, current.id);
-        current = current.parentId ? nav.byId.get(current.parentId) : null;
-      }
-      showToast(`Задача снова видна для «${activeMood.name}».`);
-    } else {
-      hideTaskForMood(activeMoodId, task.id);
-      showToast(`Скрыто для «${activeMood.name}».`);
-    }
-
-    row.style.transform = 'translateX(110%)';
-    row.style.opacity = '0';
-    window.setTimeout(() => renderItems(), 180);
-  }
-
-  function renderItems() {
-    const { nav, resolver, tasks } = collectTasks();
-    const taskById = new Map(tasks.map(task => [task.id, task]));
-
-    countEl.textContent = tasks.length
-      ? `${tasks.length} ${tasks.length === 1 ? 'задача' : (tasks.length < 5 ? 'задачи' : 'задач')}`
-      : '';
-
-    if (!tasks.length) {
-      itemsEl.innerHTML = `
-        <div class="list-empty">
-          ${query.trim()
-            ? `По запросу «${escapeHtml(query.trim())}» ничего не найдено.`
-            : (showHidden ? 'Задач нет.' : 'Пока нет задач. Добавь первую через Навигацию.')}
-        </div>
-      `;
-      updateHint();
-      return;
-    }
-
-    if (groupByFolder) {
+  function renderCollection(tasks, nav, resolver, allowGroups = true) {
+    if (groupByFolder && allowGroups) {
       const groups = buildGroups(tasks, sort, resolver, nav);
-      itemsEl.innerHTML = groups.map(group => `
+      return groups.map(group => `
         <div class="list-group">
           <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(group.path))}">
             ${ICONS.folder}
@@ -426,18 +326,87 @@ export function renderListView() {
           ${group.tasks.map(task => renderRow(task)).join('')}
         </div>
       `).join('');
-    } else {
-      const sorted = sortTasks(tasks, sort, resolver);
-      itemsEl.innerHTML = sorted.map(task => renderRow(task)).join('');
     }
 
-    itemsEl.querySelectorAll('.list-row').forEach(row => {
-      const task = taskById.get(row.dataset.id);
-      if (task) attachSwipe(row, task, nav);
-    });
+    return sortTasks(tasks, sort, resolver).map(task => renderRow(task)).join('');
+  }
+
+  function renderZone(title, count, content, isHidden = false) {
+    return `
+      <section class="list-zone ${isHidden ? 'is-hidden-zone' : ''}">
+        <div class="list-zone-title">
+          <span>${title}</span>
+          <span class="list-zone-count">${count}</span>
+        </div>
+        ${content || '<div class="list-zone-empty">Нет задач</div>'}
+      </section>
+    `;
+  }
+
+  function renderItems() {
+    const { nav, resolver, tasks } = collectTasks();
+    const taskById = new Map(tasks.map(task => [task.id, task]));
+    const activeTasks = tasks.filter(task => !task.hidden);
+    const hiddenTasks = tasks.filter(task => task.hidden);
+    const search = query.trim();
+
+    countEl.textContent = onlyHidden
+      ? `Скрытые: ${hiddenTasks.length}`
+      : `Активные: ${activeTasks.length}${hiddenTasks.length ? ` · Скрытые: ${hiddenTasks.length}` : ''}`;
+
+    if (onlyHidden) {
+      if (!hiddenTasks.length) {
+        itemsEl.innerHTML = `
+          <div class="list-empty">
+            ${search
+              ? `Среди скрытых по запросу «${escapeHtml(search)}» ничего не найдено.`
+              : 'Скрытых задач нет.'}
+          </div>
+        `;
+        return;
+      }
+
+      itemsEl.innerHTML = renderZone(
+        'Скрытые',
+        hiddenTasks.length,
+        renderCollection(hiddenTasks, nav, resolver, false),
+        true
+      );
+      bindRowActions(taskById, nav);
+      return;
+    }
+
+    if (!tasks.length) {
+      itemsEl.innerHTML = `
+        <div class="list-empty">
+          ${search
+            ? `По запросу «${escapeHtml(search)}» ничего не найдено.`
+            : 'Пока нет задач. Добавь первую через Навигацию.'}
+        </div>
+      `;
+      return;
+    }
+
+    const activeZone = activeTasks.length
+      ? renderZone(
+        'Активные',
+        activeTasks.length,
+        renderCollection(activeTasks, nav, resolver, true)
+      )
+      : '';
+
+    const hiddenZone = hiddenTasks.length
+      ? renderZone(
+        'Скрытые',
+        hiddenTasks.length,
+        renderCollection(hiddenTasks, nav, resolver, false),
+        true
+      )
+      : '';
+
+    itemsEl.innerHTML = activeZone + hiddenZone;
 
     bindRowActions(taskById, nav);
-    updateHint();
   }
 
   searchEl.addEventListener('input', () => {
@@ -458,11 +427,15 @@ export function renderListView() {
     renderItems();
   });
 
+  helpBtn.addEventListener('click', () => {
+    import('./help-modal.js').then(module => module.openHelpModal('list'));
+  });
+
   hiddenToggle.addEventListener('click', () => {
-    showHidden = !showHidden;
-    localStorage.setItem(HIDDEN_STORAGE, String(showHidden));
-    hiddenToggle.textContent = showHidden ? 'Скрыть скрытые' : 'Показать скрытые';
-    hiddenToggle.classList.toggle('is-active', showHidden);
+    onlyHidden = !onlyHidden;
+    localStorage.setItem(ONLY_HIDDEN_STORAGE, String(onlyHidden));
+    hiddenToggle.textContent = onlyHidden ? 'Все задачи' : 'Только скрытые';
+    hiddenToggle.classList.toggle('is-active', onlyHidden);
     renderItems();
   });
 

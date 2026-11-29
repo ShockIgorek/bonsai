@@ -161,34 +161,51 @@ export function renderNavView() {
   let tasksTree = getTasksTree();
   let nav = buildNavIndex(tasksTree);
 
-  // Если пришли из Тиндера — заходим в нужную папку
-  const savedPath = localStorage.getItem('bonsai-tinder-last-path');
-  if (savedPath) {
+  // Точный переход из Списка: открываем папку задачи или саму папку.
+  const navTargetPath = localStorage.getItem('bonsai-nav-target-path');
+  if (navTargetPath) {
     try {
-      const path = JSON.parse(savedPath);
-      // path — массив имён от корня до задачи. Нам нужна папка (предпоследний элемент)
-      if (path.length >= 2) {
-        const folderName = path[path.length - 2];
-        // Ищем узел с таким именем (рекурсивно)
-        function findNodeByName(nodeId, name) {
-          const node = nav.byId.get(nodeId);
-          if (!node) return null;
-          if (node.name === name) return nodeId;
-          for (const childId of node.childIds) {
-            const found = findNodeByName(childId, name);
-            if (found) return found;
-          }
-          return null;
-        }
-        const folderId = findNodeByName(nav.rootId, folderName);
-        if (folderId) {
-          nav.currentId = folderId;
-        }
+      const path = JSON.parse(navTargetPath);
+      const target = Array.from(nav.byId.values()).find(node => (
+        JSON.stringify(node.path) === JSON.stringify(path)
+      ));
+      if (target) {
+        nav.currentId = target.isLeaf ? target.parentId : target.id;
       }
     } catch (e) {
-      console.warn('Ошибка парсинга пути из Тиндера');
+      console.warn('Ошибка парсинга пути из Списка');
     }
-    // НЕ очищаем — пусть Тиндер использует его при возврате
+    localStorage.removeItem('bonsai-nav-target-path');
+  } else {
+    // Если пришли из Тиндера — заходим в нужную папку
+    const savedPath = localStorage.getItem('bonsai-tinder-last-path');
+    if (savedPath) {
+      try {
+        const path = JSON.parse(savedPath);
+        // path — массив имён от корня до задачи. Нам нужна папка (предпоследний элемент)
+        if (path.length >= 2) {
+          const folderName = path[path.length - 2];
+          // Ищем узел с таким именем (рекурсивно)
+          function findNodeByName(nodeId, name) {
+            const node = nav.byId.get(nodeId);
+            if (!node) return null;
+            if (node.name === name) return nodeId;
+            for (const childId of node.childIds) {
+              const found = findNodeByName(childId, name);
+              if (found) return found;
+            }
+            return null;
+          }
+          const folderId = findNodeByName(nav.rootId, folderName);
+          if (folderId) {
+            nav.currentId = folderId;
+          }
+        }
+      } catch (e) {
+        console.warn('Ошибка парсинга пути из Тиндера');
+      }
+      // НЕ очищаем — пусть Тиндер использует его при возврате
+    }
   }
 
   // Перечитывает дерево и перерисовывает папку (по пути или текущую)

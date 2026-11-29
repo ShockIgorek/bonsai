@@ -325,13 +325,30 @@ export function renderTinderView() {
     const leaf = leaves[currentIndex];
 
     if (!leaf) {
+      const hasTasks = leaves.length > 0;
       main.innerHTML = `
-        <div style="padding: 40px 20px; text-align: center; color: var(--text-main); display: flex; flex-direction: column; height: 100%; justify-content: center;">
-          <h1 style="font-size: 28px; margin-bottom: 12px;">Все задачи просмотрены!</h1>
-          <p style="color: var(--text-secondary); font-size: 16px; margin-bottom: 24px;">Ты молодец.</p>
-          <button id="restart-tinder" style="background: var(--accent); color: var(--bg-main); border: none; padding: 12px 24px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin: 0 auto;">Начать сначала</button>
+        <div style="padding: 40px 20px; text-align: center; color: var(--text-main); display: flex; flex-direction: column; height: 100%; justify-content: center; gap: 10px; box-sizing: border-box;">
+          <h1 style="font-size: 28px; margin: 0;">${hasTasks ? 'Все задачи просмотрены!' : 'Пока нет задач'}</h1>
+          <p style="color: var(--text-secondary); font-size: 16px; margin: 0 0 12px;">${hasTasks ? 'Ты молодец.' : 'Создай первую задачу.'}</p>
+
+          <button id="end-create" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--bg-main); border: none; padding: 13px 24px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin: 0 auto; min-width: 220px;">
+            ${ICONS.plus}
+            Создать задачу
+          </button>
+
+          ${hasTasks ? `
+            <button id="restart-tinder" style="background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); padding: 12px 24px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin: 0 auto; min-width: 220px;">
+              Вернуться в начало
+            </button>
+          ` : ''}
         </div>
       `;
+
+      main.querySelector('#end-create')?.addEventListener('click', () => {
+        import('./add-task-panel.js').then(({ openAddTaskPanel }) => {
+          openAddTaskPanel(() => renderTinderView());
+        });
+      });
       main.querySelector('#restart-tinder')?.addEventListener('click', () => { currentIndex = 0; render(); });
       return;
     }
@@ -554,9 +571,52 @@ export function renderTinderView() {
       </div>
     `;
 
+    function openCreatePanel() {
+      import('./add-task-panel.js').then(({ openAddTaskPanel }) => {
+        openAddTaskPanel(() => renderTinderView());
+      });
+    }
+
+    function goNext() {
+      if (currentIndex < leaves.length - 1) currentIndex += 1;
+      else currentIndex = leaves.length;
+      render();
+    }
+
+    function goPrev() {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        render();
+      } else {
+        openCreatePanel();
+      }
+    }
+
     // ===== Свайпы =====
     const card = main.querySelector('#tinder-card');
     if (card) {
+      const finishSwipe = (dx) => {
+        card.style.transition = 'transform 0.3s ease-out';
+
+        if (Math.abs(dx) <= 80) {
+          card.style.transform = 'translateX(0)';
+          return;
+        }
+
+        // Свайп влево на первой карточке открывает создание задачи.
+        if (dx < 0 && currentIndex === 0) {
+          card.style.transform = 'translateX(0)';
+          openCreatePanel();
+          return;
+        }
+
+        card.style.transform = `translateX(${dx > 0 ? 500 : -500}px)`;
+        window.setTimeout(() => {
+          if (dx > 0) goNext();
+          else goPrev();
+        }, 200);
+      };
+
       card.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; isDragging = true; });
       card.addEventListener('touchmove', (e) => {
         if (!isDragging) return;
@@ -566,18 +626,9 @@ export function renderTinderView() {
         if (!isDragging) return;
         const dx = e.changedTouches[0].clientX - startX;
         isDragging = false;
-        card.style.transition = 'transform 0.3s ease-out';
-        if (Math.abs(dx) > 80) {
-          card.style.transform = `translateX(${dx > 0 ? 500 : -500}px)`;
-          setTimeout(() => {
-            if (dx < 0 && currentIndex < leaves.length - 1) currentIndex++;
-            else if (dx > 0 && currentIndex > 0) currentIndex--;
-            render();
-          }, 200);
-        } else {
-          card.style.transform = 'translateX(0)';
-        }
+        finishSwipe(dx);
       });
+
       card.addEventListener('mousedown', (e) => { startX = e.clientX; isDragging = true; card.style.cursor = 'grabbing'; });
       window.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
@@ -588,21 +639,21 @@ export function renderTinderView() {
         const dx = e.clientX - startX;
         isDragging = false;
         card.style.cursor = 'grab';
-        card.style.transition = 'transform 0.3s ease-out';
-        if (Math.abs(dx) > 80) {
-          card.style.transform = `translateX(${dx > 0 ? 500 : -500}px)`;
-          setTimeout(() => {
-            if (dx < 0 && currentIndex < leaves.length - 1) currentIndex++;
-            else if (dx > 0 && currentIndex > 0) currentIndex--;
-            render();
-          }, 200);
-        } else {
-          card.style.transform = 'translateX(0)';
-        }
+        finishSwipe(dx);
       });
+
       const keyHandler = (e) => {
-        if (e.key === 'ArrowLeft') { card.style.transform = 'translateX(-500px)'; setTimeout(() => { if (currentIndex > 0) currentIndex--; render(); }, 300); }
-        else if (e.key === 'ArrowRight') { card.style.transform = 'translateX(500px)'; setTimeout(() => { if (currentIndex < leaves.length - 1) currentIndex++; render(); }, 300); }
+        if (e.key === 'ArrowRight') {
+          card.style.transform = 'translateX(500px)';
+          window.setTimeout(() => goNext(), 300);
+        } else if (e.key === 'ArrowLeft') {
+          if (currentIndex === 0) {
+            openCreatePanel();
+          } else {
+            card.style.transform = 'translateX(-500px)';
+            window.setTimeout(() => goPrev(), 300);
+          }
+        }
       };
       document.addEventListener('keydown', keyHandler);
       window.__tinderCleanup = () => document.removeEventListener('keydown', keyHandler);

@@ -9,25 +9,37 @@ const DAY = 24 * HOUR;
 const ROOT = 'Bonsai · состояния';
 const FOLDER = 'Состояния задач';
 
-const IMAGE_COLORS = [
-  ['1c2a3a', 'e0e8f0'],
-  ['2a1b36', 'ff8fc7'],
-  ['102a48', '09dbc7'],
-  ['1a3d24', 'a5d6a7'],
-  ['2d1b36', 'f2b006'],
-  ['281317', 'f8d237'],
-  ['0b0f2b', '00f0ff'],
-  ['272727', 'dfdfe0']
-];
+const LOCAL_IMAGES = {
+  active: '/test-images/active.jpg',
+  bonsai: '/test-images/bonsai.jpg',
+  desk: '/test-images/desk.jpg',
+  forest: '/test-images/forest.jpg',
+  timer: '/test-images/timer-running.jpg',
+  water: '/test-images/water.jpg'
+};
+
+const IMAGE_BY_TASK = {
+  'state-active': LOCAL_IMAGES.active,
+  'state-streak': LOCAL_IMAGES.bonsai,
+  'state-timer-running': LOCAL_IMAGES.timer,
+  'state-timer-paused': LOCAL_IMAGES.desk,
+  'state-cooling': LOCAL_IMAGES.water,
+  'state-bonus': LOCAL_IMAGES.active,
+  'state-long-cooldown': LOCAL_IMAGES.forest,
+  'state-quota-active': LOCAL_IMAGES.water,
+  'state-quota-partial': LOCAL_IMAGES.water,
+  'state-quota-gap': LOCAL_IMAGES.water,
+  'state-quota-done': LOCAL_IMAGES.bonsai,
+  'state-quota-week': LOCAL_IMAGES.forest,
+  'state-single': LOCAL_IMAGES.desk,
+  'state-hidden': LOCAL_IMAGES.forest,
+  'home-cooling': LOCAL_IMAGES.water,
+  'home-active': LOCAL_IMAGES.desk
+};
 
 function image(seed) {
-  // Picsum и Unsplash в РФ часто недоступны. Placehold.co отдаёт
-  // стабильную картинку без ключа и работает как безопасный тестовый фон.
-  const index = Array.from(seed).reduce((sum, char) => sum + char.charCodeAt(0), 0)
-    % IMAGE_COLORS.length;
-  const [background, foreground] = IMAGE_COLORS[index];
-  const label = seed.replace(/^state-/, '').replace(/-/g, ' ');
-  return `https://placehold.co/600x400/${background}/${foreground}/png?text=${encodeURIComponent(label)}`;
+  // Локальные фото лежат в public/test-images и не зависят от внешних CDN.
+  return IMAGE_BY_TASK[seed] || LOCAL_IMAGES.bonsai;
 }
 
 function entry(at, difficulty = 5) {
@@ -40,7 +52,7 @@ function intervalTask(id, name, options = {}) {
     name,
     desc: options.desc || '',
     type: 'cyclic',
-    image: image(id),
+    image: options.image === undefined ? image(id) : options.image,
     priority: options.priority ?? 6,
     difficulty: options.difficulty ?? 5,
     timeScore: options.timeScore ?? 4,
@@ -56,7 +68,7 @@ function quotaTask(id, name, options = {}) {
     name,
     desc: options.desc || '',
     type: 'cyclic',
-    image: image(id),
+    image: options.image === undefined ? image(id) : options.image,
     priority: options.priority ?? 6,
     difficulty: options.difficulty ?? 4,
     quota: {
@@ -187,6 +199,7 @@ const tasks = [
   }),
   intervalTask('state-no-image', 'Без картинки', {
     desc: 'Проверка заглушки слева.',
+    image: '',
     priority: 3,
     intervalMinutes: 6 * 60
   })

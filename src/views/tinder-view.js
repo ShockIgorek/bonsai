@@ -15,6 +15,7 @@ import {
   isQuotaTask
 } from '../logic/task-schedule.js';
 import { getDisplayStreakSegments } from '../logic/streak.js';
+import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
@@ -460,6 +461,8 @@ export function renderTinderView() {
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
+    const taskStatus = getTaskStatus(leaf, { timer: taskTimer });
+    const taskStatusLabel = TASK_STATUS_LABELS[taskStatus];
     const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
     const canComplete = leaf.type === 'single' || (isCyclic && !isQuotaBlocked);
     const timeIsActual = getAverageActualMinutes(leaf) !== null;
@@ -615,7 +618,8 @@ export function renderTinderView() {
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
-              <h2 style="font-size: 28px; font-weight: 800; color: var(--text-main); margin: 0 0 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${leaf.name}</h2>
+              <h2 style="font-size: 28px; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${leaf.name}</h2>
+              <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
                 ${isQuota ? `<span style="color: var(--accent);" title="Расписание">${ICONS.cyclic} ${getQuotaSummary(quota)}</span>` : ''}

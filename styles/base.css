@@ -24,6 +24,66 @@ body {
   border-radius: 30px;
 }
 
+/* Статус задачи: в работе, пауза, в очереди, завершена, скрытая */
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.task-status.is-working {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+.task-status.is-paused {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  font-weight: 600;
+}
+
+.task-status.is-queued {
+  color: var(--text-muted);
+  background: var(--bg-main);
+  border-color: var(--border);
+}
+
+.task-status.is-done {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-main));
+  border-color: var(--border);
+}
+
+.task-status.is-hidden {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-main) 55%, var(--bg-panel));
+  border-color: var(--border);
+  border-style: dashed;
+}
+
+.nav-item-status {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 13px;
+  margin-top: -2px;
+}
+
+.tinder-task-status {
+  display: flex;
+  margin: 0 0 7px;
+}
+
 /* Кастомный скроллбар */
 ::-webkit-scrollbar {
   width: 6px;

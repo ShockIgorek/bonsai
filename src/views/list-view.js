@@ -24,6 +24,7 @@ import {
   getQuotaBarSegments
 } from '../logic/task-schedule.js';
 import { getDisplayStreakSegments } from '../logic/streak.js';
+import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import {
   formatTimerClock,
@@ -204,6 +205,8 @@ export function renderListView() {
 
   function renderRow(task) {
     const visual = getTaskVisualState(task);
+    const status = getTaskStatus(task, { hidden: task.hidden, timer: visual.timer });
+    const statusLabel = TASK_STATUS_LABELS[status];
     const tinderDisabled = task.hidden ? 'disabled' : '';
     const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);
     const canStart = canCompleteTask(task) || earlyQuotaRestart;
@@ -279,9 +282,12 @@ export function renderListView() {
           ${renderMiniProgress(task)}
 
           <div class="list-row-content">
-            <span class="list-row-thumb" aria-hidden="true">
-              ${thumb}
-              ${thumbOverlay}
+            <span class="list-row-thumb-col">
+              <span class="list-row-thumb" aria-hidden="true">
+                ${thumb}
+                ${thumbOverlay}
+              </span>
+              <span class="task-status is-${status}">${statusLabel}</span>
             </span>
 
             <button class="list-row-main" type="button" data-action="open" data-id="${task.id}">
@@ -292,7 +298,6 @@ export function renderListView() {
                 ${task.type === 'cyclic' ? ICONS.cyclic : ICONS.single}
                 ${metric ? `<span class="list-row-metric">${escapeHtml(metric)}</span><span>${metricLabel}</span>` : ''}
                 ${timerBadge}
-                ${task.hidden ? '<span class="list-row-badge">скрыта</span>' : ''}
               </span>
               ${statusItems.length ? `<span class="list-row-statuses">${statusItems.join('')}</span>` : ''}
             </button>

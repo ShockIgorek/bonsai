@@ -5,6 +5,7 @@ import { getMoods, isTaskHiddenForMood } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { metricOpacity, metricTextShadow } from '../utils/metric-style.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
+import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
 import { openTaskView } from './task-view.js';
@@ -312,6 +313,8 @@ export function renderNavView() {
             const opacity = hiddenForMood ? '0.6' : '1';
             const childCount = isFolder ? child.childIds.length : 0;
             const priority = priorityResolver.resolve(child.id);
+            const status = isFolder ? null : getTaskStatus(child, { hidden: hiddenForMood });
+            const statusLabel = status ? TASK_STATUS_LABELS[status] : '';
             const priorityOpacity = metricOpacity(priority);
             const priorityGlow = metricTextShadow(priority, 'var(--accent)');
 
@@ -326,12 +329,13 @@ export function renderNavView() {
             }
             
             return `
-              <div class="nav-item" data-id="${child.id}" data-is-folder="${isFolder}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 128px; overflow: hidden; cursor: pointer; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; opacity: ${opacity}; user-select: none; -webkit-touch-callout: none;">
+              <div class="nav-item" data-id="${child.id}" data-is-folder="${isFolder}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 150px; overflow: hidden; cursor: pointer; padding: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; opacity: ${opacity}; user-select: none; -webkit-touch-callout: none;">
                 ${!isFolder ? `<div class="nav-item-priority" style="position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: var(--accent); opacity: ${priorityOpacity}; text-shadow: ${priorityGlow};">${priority.toFixed(1)}</div>` : ''}
                 <div class="nav-item-icon" style="position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1; filter: ${themeFilter};">
                   ${iconHtml}
                   ${isFolder ? `<div style="position: absolute; inset: 0; background: color-mix(in srgb, var(--bg-main) 65%, transparent); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-main); font-size: 16px; font-weight: 800;">${childCount}</div>` : ''}
                 </div>
+                ${status ? `<div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>` : ''}
                 <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
                 ${hiddenForMood ? '<div style="position: absolute; top: 4px; right: 4px; font-size: 12px;">🙈</div>' : ''}
               </div>
@@ -339,7 +343,7 @@ export function renderNavView() {
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 128px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 150px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>

@@ -18,6 +18,7 @@ export function openLogView() {
   const entries = getLog().slice().sort((a, b) => b.completedAt - a.completedAt);
 
   const screen = document.createElement('div');
+  screen.className = 'ui-screen';
   screen.style.cssText = `
     position: absolute;
     inset: 0;

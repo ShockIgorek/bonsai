@@ -19,6 +19,7 @@ function escapeHtml(value) {
 
 export function openArchiveView(options = {}) {
   const screen = document.createElement('div');
+  screen.className = 'ui-screen';
   screen.style.cssText = `
     position: absolute;
     inset: 0;

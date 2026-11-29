@@ -16,8 +16,9 @@ export default defineConfig({
         name: 'Bonsai',
         short_name: 'Bonsai',
         description: 'Твой путь, твои ветки',
-        theme_color: '#061224',
-        background_color: '#061224',
+        lang: 'ru',
+        theme_color: '#15161A',
+        background_color: '#15161A',
         display: 'standalone',
         icons: [
           {

@@ -4,6 +4,7 @@ import { getMoods } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { getAverageActualMinutes } from './task-time.js';
 import { getDifficultyRatings, getEffectiveDifficulty } from './cyclic-schedule.js';
+import { isQuotaTask } from './task-schedule.js';
 import { getTaskDurationMinutes } from '../utils/format-time.js';
 
 function topBranchId(nav, node) {
@@ -45,6 +46,7 @@ export function getMoodTasks(moodId) {
     const actualMinutes = getAverageActualMinutes(node);
     const difficultyRatings = getDifficultyRatings(node);
     const timeMinutes = getTaskDurationMinutes(node.duration) ?? 20;
+    const timeEligible = !isQuotaTask(node);
 
     tasks.push({
       id: node.id,
@@ -55,20 +57,21 @@ export function getMoodTasks(moodId) {
       parentId: node.parentId,
       topBranchId: topBranchId(nav, node),
       priority: resolver.resolve(node.id),
-      timeMinutes,
-      timeScore: Number.isFinite(node.timeScore) ? node.timeScore : 5,
-      timeIsActual: actualMinutes !== null,
-      timeCalibrated: !!(node.duration && node.duration.calibrated),
+      timeEligible,
+      timeMinutes: timeEligible ? timeMinutes : null,
+      timeScore: timeEligible ? (Number.isFinite(node.timeScore) ? node.timeScore : 5) : null,
+      timeIsActual: timeEligible && actualMinutes !== null,
+      timeCalibrated: timeEligible && !!(node.duration && node.duration.calibrated),
       difficulty: getEffectiveDifficulty(node),
       difficultyIsActual: difficultyRatings.length > 0,
       difficultyCalibrated: !!node.difficultyCalibrated,
       anchors: {
-        time: actualMinutes !== null,
+        time: timeEligible && actualMinutes !== null,
         difficulty: difficultyRatings.length > 0
       },
       values: {
         importance: resolver.resolve(node.id),
-        time: timeMinutes,
+        time: timeEligible ? timeMinutes : null,
         difficulty: getEffectiveDifficulty(node)
       }
     });

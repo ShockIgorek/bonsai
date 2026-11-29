@@ -31,6 +31,13 @@ function seed() {
               sortTimeScore: 2,
               difficulty: 4,
               difficultyCalibrated: true
+            },
+            {
+              id: 'water',
+              name: 'Вода',
+              type: 'cyclic',
+              quota: { count: 5, period: 'day' },
+              difficulty: 2
             }
           ]
         }
@@ -67,6 +74,12 @@ test('mood tasks expose actual/subjective time and difficulty', () => {
   assert.equal(measured.anchors.time, true);
   assert.equal(measured.anchors.difficulty, true);
   assert.equal(measured.priority, 8);
+
+  const water = tasks.find(task => task.id === 'water');
+  assert.equal(water.timeEligible, false);
+  assert.equal(water.timeMinutes, null);
+  assert.equal(water.timeScore, null);
+  assert.equal(water.anchors.time, false);
 
   assert.equal(subjective.timeIsActual, false);
   assert.equal(subjective.timeMinutes, 20);

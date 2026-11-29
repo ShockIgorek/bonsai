@@ -47,12 +47,21 @@ function dimensionState(session, dimension) {
   return session.dimensions[dimension];
 }
 
+function isDimensionEligible(task, dimension) {
+  // У задач с квотой время не спрашивается и не оценивается.
+  return dimension !== 'time' || task.timeEligible !== false;
+}
+
 function eligibleTasks(session, dimension) {
-  return session.tasks.filter(task => !isAnchor(task, dimension));
+  return session.tasks.filter(task => (
+    isDimensionEligible(task, dimension) && !isAnchor(task, dimension)
+  ));
 }
 
 function anchorTasks(session, dimension) {
-  return session.tasks.filter(task => isAnchor(task, dimension));
+  return session.tasks.filter(task => (
+    isDimensionEligible(task, dimension) && isAnchor(task, dimension)
+  ));
 }
 
 function levelForCounts(eligible, counts) {
@@ -349,7 +358,9 @@ function pickPairForDimension(session, dimension) {
 
   if (!candidates.length) {
     const a = randomFrom(nonAnchors);
-    const b = randomFrom(session.tasks.filter(task => task.id !== a.id));
+    const b = randomFrom(session.tasks.filter(task => (
+      task.id !== a.id && isDimensionEligible(task, dimension)
+    )));
     if (!b) return null;
     if (isAnchor(a, dimension) && isAnchor(b, dimension)) return null;
     return [a, b];

@@ -80,10 +80,12 @@ export function openTaskView(task, onChanged) {
 
       <!-- Инфо-блок -->
       <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border);">
-        <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-secondary);">Время</span>
-          <span data-metric="time" style="font-weight: 600; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">${formatTaskDuration(task.duration)}</span>
-        </div>
+        ${isQuota ? '' : `
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-secondary);">Время</span>
+            <span data-metric="time" style="font-weight: 600; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">${formatTaskDuration(task.duration)}</span>
+          </div>
+        `}
         <div style="display: flex; justify-content: space-between;">
           <span style="color: var(--text-secondary);">Важность</span>
           <span data-metric="priority" style="font-weight: 600; color: var(--accent);">

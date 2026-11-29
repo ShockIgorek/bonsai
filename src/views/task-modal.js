@@ -160,7 +160,7 @@ export function openAddTaskModal(folderName, onSaved) {
 
       <!-- 5. Метрики: время — важность — сложность -->
       <div class="task-metrics-editor">
-        <div class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
+        <div id="task-time-editor" class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
           <div class="task-metric-label">Время</div>
           <div class="task-metric-row">
             <button type="button" id="time-minus" class="task-metric-btn">−</button>
@@ -206,11 +206,22 @@ export function openAddTaskModal(folderName, onSaved) {
     intervalMinutes: 1440,
     quota: defaultQuotaDraft()
   };
+  const timeEditor = screen.querySelector('#task-time-editor');
+
+  function refreshTimeVisibility() {
+    if (!timeEditor) return;
+    const quota = typeCyclic.checked && scheduleDraft.mode === 'quota';
+    timeEditor.style.display = quota ? 'none' : 'flex';
+  }
+
   attachScheduleEditor(
     screen.querySelector('#task-schedule-btn'),
     screen.querySelector('#task-schedule-summary'),
     () => scheduleDraft,
-    (next) => { scheduleDraft = next; }
+    (next) => {
+      scheduleDraft = next;
+      refreshTimeVisibility();
+    }
   );
   const priorityDisplay = screen.querySelector('#priority-value');
   const difficultyDisplay = screen.querySelector('#difficulty-value');
@@ -337,6 +348,7 @@ export function openAddTaskModal(folderName, onSaved) {
       singleFields.style.display = 'none';
     }
     typeError.style.display = 'none';
+    refreshTimeVisibility();
   });
 
   typeCyclic.addEventListener('change', () => {
@@ -348,7 +360,10 @@ export function openAddTaskModal(folderName, onSaved) {
       cyclicFields.style.display = 'none';
     }
     typeError.style.display = 'none';
+    refreshTimeVisibility();
   });
+
+  refreshTimeVisibility();
 
   // Отмена
   screen.querySelector('#task-cancel').addEventListener('click', close);
@@ -393,13 +408,18 @@ export function openAddTaskModal(folderName, onSaved) {
     try {
       const priority = priorityValue;
 
+      const isQuota = type === 'cyclic' && scheduleDraft.mode === 'quota';
       const taskData = {
         id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
         name, desc, type, priority,
         difficulty: difficultyValue,
-        timeScore: timeToScore(timeMinutes),
         image: currentImageData,
-        duration: { estimated: timeMinutes, actual: null },
+        ...(isQuota
+          ? {}
+          : {
+            timeScore: timeToScore(timeMinutes),
+            duration: { estimated: timeMinutes, actual: null }
+          }),
         ...(type === 'cyclic'
           ? scheduleFieldsForDraft(scheduleDraft, null)
           : { deadline: screen.querySelector('#task-deadline').value || null })
@@ -518,7 +538,7 @@ export function openEditTaskModal(task, onSaved) {
 
       <!-- Метрики: время — важность — сложность (только просмотр) -->
       <div class="task-metrics-editor">
-        <div class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
+        <div id="task-time-editor" class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
           <div class="task-metric-label">Время</div>
           <div class="task-metric-row task-metric-readonly">
             <span id="edit-time-value" class="task-metric-value">${formatTaskDuration(task.duration)}</span>
@@ -607,11 +627,22 @@ export function openEditTaskModal(task, onSaved) {
   const singleFields = screen.querySelector('#task-single-fields');
 
   let scheduleDraft = scheduleDraftFromTask(task);
+  const timeEditor = screen.querySelector('#task-time-editor');
+
+  function refreshTimeVisibility() {
+    if (!timeEditor) return;
+    const quota = typeCyclic.checked && scheduleDraft.mode === 'quota';
+    timeEditor.style.display = quota ? 'none' : 'flex';
+  }
+
   attachScheduleEditor(
     screen.querySelector('#task-schedule-btn'),
     screen.querySelector('#task-schedule-summary'),
     () => scheduleDraft,
-    (next) => { scheduleDraft = next; }
+    (next) => {
+      scheduleDraft = next;
+      refreshTimeVisibility();
+    }
   );
 
   typeSingle.addEventListener('change', () => {
@@ -623,6 +654,7 @@ export function openEditTaskModal(task, onSaved) {
       singleFields.style.display = 'none';
     }
     typeError.style.display = 'none';
+    refreshTimeVisibility();
   });
 
   typeCyclic.addEventListener('change', () => {
@@ -634,7 +666,10 @@ export function openEditTaskModal(task, onSaved) {
       cyclicFields.style.display = 'none';
     }
     typeError.style.display = 'none';
+    refreshTimeVisibility();
   });
+
+  refreshTimeVisibility();
 
   // Сохранение
   screen.querySelector('#task-cancel').addEventListener('click', close);
@@ -691,6 +726,8 @@ export function openEditTaskModal(task, onSaved) {
             if (scheduleFields.quota) {
               node.quota = scheduleFields.quota;
               delete node.interval;
+              delete node.duration;
+              delete node.timeScore;
             } else {
               node.interval = scheduleFields.interval;
               delete node.quota;

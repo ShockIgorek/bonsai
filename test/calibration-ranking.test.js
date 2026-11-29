@@ -31,6 +31,22 @@ test('session creates ratings and counts for all dimensions', () => {
   assert.equal(session.dimensions.time.ratings.a, 1000 + (10 - 0.8) * 20);
 });
 
+test('quota tasks are excluded from the time dimension', () => {
+  const session = createCalibrationSession([
+    baseTask('a'),
+    baseTask('b'),
+    baseTask('water', { timeEligible: false, timeMinutes: null, timeScore: null })
+  ]);
+
+  const progress = getCalibrationProgress(session);
+  assert.equal(progress.dimensions.time.eligible, 2);
+
+  const timePair = pickNextPair(session);
+  if (timePair && timePair.dimension === 'time') {
+    assert.ok(timePair.pair.every(task => task.id !== 'water'));
+  }
+});
+
 test('two anchored tasks cannot be compared in their dimension', () => {
   const session = createCalibrationSession([
     baseTask('a', { anchors: { time: true, difficulty: true } }),

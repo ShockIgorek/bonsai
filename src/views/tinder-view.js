@@ -483,7 +483,7 @@ export function renderTinderView() {
 
           <!-- Метрики: время — важность — сложность -->
           <div id="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
-            <div class="tinder-metric" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
+            <div class="tinder-metric" style="display: ${isQuota ? 'none' : 'flex'}; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
               <span id="tinder-time-value" class="tinder-metric-value">${formatTaskDuration(leaf.duration)}</span>
               <span class="tinder-metric-label">время</span>
               <span class="tinder-metric-source ${timeSourceClass}">${timeSource}</span>

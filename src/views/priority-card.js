@@ -13,6 +13,7 @@ export function escapeHtml(value) {
 
 function renderMetric(task, dimension) {
   if (!dimension || dimension === 'importance') return '';
+  if (dimension === 'time' && task.timeEligible === false) return '';
 
   let value = '';
   let source = '';

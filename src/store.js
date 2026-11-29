@@ -1,6 +1,7 @@
 import { getEffectiveDifficulty } from './logic/cyclic-schedule.js';
 import { getAverageActualMinutes } from './logic/task-time.js';
 import { timeToScore } from './logic/task-metrics.js';
+import { isQuotaTask } from './logic/task-schedule.js';
 
 export function buildNavIndex(root) {
   const byId = new Map();
@@ -11,11 +12,15 @@ export function buildNavIndex(root) {
     const id = node.id || `n${++counter}`;
     const fullPath = [...path, node.name];
     const isLeaf = !node.children || node.children.length === 0;
-    const actualAverage = getAverageActualMinutes(node);
-    const duration = actualAverage !== null
-      ? { ...(node.duration || { estimated: null, actual: null }), actual: actualAverage }
-      : (node.duration || { estimated: null, actual: null });
-    const sortTimeScore = actualAverage === null && node.sortTimeScore !== undefined && node.sortTimeScore !== null
+    const quotaTask = isQuotaTask(node);
+    // У задач с квотой время не спрашивается и не влияет на сортировку.
+    const actualAverage = quotaTask ? null : getAverageActualMinutes(node);
+    const duration = quotaTask
+      ? { estimated: null, actual: null }
+      : (actualAverage !== null
+        ? { ...(node.duration || { estimated: null, actual: null }), actual: actualAverage }
+        : (node.duration || { estimated: null, actual: null }));
+    const sortTimeScore = !quotaTask && actualAverage === null && node.sortTimeScore !== undefined && node.sortTimeScore !== null
       ? Number(node.sortTimeScore)
       : null;
     
@@ -27,9 +32,11 @@ export function buildNavIndex(root) {
       type: node.type || 'single',
       priority: node.priority !== undefined ? node.priority : 5.0,
       difficulty: getEffectiveDifficulty(node),
-      timeScore: actualAverage !== null
-        ? timeToScore(actualAverage)
-        : (node.timeScore !== undefined ? node.timeScore : 5.0),
+      timeScore: quotaTask
+        ? 5.0
+        : (actualAverage !== null
+          ? timeToScore(actualAverage)
+          : (node.timeScore !== undefined ? node.timeScore : 5.0)),
       sortTimeScore,
       duration,
       difficultyCalibrated: !!node.difficultyCalibrated,

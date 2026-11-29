@@ -427,6 +427,7 @@ export function renderTinderView() {
       : '';
     const isQuotaDone = !!(isQuota && quotaState && quotaState.isDone);
     const isQuotaGap = !!(isQuota && quotaState && quotaState.minGapRemainingMs > 0);
+    const canRestartQuota = !!(isQuotaDone && quotaState && quotaState.minGapRemainingMs <= 0);
     const isQuotaBlocked = isQuotaDone || isQuotaGap;
     const cardOpacity = isCooling
       ? cooldown.opacity
@@ -602,8 +603,13 @@ export function renderTinderView() {
 
             ${isQuotaDone ? `
               <div style="width: 100%; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-secondary); text-align: center; font-size: 13px; font-weight: 700;">
-                Квота закрыта · следующая сессия после дедлайна
+                Квота закрыта · до ${formatShortDateTime(quotaState.deadline)}
               </div>
+              ${canRestartQuota ? `
+                <button id="tinder-repeat-quota" type="button" style="display: block; width: 100%; margin: 0 0 10px; padding: 10px; border: none; border-radius: 12px; background: var(--accent); color: var(--bg-main); font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer;">
+                  Начать новую квоту досрочно
+                </button>
+              ` : ''}
             ` : ''}
 
             <!-- Текст -->
@@ -732,7 +738,7 @@ export function renderTinderView() {
     }
 
     // ===== Выполнение циклической задачи =====
-    function openCompletion() {
+    function openCompletion(forceQuotaRestart = false) {
       const completedId = leaf.id;
       const nextId = leaves[currentIndex + 1] ? leaves[currentIndex + 1].id : null;
 
@@ -740,7 +746,7 @@ export function renderTinderView() {
         openCompletionModal(leaf, activeMoodId, () => {
           advanceAfterCompletion(completedId, nextId);
           render();
-        });
+        }, { forceQuotaRestart });
       });
     }
 
@@ -777,6 +783,11 @@ export function renderTinderView() {
     main.querySelector('#tinder-repeat')?.addEventListener('click', (e) => {
       e.stopPropagation();
       openCompletion();
+    });
+
+    main.querySelector('#tinder-repeat-quota')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCompletion(true);
     });
 
     main.querySelector('#tinder-hide')?.addEventListener('click', (e) => {

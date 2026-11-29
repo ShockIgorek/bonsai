@@ -9,9 +9,25 @@ const DAY = 24 * HOUR;
 const ROOT = 'Bonsai · состояния';
 const FOLDER = 'Состояния задач';
 
+const IMAGE_COLORS = [
+  ['1c2a3a', 'e0e8f0'],
+  ['2a1b36', 'ff8fc7'],
+  ['102a48', '09dbc7'],
+  ['1a3d24', 'a5d6a7'],
+  ['2d1b36', 'f2b006'],
+  ['281317', 'f8d237'],
+  ['0b0f2b', '00f0ff'],
+  ['272727', 'dfdfe0']
+];
+
 function image(seed) {
-  // Picsum доступен без ключа и отдаёт стабильную картинку по seed.
-  return `https://picsum.photos/seed/bonsai-${seed}/600/400`;
+  // Picsum и Unsplash в РФ часто недоступны. Placehold.co отдаёт
+  // стабильную картинку без ключа и работает как безопасный тестовый фон.
+  const index = Array.from(seed).reduce((sum, char) => sum + char.charCodeAt(0), 0)
+    % IMAGE_COLORS.length;
+  const [background, foreground] = IMAGE_COLORS[index];
+  const label = seed.replace(/^state-/, '').replace(/-/g, ' ');
+  return `https://placehold.co/600x400/${background}/${foreground}/png?text=${encodeURIComponent(label)}`;
 }
 
 function entry(at, difficulty = 5) {

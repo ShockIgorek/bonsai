@@ -36,7 +36,8 @@ function escapeHtml(value) {
  * Модалка выполнения циклической задачи.
  * Сложность опциональна, время можно поправить большими кнопками.
  */
-export function openCompletionModal(task, moodId, onDone) {
+export function openCompletionModal(task, moodId, onDone, options = {}) {
+  const forceQuotaRestart = !!options.forceQuotaRestart;
   const average = getAverageDifficulty(task);
   let difficulty = average !== null
     ? average
@@ -44,7 +45,20 @@ export function openCompletionModal(task, moodId, onDone) {
 
   const quota = getQuota(task);
   const isQuota = !!quota;
-  const quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
+  let quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
+
+  if (isQuota && forceQuotaRestart) {
+    quotaState = {
+      ...(quotaState || {}),
+      active: false,
+      completed: 0,
+      remaining: quota.count,
+      isDone: false,
+      canComplete: true,
+      deadline: null,
+      minGapRemainingMs: 0
+    };
+  }
 
   const estimateMinutes = getTaskEstimateMinutes(task.duration);
   const prefillMinutes = Math.max(1, Math.round(estimateMinutes));
@@ -83,7 +97,11 @@ export function openCompletionModal(task, moodId, onDone) {
                 ? `осталось ${quotaState.remaining}`
                 : (quotaState && quotaState.remaining === 1 ? 'последнее выполнение' : '')}</span>
             </div>
-            <div class="completion-time-hint">Время для задач с квотой не записывается.</div>
+            <div class="completion-time-hint">
+              ${forceQuotaRestart
+                ? 'Досрочное восстановление: новая квота начнётся с этого выполнения.'
+                : 'Время для задач с квотой не записывается.'}
+            </div>
           </div>
         ` : `
           <div class="completion-section">
@@ -243,6 +261,10 @@ export function openCompletionModal(task, moodId, onDone) {
       const node = findById(tree);
       if (node) {
         if (isQuota) {
+          if (forceQuotaRestart && node.quota) {
+            node.quota.sessionStartedAt = null;
+            node.quota.sessionDeadline = null;
+          }
           ensureQuotaSession(node, now);
           const state = getQuotaSessionState(node, now);
           if (state.isDone) {

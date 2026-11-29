@@ -205,7 +205,9 @@ export function renderListView() {
   function renderRow(task) {
     const visual = getTaskVisualState(task);
     const tinderDisabled = task.hidden ? 'disabled' : '';
-    const completeDisabled = canCompleteTask(task) ? '' : 'disabled';
+    const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);
+    const canStart = canCompleteTask(task) || earlyQuotaRestart;
+    const completeDisabled = canStart ? '' : 'disabled';
     const hideDisabled = !task.hidden && activeMoodId === 'default' ? 'disabled' : '';
     const metric = formatMetricValue(task, sort.key);
     const metricLabel = METRIC_LABELS[sort.key];
@@ -216,6 +218,8 @@ export function renderListView() {
     const rowClasses = [
       'list-row',
       task.hidden ? 'is-hidden' : '',
+      visual.isCooling ? 'is-cooling' : '',
+      visual.isQuotaDone ? 'is-quota-done' : '',
       visual.timerRunning ? 'has-timer-running' : '',
       visual.timerPaused ? 'has-timer-paused' : ''
     ].filter(Boolean).join(' ');
@@ -244,9 +248,12 @@ export function renderListView() {
       `;
     }
 
-    const completeIcon = visual.isCooling ? ICONS.cyclic : ICONS.check;
-    const completeClass = visual.isCooling ? 'is-repeat' : 'is-complete';
-    const completeTitle = visual.isCooling ? 'Выполнить повторно' : completeButtonTitle(task);
+    const repeatAction = visual.isCooling || earlyQuotaRestart;
+    const completeIcon = repeatAction ? ICONS.cyclic : ICONS.check;
+    const completeClass = repeatAction ? 'is-repeat' : 'is-complete';
+    const completeTitle = earlyQuotaRestart
+      ? 'Начать новую квоту досрочно'
+      : (visual.isCooling ? 'Выполнить повторно' : completeButtonTitle(task));
 
     const statusItems = [];
     if (visual.isCooling) {
@@ -329,11 +336,15 @@ export function renderListView() {
         }
 
         if (action === 'complete') {
-          if (!canCompleteTask(task)) return;
+          const visual = getTaskVisualState(task);
+          const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);
+          if (!canCompleteTask(task) && !earlyQuotaRestart) return;
 
           if (task.type === 'cyclic') {
             import('./completion-modal.js').then(({ openCompletionModal }) => {
-              openCompletionModal(task, activeMoodId, () => renderItems());
+              openCompletionModal(task, activeMoodId, () => renderItems(), {
+                forceQuotaRestart: earlyQuotaRestart
+              });
             });
             return;
           }
@@ -411,7 +422,38 @@ export function renderListView() {
     });
   }
 
-  function renderCollection(tasks, nav, resolver, allowGroups = true) {
+  function sortTimerTasks(tasks) {
+    return tasks.slice().sort((a, b) => {
+      const aTimer = getTimerForTask(a.id);
+      const bTimer = getTimerForTask(b.id);
+      const aRank = aTimer ? (aTimer.isPaused ? 1 : 0) : 2;
+      const bRank = bTimer ? (bTimer.isPaused ? 1 : 0) : 2;
+
+      if (aRank !== bRank) return aRank - bRank;
+      if (aTimer && bTimer) {
+        return (bTimer.lastStartedAt - aTimer.lastStartedAt)
+          || (bTimer.updatedAt - aTimer.updatedAt);
+      }
+      return 0;
+    });
+  }
+
+  function sortWithTimerPriority(tasks, resolver) {
+    const timers = [];
+    const rest = [];
+
+    for (const task of tasks) {
+      if (getTimerForTask(task.id)) timers.push(task);
+      else rest.push(task);
+    }
+
+    return [
+      ...sortTimerTasks(timers),
+      ...sortTasks(rest, sort, resolver)
+    ];
+  }
+
+  function renderCollection(tasks, nav, resolver, allowGroups = true, timerFirst = false) {
     if (groupByFolder && allowGroups) {
       const groups = buildGroups(tasks, sort, resolver, nav);
       return groups.map(group => `
@@ -427,7 +469,8 @@ export function renderListView() {
       `).join('');
     }
 
-    return sortTasks(tasks, sort, resolver).map(task => renderRow(task)).join('');
+    const sorted = timerFirst ? sortWithTimerPriority(tasks, resolver) : sortTasks(tasks, sort, resolver);
+    return sorted.map(task => renderRow(task)).join('');
   }
 
   function renderZone(title, count, content, isHidden = false) {
@@ -468,7 +511,7 @@ export function renderListView() {
       itemsEl.innerHTML = renderZone(
         'Скрытые',
         hiddenTasks.length,
-        renderCollection(hiddenTasks, nav, resolver, false),
+        renderCollection(hiddenTasks, nav, resolver, false, !search),
         true
       );
       bindRowActions(taskById, nav);
@@ -486,11 +529,25 @@ export function renderListView() {
       return;
     }
 
-    const activeZone = activeTasks.length
+    const timerTasks = search
+      ? []
+      : activeTasks.filter(task => getTimerForTask(task.id));
+    const timerIds = new Set(timerTasks.map(task => task.id));
+    const restActive = activeTasks.filter(task => !timerIds.has(task.id));
+
+    const timerZone = timerTasks.length
+      ? renderZone(
+        'С таймером',
+        timerTasks.length,
+        sortTimerTasks(timerTasks).map(task => renderRow(task)).join('')
+      )
+      : '';
+
+    const activeZone = restActive.length
       ? renderZone(
         'Активные',
-        activeTasks.length,
-        renderCollection(activeTasks, nav, resolver, true)
+        restActive.length,
+        renderCollection(restActive, nav, resolver, true)
       )
       : '';
 
@@ -498,12 +555,12 @@ export function renderListView() {
       ? renderZone(
         'Скрытые',
         hiddenTasks.length,
-        renderCollection(hiddenTasks, nav, resolver, false),
+        renderCollection(hiddenTasks, nav, resolver, false, !search),
         true
       )
       : '';
 
-    itemsEl.innerHTML = activeZone + hiddenZone;
+    itemsEl.innerHTML = timerZone + activeZone + hiddenZone;
 
     bindRowActions(taskById, nav);
   }

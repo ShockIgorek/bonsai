@@ -137,10 +137,13 @@ style.textContent = `
     border-color: var(--accent);
   }
   .tinder-side-hit {
+    appearance: none;
     position: absolute;
     inset: 0;
     z-index: 20;
+    padding: 0;
     border: none;
+    border-radius: inherit;
     background: transparent;
     cursor: pointer;
   }
@@ -149,13 +152,46 @@ style.textContent = `
     visibility: hidden;
     display: none;
   }
-  @keyframes tinderCarouselNext {
-    from { opacity: 0.65; transform: translateX(42px); }
-    to { opacity: 1; transform: translateX(0); }
+  .tinder-nav-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bg-panel) 86%, transparent);
+    color: var(--text-main);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   }
-  @keyframes tinderCarouselPrev {
-    from { opacity: 0.65; transform: translateX(-42px); }
-    to { opacity: 1; transform: translateX(0); }
+  .tinder-nav-arrow.is-prev { left: 14px; }
+  .tinder-nav-arrow.is-next { right: 14px; }
+  .tinder-nav-arrow.is-next svg { transform: rotate(180deg); }
+  .tinder-nav-arrow svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+  }
+  .tinder-nav-arrow:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-50%) scale(1.06);
+  }
+  .tinder-nav-arrow:disabled {
+    opacity: 0.28;
+    cursor: default;
+    transform: translateY(-50%);
+  }
+  .tinder-stage.is-animating {
+    pointer-events: none;
   }
   @media (min-width: 640px) and (max-width: 999px) {
     .tinder-stage {
@@ -174,11 +210,8 @@ style.textContent = `
       gap: 14px;
       padding: 0 12px;
     }
-    .tinder-stage.is-carousel-next {
-      animation: tinderCarouselNext 0.28s ease-out;
-    }
-    .tinder-stage.is-carousel-prev {
-      animation: tinderCarouselPrev 0.28s ease-out;
+    .tinder-nav-arrow {
+      display: flex;
     }
     .tinder-focus-card,
     .tinder-side-card,
@@ -760,7 +793,13 @@ export function renderTinderView() {
 
   let isDragging = false;
   let startX = 0;
-  let carouselDirection = 0;
+  let carouselAnimating = false;
+  let carouselToken = 0;
+
+  function isWideCarousel() {
+    return typeof window.matchMedia === 'function'
+      && window.matchMedia('(min-width: 1000px)').matches;
+  }
 
   function render() {
     if (window.__tinderCleanup) {
@@ -768,10 +807,8 @@ export function renderTinderView() {
       window.__tinderCleanup = null;
     }
 
-    const directionClass = carouselDirection > 0
-      ? 'is-carousel-next'
-      : (carouselDirection < 0 ? 'is-carousel-prev' : '');
-    carouselDirection = 0;
+    carouselToken += 1;
+    carouselAnimating = false;
 
     function renderSideCard(index) {
       if (index < -1 || index > leaves.length) {
@@ -796,9 +833,7 @@ export function renderTinderView() {
           event.stopPropagation();
           const index = Number(hit.dataset.index);
           if (!Number.isFinite(index)) return;
-          carouselDirection = index > currentIndex ? 1 : -1;
-          currentIndex = index;
-          render();
+          navigateToIndex(index);
         });
       });
       hydrateImages(main);
@@ -816,22 +851,76 @@ export function renderTinderView() {
       });
     }
 
+    function navigateToIndex(targetIndex) {
+      if (!Number.isFinite(targetIndex) || targetIndex === currentIndex) return;
+      if (targetIndex < -1 || targetIndex > leaves.length) return;
+      if (carouselAnimating) return;
+
+      if (!isWideCarousel()) {
+        currentIndex = targetIndex;
+        render();
+        return;
+      }
+
+      const stage = main.querySelector('.tinder-stage');
+      const focusCard = main.querySelector('#tinder-card');
+      if (!stage || !focusCard) {
+        currentIndex = targetIndex;
+        render();
+        return;
+      }
+
+      const direction = targetIndex > currentIndex ? 1 : -1;
+      const computed = window.getComputedStyle(stage);
+      const gap = parseFloat(computed.columnGap || computed.gap) || 0;
+      const step = focusCard.getBoundingClientRect().width + gap;
+      if (!step) {
+        currentIndex = targetIndex;
+        render();
+        return;
+      }
+
+      const token = ++carouselToken;
+      carouselAnimating = true;
+      stage.classList.add('is-animating');
+      stage.style.transition = 'transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1)';
+      stage.style.transform = `translateX(${direction > 0 ? -step : step}px)`;
+
+      window.setTimeout(() => {
+        if (token !== carouselToken) return;
+        carouselAnimating = false;
+        currentIndex = targetIndex;
+        render();
+      }, 320);
+    }
+
     function goNext() {
-      if (currentIndex === -1) currentIndex = 0;
-      else if (currentIndex < leaves.length - 1) currentIndex += 1;
-      else if (currentIndex === leaves.length - 1) currentIndex = leaves.length;
-      else return;
-      carouselDirection = 1;
-      render();
+      const target = currentIndex === -1
+        ? 0
+        : (currentIndex < leaves.length ? currentIndex + 1 : null);
+      if (target !== null) navigateToIndex(target);
     }
 
     function goPrev() {
-      if (currentIndex === leaves.length) currentIndex = leaves.length - 1;
-      else if (currentIndex > 0) currentIndex -= 1;
-      else if (currentIndex === 0) currentIndex = -1;
-      else return;
-      carouselDirection = -1;
-      render();
+      const target = currentIndex === leaves.length
+        ? leaves.length - 1
+        : (currentIndex > -1 ? currentIndex - 1 : null);
+      if (target !== null) navigateToIndex(target);
+    }
+
+    function bindCarouselArrows() {
+      const prevButton = main.querySelector('[data-tinder-nav="prev"]');
+      const nextButton = main.querySelector('[data-tinder-nav="next"]');
+
+      if (prevButton) prevButton.disabled = currentIndex <= -1;
+      if (nextButton) nextButton.disabled = currentIndex >= leaves.length;
+
+      main.querySelectorAll('[data-tinder-nav]').forEach(button => {
+        button.addEventListener('click', () => {
+          if (button.dataset.tinderNav === 'next') goNext();
+          else goPrev();
+        });
+      });
     }
 
     const leaf = leaves[currentIndex];
@@ -839,7 +928,9 @@ export function renderTinderView() {
     if (!leaf) {
       main.innerHTML = `
         <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
-          <div class="tinder-stage ${directionClass}">
+          <button class="tinder-nav-arrow is-prev" type="button" data-tinder-nav="prev" aria-label="Предыдущая карточка">${ICONS.back}</button>
+          <button class="tinder-nav-arrow is-next" type="button" data-tinder-nav="next" aria-label="Следующая карточка">${ICONS.back}</button>
+          <div class="tinder-stage">
             ${renderSideCard(currentIndex - 1)}
             ${renderVirtualCard(currentIndex, { interactive: true })}
             ${renderSideCard(currentIndex + 1)}
@@ -849,12 +940,12 @@ export function renderTinderView() {
 
       main.querySelector('#virtual-create')?.addEventListener('click', openCreatePanel);
       main.querySelector('#virtual-restart')?.addEventListener('click', () => {
-        carouselDirection = -1;
         currentIndex = 0;
         render();
       });
 
       bindSideCards();
+      bindCarouselArrows();
       mountSwipe(main.querySelector('#tinder-card'), isUiBlocked);
       return;
     }
@@ -866,7 +957,9 @@ export function renderTinderView() {
 
     main.innerHTML = `
       <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
-        <div class="tinder-stage ${directionClass}">
+        <button class="tinder-nav-arrow is-prev" type="button" data-tinder-nav="prev" aria-label="Предыдущая карточка">${ICONS.back}</button>
+        <button class="tinder-nav-arrow is-next" type="button" data-tinder-nav="next" aria-label="Следующая карточка">${ICONS.back}</button>
+        <div class="tinder-stage">
           ${renderSideCard(currentIndex - 1)}
           ${renderTaskCard(leaf, currentIndex, { interactive: true })}
           ${renderSideCard(currentIndex + 1)}
@@ -975,6 +1068,7 @@ export function renderTinderView() {
     }
 
     bindSideCards();
+    bindCarouselArrows();
     mountSwipe(main.querySelector('#tinder-card'), isUiBlocked);
 
     // ===== Фото (canvas) =====

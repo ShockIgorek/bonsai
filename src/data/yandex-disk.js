@@ -51,11 +51,19 @@ async function apiRequest(token, path, options = {}) {
 
 export async function checkYandexConnection(token = getYandexToken()) {
   if (!token) throw new Error('Токен не задан');
-  const info = await apiRequest(token, '/');
+
+  // При доступе только к папке приложения нельзя читать общую информацию
+  // о Диске (GET /), но корень app:/ доступен.
+  const folder = await apiRequest(
+    token,
+    `/resources?path=${encodeURIComponent('app:/')}`
+  );
+
   return {
-    user: info.user || null,
-    totalSpace: info.total_space ?? null,
-    usedSpace: info.used_space ?? null
+    user: null,
+    totalSpace: null,
+    usedSpace: null,
+    folder
   };
 }
 

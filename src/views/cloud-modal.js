@@ -90,9 +90,13 @@ export function openCloudModal() {
     try {
       const info = await checkYandexConnection(token);
       const user = info.user && (info.user.display_name || info.user.login);
-      const used = formatSpace(info.usedSpace);
-      const total = formatSpace(info.totalSpace);
-      setStatus(`Подключено${user ? `: ${user}` : ''}. Занято ${used} из ${total}.`);
+      if (user) {
+        const used = formatSpace(info.usedSpace);
+        const total = formatSpace(info.totalSpace);
+        setStatus(`Подключено: ${user}. Занято ${used} из ${total}.`);
+      } else {
+        setStatus('Подключено. Папка приложения на Диске доступна.');
+      }
       uploadBtn.disabled = false;
     } catch (err) {
       console.error('Яндекс.Диск: ошибка подключения', err);

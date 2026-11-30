@@ -15,6 +15,7 @@ test-backup
 
 # Local-only deployment commands and notes
 LOCAL_COMMANDS.md
+CLOUD_SHELL_COMMANDS.txt
 deploy.local.sh
 
 # Editor directories and files

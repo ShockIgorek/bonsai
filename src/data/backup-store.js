@@ -243,6 +243,9 @@ export function restoreFullBackup(backup) {
   }
 
   for (const key of TRANSIENT_KEYS) {
+    // Токен Яндекс.Диска — локальный секрет устройства.
+    // Он не входит в бэкап, но и не должен удаляться при восстановлении.
+    if (key === 'bonsai-yandex-token') continue;
     localStorage.removeItem(key);
   }
 

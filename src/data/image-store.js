@@ -146,6 +146,22 @@ export async function saveImageFile(file) {
   }
 }
 
+export async function saveImageDataUrl(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    return dataUrl;
+  }
+
+  try {
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    const file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
+    return await saveImageFile(file);
+  } catch (err) {
+    console.warn('Не удалось перенести фото в IndexedDB', err);
+    return dataUrl;
+  }
+}
+
 export async function getImageRecord(ref) {
   if (!isImageRef(ref)) return null;
   const id = ref.slice(4);

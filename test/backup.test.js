@@ -195,3 +195,13 @@ test('backup without photos strips IndexedDB image references', () => {
   const backup = createFullBackup({ includeImages: false });
   assert.equal(backup.data.tasksTree.children[0].image, '');
 });
+
+test('restoring a backup keeps the local Yandex Disk token', () => {
+  seedStorage();
+  const backup = createFullBackup();
+  const memory = installMemoryStorage({ 'bonsai-yandex-token': 'device-token' });
+
+  restoreFullBackup(backup);
+
+  assert.equal(memory.storage.getItem('bonsai-yandex-token'), 'device-token');
+});

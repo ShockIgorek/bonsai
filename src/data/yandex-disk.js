@@ -104,6 +104,35 @@ async function uploadBlob(token, path, blob) {
   }
 }
 
+export async function uploadLatestBackup(token, backup) {
+  await ensureFolder(token, APP_FOLDER);
+  await ensureFolder(token, BACKUPS_FOLDER);
+
+  const path = `${BACKUPS_FOLDER}/latest.json`;
+  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+  await uploadBlob(token, path, blob);
+  return path;
+}
+
+export async function downloadLatestBackup(token) {
+  const path = `${BACKUPS_FOLDER}/latest.json`;
+  const info = await apiRequest(
+    token,
+    `/resources/download?path=${encodeURIComponent(path)}`
+  );
+
+  if (!info || !info.href) {
+    throw new Error('На Диске нет файла latest.json');
+  }
+
+  const response = await fetch(info.href);
+  if (!response.ok) {
+    throw new Error(`Не удалось скачать бэкап: HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
 export async function uploadBackup(token, backup) {
   await ensureFolder(token, APP_FOLDER);
   await ensureFolder(token, BACKUPS_FOLDER);

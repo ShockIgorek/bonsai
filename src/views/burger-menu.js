@@ -62,8 +62,17 @@ export function openBurgerMenu() {
       </button>
       <input type="file" id="burger-full-file-input" accept=".json,application/json" style="display: none;" />
 
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
+        Яндекс.Диск
+      </div>
+      <button id="burger-cloud-upload" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Выгрузить базу на Диск
+      </button>
+      <button id="burger-cloud-download" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Загрузить базу с Диска
+      </button>
       <button id="burger-cloud" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
-        Яндекс.Диск: фото и бэкап
+        Настроить токен Яндекс.Диска
       </button>
 
       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
@@ -184,6 +193,14 @@ export function openBurgerMenu() {
   // Экспорт полного бэкапа с фото из IndexedDB
   screen.querySelector('#burger-cloud').addEventListener('click', () => {
     import('./cloud-modal.js').then(module => module.openCloudModal());
+  });
+
+  screen.querySelector('#burger-cloud-upload').addEventListener('click', () => {
+    import('./cloud-sync.js').then(module => module.uploadDatabaseToDisk());
+  });
+
+  screen.querySelector('#burger-cloud-download').addEventListener('click', () => {
+    import('./cloud-sync.js').then(module => module.downloadDatabaseFromDisk());
   });
 
   screen.querySelector('#burger-full-backup-photos').addEventListener('click', async (event) => {

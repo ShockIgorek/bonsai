@@ -38,6 +38,17 @@ import { openTaskView } from './task-view.js';
 const SORT_STORAGE = 'bonsai-list-sort';
 const GROUP_STORAGE = 'bonsai-list-group';
 const ONLY_HIDDEN_STORAGE = 'bonsai-list-only-hidden';
+const COLLAPSED_STORAGE = 'bonsai-list-collapsed';
+const ROOT_GROUP_ID = '__root-tasks';
+
+function readCollapsedFolders() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COLLAPSED_STORAGE) || '[]');
+    return new Set(Array.isArray(raw) ? raw.filter(id => typeof id === 'string') : []);
+  } catch (err) {
+    return new Set();
+  }
+}
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -128,6 +139,7 @@ export function renderListView() {
   let sortId = sort.id;
   let groupByFolder = localStorage.getItem(GROUP_STORAGE) === 'true';
   let onlyHidden = localStorage.getItem(ONLY_HIDDEN_STORAGE) === 'true';
+  const collapsedFolders = readCollapsedFolders();
   let query = '';
 
   main.innerHTML = `
@@ -426,6 +438,19 @@ export function renderListView() {
         }
       });
     });
+
+    itemsEl.querySelectorAll('[data-collapse-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.collapseId;
+        if (!id) return;
+
+        if (collapsedFolders.has(id)) collapsedFolders.delete(id);
+        else collapsedFolders.add(id);
+
+        localStorage.setItem(COLLAPSED_STORAGE, JSON.stringify([...collapsedFolders]));
+        renderItems();
+      });
+    });
   }
 
   function sortTimerTasks(tasks) {
@@ -462,37 +487,71 @@ export function renderListView() {
   function renderCollection(tasks, nav, resolver, allowGroups = true, timerFirst = false) {
     if (groupByFolder && allowGroups) {
       const tree = buildFolderTree(tasks, sort, resolver, nav);
+      const searching = !!query.trim();
+      const isCollapsed = id => !searching && collapsedFolders.has(id);
+
+      function renderGroupHead({ id, path, name, count, average, depth = 0 }) {
+        const collapsed = isCollapsed(id);
+        const showAverage = average !== undefined && sort.key !== 'name';
+        return `
+          <div class="list-group-head" style="padding-left: ${depth * 16}px;">
+            <button
+              class="list-group-toggle ${collapsed ? 'is-collapsed' : ''}"
+              type="button"
+              data-collapse-id="${escapeHtml(id)}"
+              aria-expanded="${collapsed ? 'false' : 'true'}"
+              aria-label="${collapsed ? 'Развернуть' : 'Свернуть'} папку «${escapeHtml(name)}»"
+              title="${collapsed ? 'Развернуть' : 'Свернуть'}"
+            >
+              ${ICONS.chevronDown}
+            </button>
+            <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(path))}">
+              ${ICONS.folder}
+              <span class="list-group-name">${escapeHtml(name)}</span>
+              ${showAverage ? `<span class="list-group-avg">ср. ${escapeHtml(formatAverage(average, sort.key))}</span>` : ''}
+              <span class="list-group-count">${count}</span>
+            </button>
+          </div>
+        `;
+      }
 
       function renderFolder(node, depth = 0) {
+        const collapsed = isCollapsed(node.id);
         return `
           <div class="list-group" data-depth="${depth}">
-            <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(node.path))}" style="padding-left: ${4 + depth * 16}px;">
-              ${ICONS.folder}
-              <span class="list-group-name">${escapeHtml(node.name)}</span>
-              ${sort.key !== 'name' ? `<span class="list-group-avg">ср. ${escapeHtml(formatAverage(node.average, sort.key))}</span>` : ''}
-              <span class="list-group-count">${node.allTasks.length}</span>
-            </button>
-            ${node.tasks.map(task => renderRow(task)).join('')}
-            ${node.children.map(child => renderFolder(child, depth + 1)).join('')}
+            ${renderGroupHead({
+              id: node.id,
+              path: node.path,
+              name: node.name,
+              count: node.allTasks.length,
+              average: node.average,
+              depth
+            })}
+            ${collapsed ? '' : `
+              ${node.tasks.map(task => renderRow(task)).join('')}
+              ${node.children.map(child => renderFolder(child, depth + 1)).join('')}
+            `}
           </div>
         `;
       }
 
       const rootPath = nav.byId.get(nav.rootId)?.path || [];
+      const rootCollapsed = isCollapsed(ROOT_GROUP_ID);
       const rootGroup = tree.rootTasks.length
         ? `
           <div class="list-group list-group-root-tasks">
-            <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(rootPath))}">
-              ${ICONS.folder}
-              <span class="list-group-name">Без папки</span>
-              <span class="list-group-count">${tree.rootTasks.length}</span>
-            </button>
-            ${tree.rootTasks.map(task => renderRow(task)).join('')}
+            ${renderGroupHead({
+              id: ROOT_GROUP_ID,
+              path: rootPath,
+              name: 'Без папки',
+              count: tree.rootTasks.length
+            })}
+            ${rootCollapsed ? '' : tree.rootTasks.map(task => renderRow(task)).join('')}
           </div>
         `
         : '';
 
-      return rootGroup + tree.folders.map(renderFolder).join('');
+      return rootGroup + tree.folders.map(folder => renderFolder(folder)).join('');
     }
 
     const sorted = timerFirst ? sortWithTimerPriority(tasks, resolver) : sortTasks(tasks, sort, resolver);

@@ -112,7 +112,7 @@ style.textContent = `
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    transition: transform 0.3s ease-out;
+    transition: transform 0.32s ease, opacity 0.32s ease;
   }
   .tinder-side-card {
     appearance: none;
@@ -127,8 +127,9 @@ style.textContent = `
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    opacity: 0.68;
-    transition: opacity 0.2s ease, border-color 0.2s ease;
+    opacity: 0.7;
+    transform: scale(0.9);
+    transition: opacity 0.32s ease, transform 0.32s ease, border-color 0.2s ease;
     display: none;
     flex-direction: column;
   }
@@ -200,13 +201,6 @@ style.textContent = `
   }
   .tinder-stage.is-animating {
     pointer-events: none;
-  }
-  .tinder-focus-card.is-carousel-focus-in {
-    animation: tinderFocusIn 0.22s ease-out;
-  }
-  @keyframes tinderFocusIn {
-    from { opacity: 0.72; }
-    to { opacity: 1; }
   }
   @media (min-width: 640px) and (max-width: 999px) {
     .tinder-stage {
@@ -813,7 +807,6 @@ export function renderTinderView() {
   let startX = 0;
   let carouselAnimating = false;
   let carouselToken = 0;
-  let carouselArrival = 0;
 
   function isWideCarousel() {
     return typeof window.matchMedia === 'function'
@@ -828,8 +821,6 @@ export function renderTinderView() {
 
     carouselToken += 1;
     carouselAnimating = false;
-    const arrivalDirection = carouselArrival;
-    carouselArrival = 0;
 
     function renderSideCard(index, { outer = false } = {}) {
       if (index < -1 || index > leaves.length) {
@@ -848,20 +839,7 @@ export function renderTinderView() {
       return renderTaskCard(sideLeaf, index, { interactive: false, outer });
     }
 
-    function applyCarouselArrival(direction) {
-      if (!direction) return;
-
-      const focus = main.querySelector('#tinder-card');
-      if (focus) {
-        focus.classList.add('is-carousel-focus-in');
-        focus.addEventListener('animationend', () => {
-          focus.classList.remove('is-carousel-focus-in');
-        }, { once: true });
-      }
-    }
-
     function bindSideCards() {
-      applyCarouselArrival(arrivalDirection);
       main.querySelectorAll('.tinder-side-hit').forEach(hit => {
         hit.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -917,6 +895,8 @@ export function renderTinderView() {
       const incomingOuter = direction > 0 ? stage.lastElementChild : stage.firstElementChild;
       if (incomingOuter) incomingOuter.classList.add('is-outer-visible');
 
+      const incomingSide = direction > 0 ? stage.children[3] : stage.children[1];
+
       const token = ++carouselToken;
       carouselAnimating = true;
       stage.classList.add('is-animating');
@@ -930,13 +910,19 @@ export function renderTinderView() {
       raf(() => {
         if (token !== carouselToken) return;
 
+        focusCard.style.opacity = '0.7';
+        focusCard.style.transform = 'scale(0.9)';
+        if (incomingSide && incomingSide.classList.contains('tinder-side-card')) {
+          incomingSide.style.opacity = '1';
+          incomingSide.style.transform = 'scale(1)';
+        }
+
         stage.style.transition = 'transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1)';
         stage.style.transform = `translateX(${direction > 0 ? -step : step}px)`;
 
         window.setTimeout(() => {
           if (token !== carouselToken) return;
           carouselAnimating = false;
-          carouselArrival = direction;
           currentIndex = targetIndex;
           render();
         }, 320);

@@ -39,7 +39,7 @@ style.textContent = `
   .tinder-meta > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
   .tinder-meta svg { flex-shrink: 0; }
   .tinder-card .tinder-placeholder svg { width: 120px; height: 120px; }
-  #tinder-desc-open svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .tinder-desc-open svg { width: 14px; height: 14px; flex-shrink: 0; }
   .tinder-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .tinder-metric-value {
     display: flex;
@@ -110,14 +110,14 @@ style.textContent = `
     max-width: 620px;
     height: 100%;
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s ease-out;
   }
   .tinder-side-card {
     appearance: none;
     position: relative;
-    flex: 0 1 280px;
-    min-width: 180px;
-    max-width: 300px;
-    height: 100%;
+    flex: 0 0 auto;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: 22px;
@@ -128,114 +128,24 @@ style.textContent = `
     text-align: left;
     cursor: pointer;
     opacity: 0.68;
-    transform: scale(0.96);
-    transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
     display: none;
+    flex-direction: column;
   }
   .tinder-side-card:hover {
     opacity: 0.82;
-    transform: scale(1);
     border-color: var(--accent);
   }
-  .tinder-side-media,
-  .tinder-side-shade {
+  .tinder-side-hit {
     position: absolute;
     inset: 0;
-  }
-  .tinder-side-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-drag: none;
-  }
-  .tinder-side-placeholder {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-main);
-    opacity: 0.55;
-  }
-  .tinder-side-placeholder svg {
-    width: 64px;
-    height: 64px;
-  }
-  .tinder-side-shade {
-    background: linear-gradient(to bottom, transparent 28%, var(--bg-main) 100%);
-  }
-  .tinder-side-body {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 18px;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .tinder-side-kicker {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: var(--accent);
-  }
-  .tinder-side-name {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: 21px;
-    font-weight: 800;
-    line-height: 1.12;
-    overflow-wrap: anywhere;
-  }
-  .tinder-side-path {
-    font-size: 11px;
-    line-height: 1.3;
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tinder-side-card.is-virtual {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 20px;
-    text-align: center;
-  }
-  .tinder-side-virtual-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 72px;
-    height: 72px;
-    border: 2px solid var(--accent);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--accent) 12%, var(--bg-main));
-    color: var(--accent);
-  }
-  .tinder-side-virtual-icon svg {
-    width: 34px;
-    height: 34px;
-    stroke: var(--accent);
-  }
-  .tinder-side-virtual-title {
-    max-width: 200px;
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 1.2;
+    z-index: 20;
+    border: none;
+    background: transparent;
+    cursor: pointer;
   }
   .tinder-side-slot {
-    flex: 0 1 280px;
-    min-width: 180px;
-    max-width: 300px;
+    flex: 0 0 auto;
     visibility: hidden;
     display: none;
   }
@@ -247,8 +157,20 @@ style.textContent = `
     from { opacity: 0.65; transform: translateX(-42px); }
     to { opacity: 1; transform: translateX(0); }
   }
+  @media (min-width: 640px) and (max-width: 999px) {
+    .tinder-stage {
+      align-items: center;
+    }
+    .tinder-focus-card {
+      width: auto;
+      max-width: 100%;
+      height: min(100%, 760px);
+      aspect-ratio: 9 / 19;
+    }
+  }
   @media (min-width: 1000px) {
     .tinder-stage {
+      align-items: center;
       gap: 14px;
       padding: 0 12px;
     }
@@ -258,15 +180,18 @@ style.textContent = `
     .tinder-stage.is-carousel-prev {
       animation: tinderCarouselPrev 0.28s ease-out;
     }
-    .tinder-focus-card {
-      max-width: 540px;
+    .tinder-focus-card,
+    .tinder-side-card,
+    .tinder-side-slot {
+      width: auto;
+      max-width: none;
+      height: min(calc((100vw - 140px) / 3 * 19 / 9), 100%, 760px);
+      aspect-ratio: 9 / 19;
+      flex: 0 0 auto;
     }
     .tinder-side-card,
-    .tinder-side-card.is-virtual,
     .tinder-side-slot {
       display: flex;
-      flex-basis: 200px;
-      min-width: 160px;
     }
   }
   @media (min-width: 1100px) {
@@ -274,28 +199,14 @@ style.textContent = `
       gap: 22px;
       padding: 0 18px;
     }
-    .tinder-focus-card {
-      max-width: 620px;
-    }
+    .tinder-focus-card,
     .tinder-side-card,
-    .tinder-side-card.is-virtual,
     .tinder-side-slot {
-      flex-basis: 280px;
-      min-width: 180px;
+      height: min(calc((100vw - 180px) / 3 * 19 / 9), 100%, 760px);
     }
   }
 `;
 document.head.appendChild(style);
-
-function escapeHtml(value) {
-  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[ch]));
-}
 
 // Фото рисуется в <canvas>, а не выводится как <img>/background-image:
 // браузер не считает canvas изображением и не показывает над ним
@@ -518,184 +429,7 @@ export function renderTinderView() {
     localStorage.removeItem('bonsai-tinder-restore-index');
   }
 
-  let isDragging = false;
-  let startX = 0;
-  let carouselDirection = 0;
-
-  function render() {
-    if (window.__tinderCleanup) {
-      window.__tinderCleanup();
-      window.__tinderCleanup = null;
-    }
-
-    const directionClass = carouselDirection > 0
-      ? 'is-carousel-next'
-      : (carouselDirection < 0 ? 'is-carousel-prev' : '');
-    carouselDirection = 0;
-
-    function renderSideCard(index) {
-      if (index < -1 || index > leaves.length) {
-        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
-      }
-
-      if (index === -1 || (index === leaves.length && leaves.length > 0)) {
-        const isCreate = index === -1;
-        return `
-          <button
-            type="button"
-            class="tinder-side-card is-virtual"
-            data-index="${index}"
-            aria-label="${isCreate ? 'Новая задача' : 'Все задачи просмотрены'}"
-          >
-            <span class="tinder-side-virtual-icon">
-              ${isCreate ? ICONS.plus : ICONS.sprout}
-            </span>
-            <span class="tinder-side-virtual-title">
-              ${isCreate ? 'Новая задача' : (leaves.length ? 'Все задачи просмотрены' : 'Пока нет задач')}
-            </span>
-          </button>
-        `;
-      }
-
-      if (index === leaves.length) {
-        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
-      }
-
-      const sideLeaf = leaves[index];
-      const sidePath = sideLeaf.path.slice(1, -1).join(' / ') || 'Без папки';
-
-      return `
-        <button
-          type="button"
-          class="tinder-side-card"
-          data-index="${index}"
-          aria-label="${escapeHtml(sideLeaf.name)}"
-        >
-          <span class="tinder-side-media">
-            ${sideLeaf.image
-              ? `<img ${imageAttrs(sideLeaf.image)} alt="" loading="lazy" draggable="false" style="filter: ${themeFilter};">`
-              : `<span class="tinder-side-placeholder">${ICONS.sprout}</span>`}
-          </span>
-          <span class="tinder-side-shade"></span>
-          <span class="tinder-side-body">
-            <span class="tinder-side-kicker">${index + 1}/${leaves.length}</span>
-            <span class="tinder-side-name">${escapeHtml(sideLeaf.name)}</span>
-            <span class="tinder-side-path">${escapeHtml(sidePath)}</span>
-          </span>
-        </button>
-      `;
-    }
-
-    function bindSideCards() {
-      main.querySelectorAll('.tinder-side-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const index = Number(card.dataset.index);
-          if (!Number.isFinite(index)) return;
-          carouselDirection = index > currentIndex ? 1 : -1;
-          currentIndex = index;
-          render();
-        });
-      });
-      hydrateImages(main);
-    }
-
-    function isUiBlocked() {
-      return !!document.querySelector(
-        '.completion-modal-overlay, .task-editor-screen, .task-view-screen, .mood-editor-screen, .priority-screen, .ui-gallery, .image-picker-overlay, .ui-screen, .burger-screen'
-      );
-    }
-
-    function openCreatePanel() {
-      import('./add-task-panel.js').then(({ openAddTaskPanel }) => {
-        openAddTaskPanel(() => renderTinderView());
-      });
-    }
-
-    function goNext() {
-      if (currentIndex === -1) currentIndex = 0;
-      else if (currentIndex < leaves.length - 1) currentIndex += 1;
-      else if (currentIndex === leaves.length - 1) currentIndex = leaves.length;
-      else return;
-      carouselDirection = 1;
-      render();
-    }
-
-    function goPrev() {
-      if (currentIndex === leaves.length) currentIndex = leaves.length - 1;
-      else if (currentIndex > 0) currentIndex -= 1;
-      else if (currentIndex === 0) currentIndex = -1;
-      else return;
-      carouselDirection = -1;
-      render();
-    }
-
-    const leaf = leaves[currentIndex];
-
-    if (!leaf) {
-      const isCreateCard = currentIndex < 0;
-      const isFinishCard = currentIndex >= leaves.length;
-      const hasTasks = leaves.length > 0;
-      const counter = `${currentIndex + 1}/${leaves.length}`;
-
-      main.innerHTML = `
-        <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
-          <div class="tinder-stage ${directionClass}">
-            ${renderSideCard(currentIndex - 1)}
-            <div id="tinder-card" class="tinder-card tinder-focus-card" style="position: relative; width: 100%; height: 100%; flex: 0 0 auto; display: flex; flex-direction: column; cursor: grab; user-select: none; transition: transform 0.3s ease-out; z-index: 1;">
-
-              <div id="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; align-items: center; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-                ${counter}
-              </div>
-
-            <div style="flex: 1; margin: 16px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 22px; box-sizing: border-box;">
-              <div style="width: 112px; height: 112px; border-radius: 50%; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, var(--bg-main)); color: var(--accent);">
-                ${isCreateCard ? ICONS.plus : ICONS.sprout}
-              </div>
-
-              <h2 style="font-size: 26px; font-weight: 800; margin: 0; color: var(--text-main);">
-                ${isCreateCard ? 'Новая задача' : (hasTasks ? 'Все задачи просмотрены!' : 'Пока нет задач')}
-              </h2>
-
-              <p style="font-size: 14px; line-height: 1.45; color: var(--text-secondary); margin: 0; max-width: 280px;">
-                ${isCreateCard
-                  ? 'Создай задачу и вернись в колоду. Свайп влево — к задачам.'
-                  : (hasTasks ? 'Ты молодец. Можно создать ещё одну задачу или вернуться в начало.' : 'Создай первую задачу, чтобы начать.')}
-              </p>
-
-              <button id="virtual-create" type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 260px; background: var(--accent); color: var(--bg-main); border: none; padding: 13px 20px; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;">
-                ${ICONS.plus}
-                Создать задачу
-              </button>
-
-              ${isFinishCard && hasTasks ? `
-                <button id="virtual-restart" type="button" style="width: 100%; max-width: 260px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">
-                  Вернуться в начало
-                </button>
-              ` : ''}
-
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                ${isCreateCard ? 'Свайп влево — к задачам' : 'Свайп вправо — к последней задаче'}
-              </div>
-            </div>
-            </div>
-            ${renderSideCard(currentIndex + 1)}
-          </div>
-        </div>
-      `;
-
-      main.querySelector('#virtual-create')?.addEventListener('click', openCreatePanel);
-      main.querySelector('#virtual-restart')?.addEventListener('click', () => {
-        carouselDirection = -1;
-        currentIndex = 0;
-        render();
-      });
-
-      bindSideCards();
-      mountSwipe(main.querySelector('#tinder-card'), isUiBlocked);
-      return;
-    }
-
-    // Корень дерева одинаков для всех задач и не несёт информации.
+  function buildTaskCardContext(leaf, index) {
     const path = leaf.path.slice(1, -1).join(' / ');
     const leafPriority = priorityResolver.resolve(leaf.id);
     const leafTimeScore = Number.isFinite(leaf.timeScore) ? leaf.timeScore : 5;
@@ -775,18 +509,32 @@ export function renderTinderView() {
         : (taskTimer
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
+    return {
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+    };
+  }
 
-    main.innerHTML = `
-      <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
+  function renderTaskCard(leaf, index, { interactive = true } = {}) {
+    const {
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+    } = buildTaskCardContext(leaf, index);
 
-        <div class="tinder-stage ${directionClass}">
-          ${renderSideCard(currentIndex - 1)}
-          <div id="tinder-card" class="tinder-card tinder-focus-card" style="position: relative; width: 100%; height: 100%; flex: 0 0 auto; display: flex; flex-direction: column; cursor: grab; user-select: none; transition: transform 0.3s ease-out; z-index: 1; ${isBonus ? 'box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 28px color-mix(in srgb, var(--accent) 12%, transparent);' : ''}">
+    const cardClass = interactive
+      ? 'tinder-card tinder-focus-card'
+      : 'tinder-card tinder-side-card';
+    const cardId = interactive ? ' id="tinder-card"' : '';
+    const overlay = interactive
+      ? ''
+      : `<button class="tinder-side-hit" type="button" data-index="${index}" aria-label="Перейти к карточке"></button>`;
+
+    let contentHtml = `
 
           <!-- Картинка (до середины кнопок) -->
           <div style="flex: 1; min-height: 0; position: relative; overflow: hidden;">
             ${leaf.image
-              ? `<canvas id="tinder-photo" class="tinder-photo-canvas" style="display: block; width: 100%; height: 100%; filter: ${themeFilter}; pointer-events: none; user-select: none; -webkit-user-drag: none; opacity: ${cardOpacity}; transition: opacity 0.3s;"></canvas>`
+              ? (interactive
+                ? `<canvas id="tinder-photo" class="tinder-photo-canvas" style="display: block; width: 100%; height: 100%; filter: ${themeFilter}; pointer-events: none; user-select: none; -webkit-user-drag: none; opacity: ${cardOpacity}; transition: opacity 0.3s;"></canvas>`
+                : `<img ${imageAttrs(leaf.image)} alt="" draggable="false" style="display: block; width: 100%; height: 100%; object-fit: cover; filter: ${themeFilter}; opacity: ${cardOpacity}; transition: opacity 0.3s;">`)
               : `<div id="tinder-photo" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; filter: ${themeFilter}; opacity: ${0.3 * cardOpacity}; transition: opacity 0.3s;">
                    <span class="tinder-placeholder" style="display: flex;">${ICONS.sprout}</span>
                  </div>`
@@ -905,7 +653,7 @@ export function renderTinderView() {
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
-              <h2 id="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${leaf.name}</h2>
+              <h2 id="tinder-title" class="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${leaf.name}</h2>
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
@@ -920,7 +668,7 @@ export function renderTinderView() {
               <div style="font-size: 13px; line-height: 1.3; min-height: 1.3em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;">${path}</div>
               <div class="tinder-desc-slot" style="height: 34px; display: flex; align-items: center;">
                 ${leaf.desc ? `
-                  <button id="tinder-desc-open" type="button" style="display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;">
+                  <button id="tinder-desc-open" class="tinder-desc-open" type="button" style="display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;">
                     ${ICONS.list}
                     <span>Описание</span>
                   </button>
@@ -928,7 +676,199 @@ export function renderTinderView() {
               </div>
             </div>
           </div>
+    `;
+
+    if (!interactive) {
+      contentHtml = contentHtml
+        .replace(/\sid="[^"]*"/g, '')
+        .replace(/<button /g, '<button tabindex="-1" ');
+    }
+
+    return `
+      <div${cardId} class="${cardClass}" style="position: relative; cursor: ${interactive ? 'grab' : 'pointer'}; user-select: none; z-index: 1; ${isBonus ? 'box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 28px color-mix(in srgb, var(--accent) 12%, transparent);' : ''}">
+        ${contentHtml}
+        ${overlay}
+      </div>
+    `;
+  }
+
+  function renderVirtualCard(index, { interactive = true } = {}) {
+    const isCreateCard = index < 0;
+    const isFinishCard = index >= leaves.length && leaves.length > 0;
+    const hasTasks = leaves.length > 0;
+    const counter = `${index + 1}/${leaves.length}`;
+
+    const cardClass = interactive
+      ? 'tinder-card tinder-focus-card'
+      : 'tinder-card tinder-side-card';
+    const cardId = interactive ? ' id="tinder-card"' : '';
+    const overlay = interactive
+      ? ''
+      : `<button class="tinder-side-hit" type="button" data-index="${index}" aria-label="Перейти к карточке"></button>`;
+
+    let contentHtml = `
+
+              <div id="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; align-items: center; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+                ${counter}
+              </div>
+
+            <div style="flex: 1; margin: 16px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 22px; box-sizing: border-box;">
+              <div style="width: 112px; height: 112px; border-radius: 50%; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, var(--bg-main)); color: var(--accent);">
+                ${isCreateCard ? ICONS.plus : ICONS.sprout}
+              </div>
+
+              <h2 style="font-size: 26px; font-weight: 800; margin: 0; color: var(--text-main);">
+                ${isCreateCard ? 'Новая задача' : (hasTasks ? 'Все задачи просмотрены!' : 'Пока нет задач')}
+              </h2>
+
+              <p style="font-size: 14px; line-height: 1.45; color: var(--text-secondary); margin: 0; max-width: 280px;">
+                ${isCreateCard
+                  ? 'Создай задачу и вернись в колоду. Свайп влево — к задачам.'
+                  : (hasTasks ? 'Ты молодец. Можно создать ещё одну задачу или вернуться в начало.' : 'Создай первую задачу, чтобы начать.')}
+              </p>
+
+              <button id="virtual-create" type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 260px; background: var(--accent); color: var(--bg-main); border: none; padding: 13px 20px; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;">
+                ${ICONS.plus}
+                Создать задачу
+              </button>
+
+              ${isFinishCard && hasTasks ? `
+                <button id="virtual-restart" type="button" style="width: 100%; max-width: 260px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">
+                  Вернуться в начало
+                </button>
+              ` : ''}
+
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                ${isCreateCard ? 'Свайп влево — к задачам' : 'Свайп вправо — к последней задаче'}
+              </div>
+            </div>
+    `;
+
+    if (!interactive) {
+      contentHtml = contentHtml
+        .replace(/\sid="[^"]*"/g, '')
+        .replace(/<button /g, '<button tabindex="-1" ');
+    }
+
+    return `
+      <div${cardId} class="${cardClass}" style="position: relative; cursor: ${interactive ? 'grab' : 'pointer'}; user-select: none; z-index: 1;">
+        ${contentHtml}
+        ${overlay}
+      </div>
+    `;
+  }
+
+  let isDragging = false;
+  let startX = 0;
+  let carouselDirection = 0;
+
+  function render() {
+    if (window.__tinderCleanup) {
+      window.__tinderCleanup();
+      window.__tinderCleanup = null;
+    }
+
+    const directionClass = carouselDirection > 0
+      ? 'is-carousel-next'
+      : (carouselDirection < 0 ? 'is-carousel-prev' : '');
+    carouselDirection = 0;
+
+    function renderSideCard(index) {
+      if (index < -1 || index > leaves.length) {
+        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
+      }
+
+      if (index === -1 || (index === leaves.length && leaves.length > 0)) {
+        return renderVirtualCard(index, { interactive: false });
+      }
+
+      if (index === leaves.length) {
+        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
+      }
+
+      const sideLeaf = leaves[index];
+      return renderTaskCard(sideLeaf, index, { interactive: false });
+    }
+
+    function bindSideCards() {
+      main.querySelectorAll('.tinder-side-hit').forEach(hit => {
+        hit.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const index = Number(hit.dataset.index);
+          if (!Number.isFinite(index)) return;
+          carouselDirection = index > currentIndex ? 1 : -1;
+          currentIndex = index;
+          render();
+        });
+      });
+      hydrateImages(main);
+    }
+
+    function isUiBlocked() {
+      return !!document.querySelector(
+        '.completion-modal-overlay, .task-editor-screen, .task-view-screen, .mood-editor-screen, .priority-screen, .ui-gallery, .image-picker-overlay, .ui-screen, .burger-screen'
+      );
+    }
+
+    function openCreatePanel() {
+      import('./add-task-panel.js').then(({ openAddTaskPanel }) => {
+        openAddTaskPanel(() => renderTinderView());
+      });
+    }
+
+    function goNext() {
+      if (currentIndex === -1) currentIndex = 0;
+      else if (currentIndex < leaves.length - 1) currentIndex += 1;
+      else if (currentIndex === leaves.length - 1) currentIndex = leaves.length;
+      else return;
+      carouselDirection = 1;
+      render();
+    }
+
+    function goPrev() {
+      if (currentIndex === leaves.length) currentIndex = leaves.length - 1;
+      else if (currentIndex > 0) currentIndex -= 1;
+      else if (currentIndex === 0) currentIndex = -1;
+      else return;
+      carouselDirection = -1;
+      render();
+    }
+
+    const leaf = leaves[currentIndex];
+
+    if (!leaf) {
+      main.innerHTML = `
+        <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
+          <div class="tinder-stage ${directionClass}">
+            ${renderSideCard(currentIndex - 1)}
+            ${renderVirtualCard(currentIndex, { interactive: true })}
+            ${renderSideCard(currentIndex + 1)}
+          </div>
         </div>
+      `;
+
+      main.querySelector('#virtual-create')?.addEventListener('click', openCreatePanel);
+      main.querySelector('#virtual-restart')?.addEventListener('click', () => {
+        carouselDirection = -1;
+        currentIndex = 0;
+        render();
+      });
+
+      bindSideCards();
+      mountSwipe(main.querySelector('#tinder-card'), isUiBlocked);
+      return;
+    }
+
+    // Данные текущей карточки нужны обработчикам действий.
+    const {
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+    } = buildTaskCardContext(leaf, currentIndex);
+
+    main.innerHTML = `
+      <div class="tinder-view" style="position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-main);">
+        <div class="tinder-stage ${directionClass}">
+          ${renderSideCard(currentIndex - 1)}
+          ${renderTaskCard(leaf, currentIndex, { interactive: true })}
           ${renderSideCard(currentIndex + 1)}
         </div>
       </div>
@@ -936,10 +876,12 @@ export function renderTinderView() {
 
     // Заголовок всегда занимает не больше двух строк, но без многоточия:
     // при нехватке места шрифт уменьшается.
-    fitTextToLines(main.querySelector('#tinder-title'), {
-      maxSize: 28,
-      minSize: 13,
-      maxLines: 2
+    main.querySelectorAll('.tinder-title').forEach(title => {
+      fitTextToLines(title, {
+        maxSize: 28,
+        minSize: 13,
+        maxLines: 2
+      });
     });
 
     // ===== Свайпы =====

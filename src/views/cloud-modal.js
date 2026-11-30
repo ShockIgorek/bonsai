@@ -1,14 +1,8 @@
-import { getTasksTree } from '../data/tasks-store.js';
-import { saveTasksTreeWithRecovery } from '../utils/media-compaction.js';
-import { getImageRecord } from '../data/image-store.js';
-import { createFullBackupWithImages } from '../data/backup-store.js';
 import {
   getYandexToken,
   saveYandexToken,
   clearYandexToken,
-  checkYandexConnection,
-  uploadTaskPhotos,
-  uploadBackup
+  checkYandexConnection
 } from '../data/yandex-disk.js';
 
 function formatSpace(bytes) {
@@ -46,7 +40,6 @@ export function openCloudModal() {
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
           <button id="cloud-check" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--text-main);">Проверить подключение</button>
-          <button id="cloud-upload" class="btn-save" type="button" ${hasToken ? '' : 'disabled'}>Загрузить фото и бэкап</button>
           ${hasToken ? '<button id="cloud-clear" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--danger);">Удалить токен</button>' : ''}
         </div>
       </div>
@@ -57,7 +50,6 @@ export function openCloudModal() {
   const tokenInput = overlay.querySelector('#cloud-token');
   const statusEl = overlay.querySelector('#cloud-status');
   const checkBtn = overlay.querySelector('#cloud-check');
-  const uploadBtn = overlay.querySelector('#cloud-upload');
   const clearBtn = overlay.querySelector('#cloud-clear');
 
   const setStatus = (text, isError = false) => {
@@ -97,52 +89,10 @@ export function openCloudModal() {
       } else {
         setStatus('Подключено. Папка приложения на Диске доступна.');
       }
-      uploadBtn.disabled = false;
     } catch (err) {
       console.error('Яндекс.Диск: ошибка подключения', err);
       setStatus(`Не удалось подключиться: ${err.message}`, true);
-      uploadBtn.disabled = true;
     } finally {
-      checkBtn.disabled = false;
-    }
-  });
-
-  uploadBtn.addEventListener('click', async () => {
-    const token = getToken();
-    if (!token) {
-      setStatus('Сначала вставь токен.', true);
-      return;
-    }
-
-    uploadBtn.disabled = true;
-    checkBtn.disabled = true;
-
-    try {
-      setStatus('Загружаю фото...');
-      const tree = getTasksTree();
-      const result = await uploadTaskPhotos(
-        token,
-        tree,
-        getImageRecord,
-        (done, total) => setStatus(`Загружаю фото: ${done} / ${total}`)
-      );
-
-      if (result.uploaded) {
-        await saveTasksTreeWithRecovery(tree);
-      }
-
-      setStatus('Собираю и загружаю бэкап...');
-      const backup = await createFullBackupWithImages();
-      const backupPath = await uploadBackup(token, backup);
-
-      setStatus(
-        `Готово. Фото: ${result.uploaded}. Бэкап: ${backupPath.replace('app:/Bonsai/', '')}`
-      );
-    } catch (err) {
-      console.error('Яндекс.Диск: ошибка загрузки', err);
-      setStatus(`Ошибка загрузки: ${err.message}`, true);
-    } finally {
-      uploadBtn.disabled = false;
       checkBtn.disabled = false;
     }
   });
@@ -151,7 +101,6 @@ export function openCloudModal() {
     clearYandexToken();
     tokenInput.value = '';
     tokenInput.placeholder = 'Вставь токен Яндекс.Диска';
-    uploadBtn.disabled = true;
     clearBtn.remove();
     setStatus('Токен удалён.');
   });

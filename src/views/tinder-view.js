@@ -17,6 +17,7 @@ import {
 import { getDisplayStreakSegments } from '../logic/streak.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { resolveImageSrc } from '../utils/image-src.js';
+import { fitTextToLines } from '../utils/fit-text.js';
 import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
@@ -32,6 +33,7 @@ style.textContent = `
   .tinder-meta > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
   .tinder-meta svg { flex-shrink: 0; }
   .tinder-card .tinder-placeholder svg { width: 120px; height: 120px; }
+  #tinder-desc-open svg { width: 14px; height: 14px; flex-shrink: 0; }
   .tinder-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .tinder-metric-value {
     display: flex;
@@ -620,7 +622,7 @@ export function renderTinderView() {
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
-              <h2 style="font-size: 28px; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${leaf.name}</h2>
+              <h2 id="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${leaf.name}</h2>
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
@@ -633,12 +635,27 @@ export function renderTinderView() {
                 ` : ''}
               </div>
               <div style="font-size: 13px; line-height: 1.3; min-height: 1.3em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;">${path}</div>
-              <p style="font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.35; height: 4.05em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;">${leaf.desc || ''}</p>
+              <div class="tinder-desc-slot" style="height: 34px; display: flex; align-items: center;">
+                ${leaf.desc ? `
+                  <button id="tinder-desc-open" type="button" style="display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;">
+                    ${ICONS.list}
+                    <span>Описание</span>
+                  </button>
+                ` : ''}
+              </div>
             </div>
           </div>
         </div>
       </div>
     `;
+
+    // Заголовок всегда занимает не больше двух строк, но без многоточия:
+    // при нехватке места шрифт уменьшается.
+    fitTextToLines(main.querySelector('#tinder-title'), {
+      maxSize: 28,
+      minSize: 13,
+      maxLines: 2
+    });
 
     // ===== Свайпы =====
     function mountSwipe(card, blockedCheck) {
@@ -816,6 +833,18 @@ export function renderTinderView() {
       localStorage.setItem('bonsai-tinder-last-path', JSON.stringify(leaf.path));
       import('../router.js').then(m => m.showMainView('navigation'));
     });
+
+    const descButton = main.querySelector('#tinder-desc-open');
+    if (descButton) {
+      descButton.addEventListener('touchstart', e => e.stopPropagation());
+      descButton.addEventListener('mousedown', e => e.stopPropagation());
+      descButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        import('./description-viewer.js').then(({ openDescriptionViewer }) => {
+          openDescriptionViewer(leaf.name, leaf.desc);
+        });
+      });
+    }
 
     main.querySelector('#tinder-edit')?.addEventListener('click', (e) => {
       e.stopPropagation();

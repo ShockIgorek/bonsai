@@ -14,6 +14,7 @@ import { completeSingleTask } from '../data/archive-store.js';
 import { getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { fitTextToLines } from '../utils/fit-text.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openDeleteTaskModal } from './task-modal.js';
 
@@ -59,7 +60,7 @@ export function openTaskView(task, onChanged) {
   screen.innerHTML = `
     <div class="task-view-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
       <button class="back-btn" data-action="close" aria-label="Назад">←</button>
-      <h1 class="task-view-title" style="font-size: 20px; font-weight: 700; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${task.name}</h1>
+      <h1 id="task-view-title" class="task-view-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">${task.name}</h1>
     </div>
 
     <div class="task-view-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px;">
@@ -178,6 +179,11 @@ export function openTaskView(task, onChanged) {
   `;
 
   document.getElementById('app').appendChild(screen);
+  fitTextToLines(screen.querySelector('#task-view-title'), {
+    maxSize: 20,
+    minSize: 14,
+    maxLines: 2
+  });
   hydrateImages(screen);
 
   applyMetricStyle(screen.querySelector('[data-metric="time"]'), task.timeScore);

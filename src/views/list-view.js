@@ -27,6 +27,7 @@ import { getDisplayStreakSegments } from '../logic/streak.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { fitTextToLines } from '../utils/fit-text.js';
 import {
   formatTimerClock,
   formatCountdown,
@@ -140,6 +141,7 @@ export function renderListView() {
   let groupByFolder = localStorage.getItem(GROUP_STORAGE) === 'true';
   let onlyHidden = localStorage.getItem(ONLY_HIDDEN_STORAGE) === 'true';
   const collapsedFolders = readCollapsedFolders();
+  const expandedDescriptions = new Set();
   let query = '';
 
   main.innerHTML = `
@@ -288,6 +290,7 @@ export function renderListView() {
     const timerBadge = visual.timer
       ? `<span class="list-row-timer ${visual.timerPaused ? 'is-paused' : ''}" data-timer-task="${task.id}">${ICONS.timer} ${formatTimerClock(getTimerElapsedMs(visual.timer))}${visual.timerPaused ? ' · пауза' : ''}</span>`
       : '';
+    const descOpen = expandedDescriptions.has(task.id);
 
     return `
       <div class="list-row-wrap" data-id="${task.id}">
@@ -305,7 +308,6 @@ export function renderListView() {
 
             <button class="list-row-main" type="button" data-action="open" data-id="${task.id}">
               <span class="list-row-title">${escapeHtml(task.name)}</span>
-              ${task.desc ? `<span class="list-row-desc">${escapeHtml(task.desc)}</span>` : ''}
               <span class="list-row-path">${escapeHtml(task.path.slice(1, -1).join(' / ') || 'Без папки')}</span>
               <span class="list-row-meta">
                 ${task.type === 'cyclic' ? ICONS.cyclic : ICONS.single}
@@ -336,9 +338,25 @@ export function renderListView() {
               `}
             </div>
           </div>
+
+          ${task.desc ? `
+            <div class="list-row-desc-block">
+              <button class="list-row-desc-toggle ${descOpen ? 'is-open' : ''}" type="button" data-action="toggle-desc" data-id="${task.id}" aria-expanded="${descOpen ? 'true' : 'false'}" title="${descOpen ? 'Свернуть описание' : 'Показать описание'}">
+                <span class="list-row-desc-chevron" style="display: flex;">${ICONS.chevronDown}</span>
+                <span>Описание</span>
+              </button>
+              <div class="list-row-desc" ${descOpen ? '' : 'hidden'}>${escapeHtml(task.desc)}</div>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
+  }
+
+  function fitListTitles() {
+    itemsEl.querySelectorAll('.list-row-title').forEach(title => {
+      fitTextToLines(title, { maxSize: 15, minSize: 11, maxLines: 2 });
+    });
   }
 
   function bindRowActions(taskById, nav) {
@@ -347,6 +365,21 @@ export function renderListView() {
         const task = taskById.get(button.dataset.id);
         if (!task) return;
         const action = button.dataset.action;
+
+        if (action === 'toggle-desc') {
+          const row = button.closest('.list-row');
+          const descEl = row && row.querySelector('.list-row-desc');
+          if (!descEl) return;
+
+          const isOpen = button.classList.toggle('is-open');
+          button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          button.title = isOpen ? 'Свернуть описание' : 'Показать описание';
+          descEl.hidden = !isOpen;
+
+          if (isOpen) expandedDescriptions.add(task.id);
+          else expandedDescriptions.delete(task.id);
+          return;
+        }
 
         if (action === 'open') {
           openTaskView(task, () => renderItems());
@@ -600,6 +633,7 @@ export function renderListView() {
         true
       );
       bindRowActions(taskById, nav);
+      fitListTitles();
       hydrateImages(itemsEl);
       return;
     }
@@ -649,6 +683,7 @@ export function renderListView() {
     itemsEl.innerHTML = timerZone + activeZone + hiddenZone;
 
     bindRowActions(taskById, nav);
+    fitListTitles();
     hydrateImages(itemsEl);
   }
 

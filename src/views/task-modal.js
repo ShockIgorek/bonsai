@@ -7,6 +7,11 @@ import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
 import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
+import {
+  TASK_NAME_MAX_LENGTH,
+  TASK_DESCRIPTION_MAX_LENGTH,
+  validateTaskName
+} from '../logic/task-validation.js';
 import { resolveImageSrc } from '../utils/image-src.js';
 
 function saveErrorMessage(err, subject) {
@@ -104,7 +109,7 @@ export function openAddTaskModal(folderName, onSaved) {
   screen.innerHTML = `
     <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
       <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Добавить в «${folderName}»</h1>
+      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Добавить в «${folderName}»</h1>
       <button class="btn-save" id="task-save" type="button" style="padding: 8px 16px; font-size: 14px;">Добавить</button>
     </div>
 
@@ -112,13 +117,16 @@ export function openAddTaskModal(folderName, onSaved) {
       
       <!-- 1. Название (обязательное) -->
       <label class="input-label">Название <span style="color: var(--danger);">*</span></label>
-      <input class="input-field" id="task-name" type="text" required placeholder="Например: помыть посуду" />
-      <div id="name-error" style="display: none; color: var(--danger); font-size: 12px;">Название обязательно</div>
+      <input class="input-field" id="task-name" type="text" required maxlength="${TASK_NAME_MAX_LENGTH}" placeholder="Например: помыть посуду" />
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: -6px;">
+        <div id="name-error" style="display: none; color: var(--danger); font-size: 12px;"></div>
+        <div id="name-counter" style="font-size: 11px; color: var(--text-muted); margin-left: auto; white-space: nowrap;">0 / ${TASK_NAME_MAX_LENGTH}</div>
+      </div>
 
       <!-- 2. Описание отдельной модалкой -->
       <label class="input-label">Описание</label>
       <button class="input-field" id="task-desc-btn" type="button" style="text-align: left;">Добавить описание</button>
-      <div id="task-desc-preview" style="display: none; font-size: 13px; color: var(--text-secondary); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"></div>
+      <div id="task-desc-preview" style="display: none; font-size: 13px; color: var(--text-secondary); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;"></div>
 
       <!-- 3. Тип задачи -->
       <label class="input-label">Тип задачи <span style="color: var(--danger);">*</span></label>
@@ -197,6 +205,20 @@ export function openAddTaskModal(folderName, onSaved) {
   // Элементы
   const nameInput = screen.querySelector('#task-name');
   const nameError = screen.querySelector('#name-error');
+  const nameCounter = screen.querySelector('#name-counter');
+  const refreshNameCounter = () => {
+    const length = nameInput.value.length;
+    nameCounter.textContent = `${length} / ${TASK_NAME_MAX_LENGTH}`;
+    nameCounter.style.color = length >= TASK_NAME_MAX_LENGTH
+      ? 'var(--danger)'
+      : 'var(--text-muted)';
+    if (!validateTaskName(nameInput.value)) {
+      nameInput.style.borderColor = '';
+      nameError.style.display = 'none';
+    }
+  };
+  nameInput.addEventListener('input', refreshNameCounter);
+  refreshNameCounter();
   const typeSingle = screen.querySelector('#type-single');
   const typeCyclic = screen.querySelector('#type-cyclic');
   const typeError = screen.querySelector('#type-error');
@@ -239,7 +261,7 @@ export function openAddTaskModal(folderName, onSaved) {
   function refreshDescriptionUI() {
     descBtn.textContent = descriptionValue ? 'Редактировать описание' : 'Добавить описание';
     descPreview.textContent = descriptionValue;
-    descPreview.style.display = descriptionValue ? '-webkit-box' : 'none';
+    descPreview.style.display = descriptionValue ? 'block' : 'none';
   }
 
   descBtn.addEventListener('click', () => {
@@ -397,8 +419,10 @@ export function openAddTaskModal(folderName, onSaved) {
 
     // Валидация
     let hasError = false;
-    if (!name) {
+    const nameErrorText = validateTaskName(name);
+    if (nameErrorText) {
       nameInput.style.borderColor = 'var(--danger)';
+      nameError.textContent = nameErrorText;
       nameError.style.display = 'block';
       hasError = true;
     } else {
@@ -492,21 +516,24 @@ export function openEditTaskModal(task, onSaved) {
   screen.innerHTML = `
     <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
       <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Редактировать</h1>
+      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Редактировать</h1>
       <button class="btn-save" id="task-save" type="button" style="padding: 8px 16px; font-size: 14px;">Сохранить</button>
     </div>
 
     <div class="task-editor-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
       
       <label class="input-label">Название <span style="color: var(--danger);">*</span></label>
-      <input class="input-field" id="task-name" type="text" required value="${task.name}" />
-      <div id="name-error" style="display: none; color: var(--danger); font-size: 12px;">Название обязательно</div>
+      <input class="input-field" id="task-name" type="text" required maxlength="${TASK_NAME_MAX_LENGTH}" value="${task.name}" />
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: -6px;">
+        <div id="name-error" style="display: none; color: var(--danger); font-size: 12px;"></div>
+        <div id="name-counter" style="font-size: 11px; color: var(--text-muted); margin-left: auto; white-space: nowrap;">0 / ${TASK_NAME_MAX_LENGTH}</div>
+      </div>
 
       <label class="input-label">Описание</label>
       <button class="input-field" id="task-desc-btn" type="button" style="text-align: left;">
         ${task.desc ? 'Редактировать описание' : 'Добавить описание'}
       </button>
-      <div id="task-desc-preview" style="font-size: 13px; color: var(--text-secondary); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${task.desc || ''}</div>
+      <div id="task-desc-preview" style="font-size: 13px; color: var(--text-secondary); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;">${task.desc || ''}</div>
 
       <!-- Тип задачи -->
       <label class="input-label">Тип задачи <span style="color: var(--danger);">*</span></label>
@@ -581,6 +608,23 @@ export function openEditTaskModal(task, onSaved) {
 
   const close = () => screen.remove();
 
+  const nameInput = screen.querySelector('#task-name');
+  const nameError = screen.querySelector('#name-error');
+  const nameCounter = screen.querySelector('#name-counter');
+  const refreshNameCounter = () => {
+    const length = nameInput.value.length;
+    nameCounter.textContent = `${length} / ${TASK_NAME_MAX_LENGTH}`;
+    nameCounter.style.color = length >= TASK_NAME_MAX_LENGTH
+      ? 'var(--danger)'
+      : 'var(--text-muted)';
+    if (!validateTaskName(nameInput.value)) {
+      nameInput.style.borderColor = '';
+      nameError.style.display = 'none';
+    }
+  };
+  nameInput.addEventListener('input', refreshNameCounter);
+  refreshNameCounter();
+
   // Описание
   let descriptionValue = task.desc || '';
   const descBtn = screen.querySelector('#task-desc-btn');
@@ -589,7 +633,7 @@ export function openEditTaskModal(task, onSaved) {
   function refreshDescriptionUI() {
     descBtn.textContent = descriptionValue ? 'Редактировать описание' : 'Добавить описание';
     descPreview.textContent = descriptionValue;
-    descPreview.style.display = descriptionValue ? '-webkit-box' : 'none';
+    descPreview.style.display = descriptionValue ? 'block' : 'none';
   }
 
   descBtn.addEventListener('click', () => {
@@ -708,13 +752,13 @@ export function openEditTaskModal(task, onSaved) {
     if (saving) return;
     document.activeElement?.blur?.();
 
-    const nameInput = screen.querySelector('#task-name');
-    const nameError = screen.querySelector('#name-error');
     const name = nameInput.value.trim();
     const desc = descriptionValue;
+    const nameErrorText = validateTaskName(name);
 
-    if (!name) {
+    if (nameErrorText) {
       nameInput.style.borderColor = 'var(--danger)';
+      nameError.textContent = nameErrorText;
       nameError.style.display = 'block';
       return;
     }
@@ -894,15 +938,15 @@ export function openAddSubtaskModal(task, onSaved) {
   screen.innerHTML = `
     <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
       <button class="back-btn" id="subtask-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Подзадача для «${task.name}»</h1>
+      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Подзадача для «${task.name}»</h1>
       <button class="btn-save" id="subtask-save" type="button" style="padding: 8px 16px; font-size: 14px;">Добавить</button>
     </div>
 
     <div class="task-editor-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
       <label class="input-label">Название</label>
-      <input class="input-field" id="subtask-name" type="text" placeholder="Например: помыть пол" />
+      <input class="input-field" id="subtask-name" type="text" maxlength="${TASK_NAME_MAX_LENGTH}" placeholder="Например: помыть пол" />
       <label class="input-label">Описание</label>
-      <textarea class="input-field" id="subtask-desc" rows="2" placeholder="Коротко о задаче"></textarea>
+      <textarea class="input-field" id="subtask-desc" rows="2" maxlength="${TASK_DESCRIPTION_MAX_LENGTH}" placeholder="Коротко о задаче"></textarea>
     </div>
   `;
   document.getElementById('app').appendChild(screen);
@@ -921,7 +965,7 @@ export function openAddSubtaskModal(task, onSaved) {
 
     const name = screen.querySelector('#subtask-name').value.trim();
     const desc = screen.querySelector('#subtask-desc').value.trim();
-    if (!name) return;
+    if (validateTaskName(name)) return;
 
     saving = true;
 

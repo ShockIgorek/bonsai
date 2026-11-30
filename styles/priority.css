@@ -300,3 +300,126 @@
   line-height: 1.3;
   color: var(--text-muted);
 }
+
+/* ПК: две Tinder-карточки и вопрос между ними */
+@media (min-width: 1000px) {
+  .priority-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px) minmax(0, 1fr);
+    grid-template-areas:
+      "a question b"
+      "a equal b"
+      "a hint b";
+    align-items: center;
+    justify-items: center;
+    gap: 16px 24px;
+    padding: 20px 24px;
+    overflow-y: auto;
+  }
+
+  .priority-center {
+    display: contents;
+  }
+
+  .priority-choice.side-a {
+    grid-area: a;
+    justify-self: end;
+  }
+
+  .priority-choice.side-b {
+    grid-area: b;
+    justify-self: start;
+  }
+
+  .priority-choice {
+    width: 100%;
+    max-width: 340px;
+    height: 480px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .priority-task-media {
+    width: 100%;
+    height: 58%;
+    border-radius: 0;
+  }
+
+  .priority-task-media svg {
+    width: 72px;
+    height: 72px;
+    opacity: 0.4;
+  }
+
+  .priority-task-body {
+    padding: 16px;
+    gap: 7px;
+    overflow: hidden;
+  }
+
+  .priority-task-name {
+    font-size: 24px;
+    line-height: 1.15;
+    -webkit-line-clamp: 3;
+  }
+
+  .priority-task-desc {
+    -webkit-line-clamp: 3;
+  }
+
+  .priority-task-metric {
+    margin-top: auto;
+  }
+
+  .priority-question {
+    grid-area: question;
+    min-height: 0;
+    padding: 0;
+    max-width: 300px;
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  .priority-equal-choice {
+    grid-area: equal;
+    width: 56px;
+    height: 56px;
+    font-size: 26px;
+  }
+
+  .priority-key-hint {
+    grid-area: hint;
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+}
+
+/* Общая обёртка: на ПК вопрос и «=» становятся центром сетки */
+.priority-center {
+  display: contents;
+}
+
+/* Мобильная раскладка: вопрос над карточками, «=» между ними */
+@media (max-width: 999px) {
+  .priority-pair {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "question"
+      "a"
+      "equal"
+      "b";
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .priority-choice.side-a { grid-area: a; }
+  .priority-choice.side-b { grid-area: b; }
+  .priority-question { grid-area: question; padding: 0 16px; }
+  .priority-equal-choice { grid-area: equal; }
+  .priority-key-hint { display: none; }
+}

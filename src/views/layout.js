@@ -2,6 +2,12 @@ import { getMoods } from '../data/moods-store.js';
 import { ICONS } from '../utils/icons.js';
 import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
+import { buildNavIndex } from '../store.js';
+import { getTasksTree } from '../data/tasks-store.js';
+import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
+import { getMoodTopNodes } from '../logic/mood-summary.js';
+import { getThemeFilter } from '../utils/theme-filter.js';
+import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -118,6 +124,7 @@ function mountDesktopMoodSidebar(app) {
   if (!sidebar) return;
 
   const moods = getMoods();
+  const nav = buildNavIndex(getTasksTree());
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
 
   sidebar.innerHTML = `
@@ -126,17 +133,47 @@ function mountDesktopMoodSidebar(app) {
       <button class="desktop-moods-add" type="button" data-mood-add aria-label="Добавить настроение">${ICONS.plus}</button>
     </div>
     <div class="desktop-moods-list">
-      ${moods.map(mood => `
-        <div class="desktop-mood-row ${mood.id === activeMoodId ? 'is-active' : ''}">
-          <button class="desktop-mood-select" type="button" data-mood-id="${escapeHtml(mood.id)}">
-            <span class="desktop-mood-marker"></span>
-            <span class="desktop-mood-name">${escapeHtml(mood.name)}</span>
-          </button>
-          <button class="desktop-mood-edit" type="button" data-edit-mood="${escapeHtml(mood.id)}" aria-label="Редактировать настроение">${ICONS.edit}</button>
-        </div>
-      `).join('')}
+      ${moods.map(mood => {
+        const isActive = mood.id === activeMoodId;
+        const sorting = getSortingSummary(getMoodSorting(mood))
+          .map(item => item.word)
+          .join(' → ');
+        const topNodes = getMoodTopNodes(nav, mood.id, 2)
+          .map(node => node.name)
+          .join(' · ');
+        const filter = getThemeFilter(mood.theme || 'bonsai');
+
+        return `
+          <div class="desktop-mood-card ${isActive ? 'is-active' : ''}">
+            <div class="desktop-mood-row">
+              <span class="desktop-mood-thumb" style="filter: ${filter};">
+                ${mood.image
+                  ? `<img ${imageAttrs(mood.image)} alt="" draggable="false">`
+                  : ICONS.sprout}
+              </span>
+              <button class="desktop-mood-select" type="button" data-mood-id="${escapeHtml(mood.id)}">
+                <span class="desktop-mood-name">${escapeHtml(mood.name)}</span>
+                <span class="desktop-mood-sort">${escapeHtml(sorting)}</span>
+              </button>
+              <button class="desktop-mood-edit" type="button" data-edit-mood="${escapeHtml(mood.id)}" aria-label="Редактировать настроение">${ICONS.edit}</button>
+            </div>
+            ${isActive ? `
+              <div class="desktop-mood-focus">
+                <span class="desktop-mood-focus-label">В фокусе</span>
+                <span class="desktop-mood-focus-list">${escapeHtml(topNodes || 'Пока нет задач')}</span>
+              </div>
+              <button class="desktop-mood-calibrate" type="button" data-calibrate-mood="${escapeHtml(mood.id)}">
+                ${ICONS.sliders}
+                <span>Калибровка</span>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
+
+  hydrateImages(sidebar);
 
   sidebar.querySelectorAll('[data-mood-id]').forEach(button => {
     button.addEventListener('click', () => {
@@ -152,6 +189,22 @@ function mountDesktopMoodSidebar(app) {
 
       const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
       import('../router.js').then(module => module.showMainView(mode));
+    });
+  });
+
+  sidebar.querySelectorAll('[data-calibrate-mood]').forEach(button => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const mood = moods.find(item => item.id === button.dataset.calibrateMood);
+      if (!mood) return;
+
+      import('./priority-test.js').then(module => {
+        module.openPriorityTest(mood, () => {
+          mountDesktopMoodSidebar(app);
+          const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+          import('../router.js').then(router => router.showMainView(mode));
+        });
+      });
     });
   });
 

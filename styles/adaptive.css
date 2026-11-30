@@ -181,8 +181,8 @@
     bottom: 0;
     left: 0;
     z-index: 900;
-    width: 230px;
-    padding: 16px 10px 100px;
+    width: 280px;
+    padding: 16px 12px 100px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -193,11 +193,15 @@
   }
 
   .main-content {
-    padding-left: 230px;
+    padding-left: 280px;
+  }
+
+  .priority-screen {
+    max-width: 1120px;
   }
 
   .tab-bar {
-    left: calc(50% + 115px);
+    left: calc(50% + 140px);
   }
 
   .desktop-moods-head {
@@ -242,58 +246,156 @@
     gap: 4px;
   }
 
+  .desktop-mood-card {
+    padding: 5px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .desktop-mood-card:hover {
+    background: var(--bg-card);
+  }
+
+  .desktop-mood-card.is-active {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  }
+
   .desktop-mood-row {
     display: flex;
     align-items: center;
-    gap: 2px;
-    border-radius: 10px;
+    gap: 6px;
+  }
+
+  .desktop-mood-thumb {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+  }
+
+  .desktop-mood-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .desktop-mood-thumb svg {
+    width: 18px;
+    height: 18px;
+    opacity: 0.55;
   }
 
   .desktop-mood-select {
     flex: 1;
     min-width: 0;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 6px 4px;
     border: none;
-    border-radius: 9px;
+    border-radius: 8px;
     background: transparent;
     color: var(--text-secondary);
     font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
     text-align: left;
     cursor: pointer;
   }
 
   .desktop-mood-select:hover {
-    background: var(--bg-card);
     color: var(--text-main);
   }
 
-  .desktop-mood-row.is-active .desktop-mood-select {
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  .desktop-mood-card.is-active .desktop-mood-select {
     color: var(--accent);
   }
 
-  .desktop-mood-marker {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--border);
-  }
-
-  .desktop-mood-row.is-active .desktop-mood-marker {
-    background: var(--accent);
-    box-shadow: 0 0 8px var(--accent);
-  }
-
   .desktop-mood-name {
+    width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .desktop-mood-sort {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--text-muted);
+  }
+
+  .desktop-mood-card.is-active .desktop-mood-sort {
+    color: color-mix(in srgb, var(--accent) 55%, var(--text-muted));
+  }
+
+  .desktop-mood-focus {
+    margin: 6px 4px 0;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg-main) 55%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .desktop-mood-focus-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .desktop-mood-focus-list {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+  }
+
+  .desktop-mood-calibrate {
+    width: calc(100% - 8px);
+    margin: 6px 4px 2px;
+    padding: 7px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .desktop-mood-calibrate svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+  }
+
+  .desktop-mood-calibrate:hover {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
   .desktop-mood-edit {
@@ -312,7 +414,7 @@
   }
 
   .desktop-mood-row:hover .desktop-mood-edit,
-  .desktop-mood-row.is-active .desktop-mood-edit {
+  .desktop-mood-card.is-active .desktop-mood-edit {
     opacity: 1;
   }
 

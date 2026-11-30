@@ -29,9 +29,9 @@ const QUESTION_HTML = {
   difficulty: 'Какая задача <strong>сложнее</strong>?'
 };
 
-function renderChoice(task, dimension) {
+function renderChoice(task, dimension, side = '') {
   return `
-    <button type="button" class="priority-choice" data-id="${escapeHtml(task.id)}">
+    <button type="button" class="priority-choice ${side ? `side-${side}` : ''}" data-id="${escapeHtml(task.id)}">
       ${renderPriorityTaskContent(task, { dimension })}
     </button>
   `;
@@ -179,7 +179,6 @@ export function openPriorityTest(mood, onDone) {
       </div>
       <div class="priority-progress-text"></div>
     </div>
-    <div class="priority-question" id="priority-question"></div>
     <div class="priority-pair"></div>
     <div class="priority-footer">
       Выбери карточку или «=», если разницы нет.
@@ -195,7 +194,6 @@ export function openPriorityTest(mood, onDone) {
   `;
   document.getElementById('app').appendChild(screen);
 
-  const questionEl = screen.querySelector('#priority-question');
   const pairEl = screen.querySelector('.priority-pair');
   const progressFill = screen.querySelector('.priority-progress-fill');
   const progressText = screen.querySelector('.priority-progress-text');
@@ -225,8 +223,12 @@ export function openPriorityTest(mood, onDone) {
     persistSession();
 
     if (!current) {
-      questionEl.textContent = 'Все доступные пары пройдены';
-      pairEl.innerHTML = '<div class="priority-empty">Можно завершить и сохранить результат.</div>';
+      pairEl.innerHTML = `
+        <div class="priority-center">
+          <div class="priority-question">Все доступные пары пройдены</div>
+          <div class="priority-empty">Можно завершить и сохранить результат.</div>
+        </div>
+      `;
       updateProgress();
       return;
     }
@@ -234,11 +236,14 @@ export function openPriorityTest(mood, onDone) {
     const { dimension, pair } = current;
     const [a, b] = pair;
 
-    questionEl.innerHTML = QUESTION_HTML[dimension];
     pairEl.innerHTML = `
-      ${renderChoice(a, dimension)}
-      <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
-      ${renderChoice(b, dimension)}
+      ${renderChoice(a, dimension, 'a')}
+      <div class="priority-center">
+        <div class="priority-question">${QUESTION_HTML[dimension]}</div>
+        <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
+        <div class="priority-key-hint">← → выбрать · = одинаково</div>
+      </div>
+      ${renderChoice(b, dimension, 'b')}
     `;
 
     hydrateImages(pairEl);
@@ -274,13 +279,35 @@ export function openPriorityTest(mood, onDone) {
     }
   }
 
+  function onKeyDown(event) {
+    if (saving || !current) return;
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      choose(current.pair[0].id);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      choose(current.pair[1].id);
+    } else if (event.key === '=' || event.key === '+') {
+      event.preventDefault();
+      chooseEqual();
+    }
+  }
+
+  document.addEventListener('keydown', onKeyDown);
+
+  function cleanup() {
+    document.removeEventListener('keydown', onKeyDown);
+    screen.remove();
+  }
+
   function requestClose() {
     const progress = getCalibrationProgress(session);
     if (progress.comparisons > 0 && !confirm('Выйти из калибровки? Прогресс сохранится, результаты можно будет завершить позже.')) {
       return;
     }
     persistSession();
-    screen.remove();
+    cleanup();
   }
 
   async function finish() {
@@ -305,7 +332,7 @@ export function openPriorityTest(mood, onDone) {
       await saveCalibration(mood, result);
       // Сессия и счётчики остаются: прогресс-бар не сбрасывается.
       persistSession();
-      screen.remove();
+      cleanup();
       if (typeof onDone === 'function') onDone();
     } catch (err) {
       saving = false;

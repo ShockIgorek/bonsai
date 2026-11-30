@@ -225,6 +225,9 @@ style.textContent = `
       gap: 14px;
       padding: 0 12px;
     }
+    .tinder-metrics {
+      gap: clamp(8px, 1.5vw, 22px) !important;
+    }
     .tinder-nav-arrow {
       display: flex;
     }
@@ -233,7 +236,7 @@ style.textContent = `
     .tinder-side-slot {
       width: auto;
       max-width: none;
-      height: min(calc((100vw - 282px) / 3 * 19 / 9), 100%, 760px);
+      height: min(calc((100vw - 360px) / 3 * 19 / 9), 100%, 760px);
       aspect-ratio: 9 / 19;
       flex: 0 0 auto;
     }
@@ -250,7 +253,7 @@ style.textContent = `
     .tinder-focus-card,
     .tinder-side-card,
     .tinder-side-slot {
-      height: min(calc((100vw - 310px) / 3 * 19 / 9), 100%, 760px);
+      height: min(calc((100vw - 390px) / 3 * 19 / 9), 100%, 760px);
     }
   }
 `;
@@ -643,7 +646,7 @@ export function renderTinderView() {
           </div>
 
           <!-- Метрики: время — важность — сложность -->
-          <div id="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
+          <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
             <div class="tinder-metric" style="display: ${isQuota ? 'none' : 'flex'}; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
               <span id="tinder-time-value" class="tinder-metric-value">${formatTaskDuration(leaf.duration)}</span>
               <span class="tinder-metric-label">время</span>
@@ -917,16 +920,27 @@ export function renderTinderView() {
       const token = ++carouselToken;
       carouselAnimating = true;
       stage.classList.add('is-animating');
-      stage.style.transition = 'transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1)';
-      stage.style.transform = `translateX(${direction > 0 ? -step : step}px)`;
+      // Даём браузеру применить видимость запасной карточки до старта сдвига.
+      void stage.offsetWidth;
 
-      window.setTimeout(() => {
+      const raf = window.requestAnimationFrame
+        ? window.requestAnimationFrame.bind(window)
+        : callback => window.setTimeout(callback, 0);
+
+      raf(() => {
         if (token !== carouselToken) return;
-        carouselAnimating = false;
-        carouselArrival = direction;
-        currentIndex = targetIndex;
-        render();
-      }, 320);
+
+        stage.style.transition = 'transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1)';
+        stage.style.transform = `translateX(${direction > 0 ? -step : step}px)`;
+
+        window.setTimeout(() => {
+          if (token !== carouselToken) return;
+          carouselAnimating = false;
+          carouselArrival = direction;
+          currentIndex = targetIndex;
+          render();
+        }, 320);
+      });
     }
 
     function goNext() {
@@ -1089,13 +1103,23 @@ export function renderTinderView() {
         if (blockedCheck && blockedCheck()) return;
 
         if (e.key === 'ArrowRight') {
+          e.preventDefault();
           if (currentIndex === leaves.length) return;
-          card.style.transform = 'translateX(500px)';
-          window.setTimeout(() => goNext(), 300);
+          if (isWideCarousel()) {
+            goNext();
+          } else {
+            card.style.transform = 'translateX(500px)';
+            window.setTimeout(() => goNext(), 300);
+          }
         } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
           if (currentIndex === -1) return;
-          card.style.transform = 'translateX(-500px)';
-          window.setTimeout(() => goPrev(), 300);
+          if (isWideCarousel()) {
+            goPrev();
+          } else {
+            card.style.transform = 'translateX(-500px)';
+            window.setTimeout(() => goPrev(), 300);
+          }
         }
       };
       document.addEventListener('keydown', keyHandler);

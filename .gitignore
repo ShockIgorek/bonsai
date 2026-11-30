@@ -13,6 +13,10 @@ dist-ssr
 test-backup
 *.local
 
+# Local-only deployment commands and notes
+LOCAL_COMMANDS.md
+deploy.local.sh
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

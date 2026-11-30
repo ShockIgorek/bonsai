@@ -184,6 +184,19 @@ test('progress levels follow 1/2/3 comparisons per task', () => {
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'высокая');
 });
 
+test('objective progress uses lifetime counts per dimension', () => {
+  const session = createCalibrationSession([
+    baseTask('a', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } }),
+    baseTask('b', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } })
+  ]);
+
+  const progress = getCalibrationProgress(session);
+
+  assert.equal(progress.displayLevel, 3);
+  assert.equal(progress.displayProgress, 1);
+  assert.equal(progress.displayComparisons, 9);
+});
+
 test('pair selection never offers two time anchors for the time question', () => {
   const tasks = [
     baseTask('anchor-a', { anchors: { time: true, difficulty: false } }),

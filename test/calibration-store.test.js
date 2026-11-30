@@ -4,6 +4,7 @@ import {
   createCalibrationSession,
   restoreCalibrationSession,
   applyCalibrationChoice,
+  getCalibrationProgress,
   pickNextPair
 } from '../src/logic/calibration-ranking.js';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../src/data/calibration-store.js';
 import {
   getCalibrationCount,
+  getAllCalibrationCountsByDimension,
   incrementCalibrationCounts
 } from '../src/data/calibration-stats.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
@@ -29,6 +31,7 @@ function task(id, overrides = {}) {
     timeScore: 5,
     difficulty: 5,
     calibrationCount: 0,
+    calibrationCounts: { importance: 0, time: 0, difficulty: 0 },
     ...overrides
   };
 }
@@ -52,6 +55,25 @@ test('calibration session survives save and load', () => {
 
   clearCalibrationSession('default');
   assert.equal(loadCalibrationSession('default'), null);
+});
+
+test('objective progress survives save and restore', () => {
+  installMemoryStorage();
+
+  const tasks = [
+    task('a', { calibrationCounts: { importance: 2, time: 2, difficulty: 2 } }),
+    task('b', { calibrationCounts: { importance: 2, time: 2, difficulty: 2 } })
+  ];
+  const session = createCalibrationSession(tasks);
+  const before = getCalibrationProgress(session);
+
+  saveCalibrationSession('default', session);
+  const restored = restoreCalibrationSession(loadCalibrationSession('default'), tasks);
+  const after = getCalibrationProgress(restored);
+
+  assert.equal(before.displayLevel, 2);
+  assert.equal(after.displayLevel, before.displayLevel);
+  assert.equal(after.displayProgress, before.displayProgress);
 });
 
 test('deleted task invalidates the saved current pair', () => {
@@ -118,12 +140,23 @@ test('new task gets priority over already calibrated tasks', () => {
   assert.ok(next.pair.some(item => item.id === 'new'));
 });
 
-test('lifetime calibration counts accumulate', () => {
-  installMemoryStorage();
+test('lifetime calibration counts accumulate by dimension', () => {
+  installMemoryStorage({
+    'bonsai-calibration-stats': {
+      old: 3
+    }
+  });
 
   assert.equal(getCalibrationCount('a'), 0);
-  assert.deepEqual(incrementCalibrationCounts(['a', 'b']), { a: 1, b: 1 });
-  assert.deepEqual(incrementCalibrationCounts(['a']), { a: 2 });
+  assert.deepEqual(incrementCalibrationCounts(['a', 'b'], 'importance'), { a: 1, b: 1 });
+  assert.deepEqual(incrementCalibrationCounts(['a'], 'time'), { a: 2 });
   assert.equal(getCalibrationCount('a'), 2);
   assert.equal(getCalibrationCount('b'), 1);
+
+  const dimensions = getAllCalibrationCountsByDimension();
+  assert.deepEqual(dimensions.a, { importance: 1, time: 1, difficulty: 0 });
+  assert.deepEqual(dimensions.b, { importance: 1, time: 0, difficulty: 0 });
+
+  // Старый числовой формат распределяется по трём измерениям.
+  assert.deepEqual(dimensions.old, { importance: 1, time: 1, difficulty: 1 });
 });

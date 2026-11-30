@@ -11,8 +11,7 @@ import { getMoodPriorities, saveMoodPriorities } from '../data/mood-priorities.j
 import { getTasksTree } from '../data/tasks-store.js';
 import {
   loadCalibrationSession,
-  saveCalibrationSession,
-  clearCalibrationSession
+  saveCalibrationSession
 } from '../data/calibration-store.js';
 import { incrementCalibrationCounts } from '../data/calibration-stats.js';
 import { getMoodSorting } from '../logic/tinder-ranking.js';
@@ -129,11 +128,16 @@ export function openPriorityTest(mood, onDone) {
     }
   }
 
-  function bumpLifetimeCounts(a, b) {
+  function bumpLifetimeCounts(a, b, dimension) {
     try {
-      const next = incrementCalibrationCounts([a.id, b.id]);
+      const next = incrementCalibrationCounts([a.id, b.id], dimension);
       for (const task of session.tasks) {
-        if (next[task.id] !== undefined) task.calibrationCount = next[task.id];
+        if (next[task.id] === undefined) continue;
+        task.calibrationCount = next[task.id];
+        if (task.calibrationCounts && dimension) {
+          task.calibrationCounts[dimension] =
+            (Number(task.calibrationCounts[dimension]) || 0) + 1;
+        }
       }
     } catch (err) {
       console.warn('Не удалось обновить счётчики калибровки', err);
@@ -199,14 +203,14 @@ export function openPriorityTest(mood, onDone) {
 
   function updateProgress() {
     const progress = getCalibrationProgress(session);
-    progressFill.style.width = `${Math.round(progress.progress * 100)}%`;
-    progressText.textContent = `Точность: ${progress.accuracyLabel} · сравнений: ${progress.comparisons}`;
+    progressFill.style.width = `${Math.round(progress.displayProgress * 100)}%`;
+    progressText.textContent = `Точность: ${progress.displayAccuracyLabel} · сравнений: ${progress.displayComparisons}`;
     finishBtn.disabled = !progress.canFinish;
 
     screen.querySelectorAll('[data-accuracy]').forEach(label => {
       const level = Number(label.dataset.accuracy);
-      label.classList.toggle('is-reached', progress.level >= level);
-      label.classList.toggle('is-current', progress.level === level);
+      label.classList.toggle('is-reached', progress.displayLevel >= level);
+      label.classList.toggle('is-current', progress.displayLevel === level);
     });
 
     return progress;
@@ -254,7 +258,7 @@ export function openPriorityTest(mood, onDone) {
     const loser = a.id === winnerId ? b : a;
 
     if (applyCalibrationChoice(session, current.dimension, winner.id, loser.id)) {
-      bumpLifetimeCounts(winner, loser);
+      bumpLifetimeCounts(winner, loser, current.dimension);
       tuneWeights(current.dimension, winner, loser);
       renderPair();
     }
@@ -265,7 +269,7 @@ export function openPriorityTest(mood, onDone) {
     const [a, b] = current.pair;
 
     if (applyCalibrationDraw(session, current.dimension, a.id, b.id)) {
-      bumpLifetimeCounts(a, b);
+      bumpLifetimeCounts(a, b, current.dimension);
       renderPair();
     }
   }
@@ -285,9 +289,9 @@ export function openPriorityTest(mood, onDone) {
     const progress = getCalibrationProgress(session);
     if (!progress.canFinish) return;
 
-    if (progress.level < 3) {
+    if (progress.displayLevel < 3) {
       const ok = confirm(
-        `Текущая точность: ${progress.accuracyLabel}.\n` +
+        `Текущая точность: ${progress.displayAccuracyLabel}.\n` +
         'Завершить и сохранить результат?'
       );
       if (!ok) return;
@@ -299,7 +303,8 @@ export function openPriorityTest(mood, onDone) {
     try {
       const result = finalizeCalibrationSession(session);
       await saveCalibration(mood, result);
-      clearCalibrationSession(mood.id);
+      // Сессия и счётчики остаются: прогресс-бар не сбрасывается.
+      persistSession();
       screen.remove();
       if (typeof onDone === 'function') onDone();
     } catch (err) {

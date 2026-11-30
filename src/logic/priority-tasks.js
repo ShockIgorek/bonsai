@@ -6,7 +6,10 @@ import { getAverageActualMinutes } from './task-time.js';
 import { getDifficultyRatings, getEffectiveDifficulty } from './cyclic-schedule.js';
 import { isQuotaTask } from './task-schedule.js';
 import { getTaskDurationMinutes } from '../utils/format-time.js';
-import { getAllCalibrationCounts } from '../data/calibration-stats.js';
+import {
+  getAllCalibrationCounts,
+  getAllCalibrationCountsByDimension
+} from '../data/calibration-stats.js';
 
 function topBranchId(nav, node) {
   let current = node;
@@ -28,6 +31,7 @@ export function getMoodTasks(moodId) {
   const mood = getMoods().find(item => item.id === moodId);
   const hiddenIds = new Set((mood && mood.hiddenTasks) || []);
   const calibrationCounts = getAllCalibrationCounts();
+  const calibrationCountsByDimension = getAllCalibrationCountsByDimension();
   const tasks = [];
 
   function isHiddenDeep(node) {
@@ -60,6 +64,11 @@ export function getMoodTasks(moodId) {
       topBranchId: topBranchId(nav, node),
       priority: resolver.resolve(node.id),
       calibrationCount: calibrationCounts[node.id] || 0,
+      calibrationCounts: calibrationCountsByDimension[node.id] || {
+        importance: 0,
+        time: 0,
+        difficulty: 0
+      },
       timeEligible,
       timeMinutes: timeEligible ? timeMinutes : null,
       timeScore: timeEligible ? (Number.isFinite(node.timeScore) ? node.timeScore : 5) : null,

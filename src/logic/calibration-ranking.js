@@ -87,6 +87,21 @@ function dimensionProgress(session, dimension) {
   const coveredNext = eligible.filter(task => (state.counts[task.id] || 0) >= nextLevel).length;
   const coverageNext = eligible.length ? coveredNext / eligible.length : 1;
   const canCompare = eligible.length >= 2 || (eligible.length >= 1 && anchors.length >= 1);
+
+  // Объективный прогресс — по общему числу сравнений задачи за всё время.
+  const lifetimeCounts = {};
+  for (const task of eligible) {
+    lifetimeCounts[task.id] = Number(
+      task.calibrationCounts && task.calibrationCounts[dimension]
+    ) || 0;
+  }
+
+  const displayLevel = levelForCounts(eligible, lifetimeCounts);
+  const displayNextLevel = Math.min(MAX_ACCURACY_LEVEL, displayLevel + 1);
+  const displayCoveredNext = eligible
+    .filter(task => lifetimeCounts[task.id] >= displayNextLevel).length;
+  const displayCoverageNext = eligible.length ? displayCoveredNext / eligible.length : 1;
+
   const done = !canCompare || level >= MAX_ACCURACY_LEVEL;
 
   return {
@@ -96,6 +111,10 @@ function dimensionProgress(session, dimension) {
     level,
     nextLevel,
     coverageNext,
+    displayLevel,
+    displayNextLevel,
+    displayCoverageNext,
+    liveComparisons: eligible.reduce((sum, task) => sum + lifetimeCounts[task.id], 0),
     canCompare,
     done,
     comparisons: state.comparisons,
@@ -106,6 +125,7 @@ function dimensionProgress(session, dimension) {
 export function getCalibrationProgress(session) {
   const dimensions = {};
   let overallLevel = MAX_ACCURACY_LEVEL;
+  let displayLevel = MAX_ACCURACY_LEVEL;
   let anyComparable = false;
 
   for (const dimension of DIMENSIONS) {
@@ -114,16 +134,23 @@ export function getCalibrationProgress(session) {
     if (progress.canCompare) {
       anyComparable = true;
       overallLevel = Math.min(overallLevel, progress.level);
+      displayLevel = Math.min(displayLevel, progress.displayLevel);
     }
   }
 
-  if (!anyComparable) overallLevel = 0;
+  if (!anyComparable) {
+    overallLevel = 0;
+    displayLevel = 0;
+  }
 
   const comparable = DIMENSIONS
     .map(dimension => dimensions[dimension])
     .filter(progress => progress.canCompare);
   const averageNextCoverage = comparable.length
     ? comparable.reduce((sum, progress) => sum + progress.coverageNext, 0) / comparable.length
+    : 1;
+  const averageDisplayCoverage = comparable.length
+    ? comparable.reduce((sum, progress) => sum + progress.displayCoverageNext, 0) / comparable.length
     : 1;
 
   const labels = ['нет данных', 'примерная', 'средняя', 'высокая'];
@@ -133,6 +160,15 @@ export function getCalibrationProgress(session) {
     level: overallLevel,
     accuracyLabel: labels[overallLevel] || labels[0],
     progress: Math.min(1, (overallLevel + averageNextCoverage) / MAX_ACCURACY_LEVEL),
+    displayLevel,
+    displayAccuracyLabel: labels[displayLevel] || labels[0],
+    displayProgress: Math.min(
+      1,
+      (displayLevel + averageDisplayCoverage) / MAX_ACCURACY_LEVEL
+    ),
+    displayComparisons: Math.round(
+      comparable.reduce((sum, progress) => sum + progress.liveComparisons, 0) / 2
+    ),
     comparisons: session.comparisons,
     canFinish: session.comparisons > 0
   };

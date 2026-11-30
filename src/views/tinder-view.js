@@ -24,6 +24,7 @@ import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { resolveImageSrc } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
 import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
+import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
@@ -194,13 +195,9 @@ export function renderTinderView() {
 
     // Взвешенная релевантность: важность + скорость + сложность.
     // Кулдаун умножает её на 0..1, восстановленная задача получает бонус 1.25.
-    // Задачи с таймером на паузе всегда поднимаются в начало колоды.
+    // Активный таймер — первым, таймеры на паузе — сразу после него.
     const now = Date.now();
-    const pausedIds = new Set(
-      getTimers()
-        .filter(timer => timer.isPaused)
-        .map(timer => timer.taskId)
-    );
+    const timerPriority = buildTimerPriority(getTimers());
 
     const score = task => {
       const base = scoreTask({
@@ -225,7 +222,7 @@ export function renderTinderView() {
         value = base * getCooldownState(task, now).multiplier;
       }
 
-      return pausedIds.has(task.id) ? 1000 + value : value;
+      return timerPriorityBoost(task.id, timerPriority) + value;
     };
 
     return result.sort((a, b) => score(b) - score(a));

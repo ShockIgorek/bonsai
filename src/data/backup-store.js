@@ -120,20 +120,32 @@ export function createFullBackup({ includeImages = false } = {}) {
   };
 }
 
-async function inlineTreeImages(node) {
+function countTreeImages(node) {
+  if (!node) return 0;
+  const own = isImageRef(node.image) ? 1 : 0;
+  return own + (node.children || []).reduce((sum, child) => sum + countTreeImages(child), 0);
+}
+
+function countMoodImages(moods) {
+  return (moods || []).reduce((sum, mood) => sum + (isImageRef(mood.image) ? 1 : 0), 0);
+}
+
+async function inlineTreeImages(node, report) {
   if (!node) return;
   if (isImageRef(node.image)) {
     node.image = await getImageDataUrl(node.image);
+    report();
   }
   for (const child of node.children || []) {
-    await inlineTreeImages(child);
+    await inlineTreeImages(child, report);
   }
 }
 
-async function inlineMoodImages(moods) {
+async function inlineMoodImages(moods, report) {
   for (const mood of moods || []) {
     if (isImageRef(mood.image)) {
       mood.image = await getImageDataUrl(mood.image);
+      report();
     }
   }
 }
@@ -142,10 +154,20 @@ async function inlineMoodImages(moods) {
  * Полный бэкап с фотографиями из IndexedDB.
  * Файл может быть большим: фото встраиваются как data URL.
  */
-export async function createFullBackupWithImages() {
+export async function createFullBackupWithImages(onProgress) {
   const backup = createFullBackup({ includeImages: true });
-  await inlineTreeImages(backup.data.tasksTree);
-  await inlineMoodImages(backup.data.moods);
+  const total = countTreeImages(backup.data.tasksTree) + countMoodImages(backup.data.moods);
+  let done = 0;
+
+  const report = () => {
+    done += 1;
+    if (typeof onProgress === 'function') onProgress(done, total);
+  };
+
+  if (typeof onProgress === 'function' && total === 0) onProgress(0, 0);
+
+  await inlineTreeImages(backup.data.tasksTree, report);
+  await inlineMoodImages(backup.data.moods, report);
   backup.includesImages = true;
   return backup;
 }

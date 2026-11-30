@@ -824,3 +824,39 @@
   justify-content: center;
   min-height: 44px;
 }
+
+/* Прогресс синхронизации с Яндекс.Диском */
+.cloud-sync-progress {
+  height: 10px;
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-main);
+  overflow: hidden;
+}
+
+.cloud-sync-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.cloud-sync-progress.is-indeterminate .cloud-sync-progress-fill {
+  width: 38%;
+  animation: cloudSyncSweep 1.2s ease-in-out infinite;
+}
+
+@keyframes cloudSyncSweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(280%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-sync-progress.is-indeterminate .cloud-sync-progress-fill {
+    width: 100%;
+    opacity: 0.45;
+    animation: none;
+  }
+}

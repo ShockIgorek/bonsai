@@ -22,8 +22,14 @@ function showProgress(title) {
         <button class="modal-close" type="button" data-action="close" aria-label="Закрыть">×</button>
       </div>
       <div class="modal-body">
-        <div id="cloud-sync-status" style="font-size: 13px; line-height: 1.5; color: var(--text-secondary);">
-          Подготовка...
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+          <div id="cloud-sync-status" style="min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere;">
+            Подготовка...
+          </div>
+          <div id="cloud-sync-percent" style="font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap;">…</div>
+        </div>
+        <div id="cloud-sync-progress" class="cloud-sync-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+          <div id="cloud-sync-progress-fill" class="cloud-sync-progress-fill"></div>
         </div>
       </div>
     </div>
@@ -31,7 +37,28 @@ function showProgress(title) {
   document.getElementById('app').appendChild(overlay);
 
   const statusEl = overlay.querySelector('#cloud-sync-status');
+  const progressEl = overlay.querySelector('#cloud-sync-progress');
+  const fillEl = overlay.querySelector('#cloud-sync-progress-fill');
+  const percentEl = overlay.querySelector('#cloud-sync-percent');
   const close = () => overlay.remove();
+
+  function setProgress(value) {
+    if (value === null || value === undefined) {
+      progressEl.classList.add('is-indeterminate');
+      progressEl.removeAttribute('aria-valuenow');
+      fillEl.style.width = '';
+      percentEl.textContent = '…';
+      return;
+    }
+
+    const percent = Math.max(0, Math.min(100, Math.round(value)));
+    progressEl.classList.remove('is-indeterminate');
+    progressEl.setAttribute('aria-valuenow', String(percent));
+    fillEl.style.width = `${percent}%`;
+    percentEl.textContent = `${percent}%`;
+  }
+
+  setProgress(null);
   overlay.querySelector('[data-action="close"]').addEventListener('click', close);
   overlay.addEventListener('click', event => {
     if (event.target === overlay) close();
@@ -41,6 +68,7 @@ function showProgress(title) {
     setText(text) {
       statusEl.textContent = text;
     },
+    setProgress,
     close
   };
 }
@@ -67,11 +95,26 @@ export async function uploadDatabaseToDisk() {
 
   try {
     progress.setText('Собираю фото...');
-    const backup = await createFullBackupWithImages();
+    progress.setProgress(null);
+    const backup = await createFullBackupWithImages((done, total) => {
+      if (!total) {
+        progress.setProgress(null);
+        return;
+      }
+      progress.setProgress((done / total) * 15);
+    });
 
     progress.setText('Загружаю базу на Диск...');
-    const path = await uploadLatestBackup(token, backup);
+    progress.setProgress(15);
+    const path = await uploadLatestBackup(token, backup, percent => {
+      if (percent === null) {
+        progress.setProgress(null);
+        return;
+      }
+      progress.setProgress(15 + percent * 0.85);
+    });
 
+    progress.setProgress(100);
     progress.setText(
       `Готово. Файл: ${path.replace('app:/Bonsai/', '')}\nФото и задачи сохранены.`
     );
@@ -94,21 +137,37 @@ export async function downloadDatabaseFromDisk() {
 
   try {
     progress.setText('Скачиваю latest.json...');
-    const backup = await downloadLatestBackup(token);
+    progress.setProgress(null);
+    const backup = await downloadLatestBackup(token, percent => {
+      if (percent === null) {
+        progress.setProgress(null);
+        return;
+      }
+      progress.setProgress(percent * 0.8);
+    });
 
     const error = validateFullBackup(backup);
     if (error) throw new Error(error);
 
     const summary = getBackupSummary(backup);
+    progress.setProgress(80);
     progress.setText(
       `Проверено. Задач: ${summary.tasks}, настроений: ${summary.moods}.\nПереношу фото...`
     );
 
-    await migrateBackupImages(backup);
+    await migrateBackupImages(backup, (done, total) => {
+      if (!total) {
+        progress.setProgress(95);
+        return;
+      }
+      progress.setProgress(80 + (done / total) * 15);
+    });
 
+    progress.setProgress(96);
     progress.setText('Восстанавливаю данные...');
     restoreFullBackup(backup);
 
+    progress.setProgress(100);
     progress.setText('Готово. Перезагружаю приложение...');
     window.setTimeout(() => window.location.reload(), 700);
   } catch (err) {

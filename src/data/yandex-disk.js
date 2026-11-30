@@ -81,7 +81,53 @@ export async function ensureFolder(token, path) {
   }
 }
 
-async function uploadBlob(token, path, blob) {
+/**
+ * XHR вместо fetch там, где нужен прогресс передачи байтов.
+ * onProgress(percent) получает 0–100, либо null, если размер неизвестен.
+ */
+function transferWithProgress({ method, url, body = null, headers = {}, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+
+    Object.entries(headers).forEach(([key, value]) => {
+      xhr.setRequestHeader(key, value);
+    });
+
+    const notify = event => {
+      if (typeof onProgress !== 'function') return;
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      } else {
+        onProgress(null);
+      }
+    };
+
+    if (method === 'PUT' && xhr.upload) {
+      xhr.upload.addEventListener('progress', notify);
+    } else {
+      xhr.addEventListener('progress', notify);
+    }
+
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr);
+        return;
+      }
+
+      const details = String(xhr.responseText || '').trim();
+      reject(new Error(details
+        ? `HTTP ${xhr.status}: ${details.slice(0, 160)}`
+        : `HTTP ${xhr.status}`));
+    });
+
+    xhr.addEventListener('error', () => reject(new Error('Ошибка сети')));
+    xhr.addEventListener('timeout', () => reject(new Error('Превышено время ожидания')));
+    xhr.send(body);
+  });
+}
+
+async function uploadBlob(token, path, blob, onProgress) {
   const upload = await apiRequest(
     token,
     `/resources/upload?path=${encodeURIComponent(path)}&overwrite=true`
@@ -91,30 +137,28 @@ async function uploadBlob(token, path, blob) {
     throw new Error('Яндекс.Диск не выдал ссылку для загрузки');
   }
 
-  const response = await fetch(upload.href, {
+  await transferWithProgress({
     method: 'PUT',
+    url: upload.href,
     body: blob,
     headers: {
       'Content-Type': blob.type || 'application/octet-stream'
-    }
+    },
+    onProgress
   });
-
-  if (!response.ok) {
-    throw new Error(`Не удалось загрузить файл: HTTP ${response.status}`);
-  }
 }
 
-export async function uploadLatestBackup(token, backup) {
+export async function uploadLatestBackup(token, backup, onProgress) {
   await ensureFolder(token, APP_FOLDER);
   await ensureFolder(token, BACKUPS_FOLDER);
 
   const path = `${BACKUPS_FOLDER}/latest.json`;
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
-  await uploadBlob(token, path, blob);
+  await uploadBlob(token, path, blob, onProgress);
   return path;
 }
 
-export async function downloadLatestBackup(token) {
+export async function downloadLatestBackup(token, onProgress) {
   const path = `${BACKUPS_FOLDER}/latest.json`;
   const info = await apiRequest(
     token,
@@ -125,15 +169,20 @@ export async function downloadLatestBackup(token) {
     throw new Error('На Диске нет файла latest.json');
   }
 
-  const response = await fetch(info.href);
-  if (!response.ok) {
-    throw new Error(`Не удалось скачать бэкап: HTTP ${response.status}`);
-  }
+  const xhr = await transferWithProgress({
+    method: 'GET',
+    url: info.href,
+    onProgress
+  });
 
-  return response.json();
+  try {
+    return JSON.parse(xhr.responseText);
+  } catch (err) {
+    throw new Error('Файл latest.json повреждён');
+  }
 }
 
-export async function uploadBackup(token, backup) {
+export async function uploadBackup(token, backup, onProgress) {
   await ensureFolder(token, APP_FOLDER);
   await ensureFolder(token, BACKUPS_FOLDER);
 
@@ -141,7 +190,7 @@ export async function uploadBackup(token, backup) {
   const path = `${BACKUPS_FOLDER}/bonsai-${stamp}.json`;
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
 
-  await uploadBlob(token, path, blob);
+  await uploadBlob(token, path, blob, onProgress);
   return path;
 }
 

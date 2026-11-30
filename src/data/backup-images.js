@@ -4,21 +4,31 @@ import { saveImageDataUrl } from './image-store.js';
  * Переносит data URL фото из импортируемого бэкапа в IndexedDB.
  * Так восстановление не упирается в лимит localStorage.
  */
-export async function migrateBackupImages(backup) {
+export async function migrateBackupImages(backup, onProgress) {
   const root = backup && backup.data && backup.data.tasksTree;
   if (!root) return;
 
-  async function walk(node) {
+  const nodes = [];
+
+  function collect(node) {
     if (!node) return;
-
     if (typeof node.image === 'string' && node.image.startsWith('data:image/')) {
-      node.image = await saveImageDataUrl(node.image);
+      nodes.push(node);
     }
-
-    for (const child of node.children || []) {
-      await walk(child);
-    }
+    for (const child of node.children || []) collect(child);
   }
 
-  await walk(root);
+  collect(root);
+
+  if (!nodes.length) {
+    if (typeof onProgress === 'function') onProgress(0, 0);
+    return;
+  }
+
+  let done = 0;
+  for (const node of nodes) {
+    node.image = await saveImageDataUrl(node.image);
+    done += 1;
+    if (typeof onProgress === 'function') onProgress(done, nodes.length);
+  }
 }

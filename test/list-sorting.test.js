@@ -5,6 +5,7 @@ import {
   SORT_OPTIONS,
   sortTasks,
   buildGroups,
+  buildFolderTree,
   getMetricValue,
   formatAverage
 } from '../src/logic/list-sorting.js';
@@ -155,6 +156,49 @@ test('folder grouping works for interval sorting', () => {
   assert.equal(groups[0].name, 'Работа');
   assert.equal(groups[1].name, 'Без папки');
   assert.equal(groups[2].name, 'Дом');
+});
+
+test('folder tree keeps full nested structure', () => {
+  const tree = {
+    id: 'root',
+    name: 'Мои задачи',
+    children: [
+      {
+        id: 'work',
+        name: 'Работа',
+        children: [
+          { id: 'work1', name: 'Отчёт', type: 'single', difficulty: 9 },
+          {
+            id: 'projects',
+            name: 'Проекты',
+            children: [
+              { id: 'project1', name: 'Сайт', type: 'single', difficulty: 7 },
+              { id: 'project2', name: 'Бот', type: 'single', difficulty: 5 }
+            ]
+          }
+        ]
+      },
+      { id: 'home', name: 'Дом', children: [
+        { id: 'home1', name: 'Посуда', type: 'single', difficulty: 3 }
+      ] }
+    ]
+  };
+
+  const nav = buildNavIndex(tree);
+  const tasks = Array.from(nav.byId.values())
+    .filter(node => node.isLeaf && node.id !== nav.rootId)
+    .map(node => ({ ...node }));
+
+  const localResolver = {
+    resolve: id => ({ work1: 9, project1: 7, project2: 5, home1: 3 }[id] || 0)
+  };
+  const result = buildFolderTree(tasks, option('importance-desc'), localResolver, nav);
+
+  assert.deepEqual(result.folders.map(folder => folder.name), ['Работа', 'Дом']);
+  const work = result.folders[0];
+  assert.deepEqual(work.tasks.map(task => task.id), ['work1']);
+  assert.deepEqual(work.children.map(folder => folder.name), ['Проекты']);
+  assert.deepEqual(work.children[0].tasks.map(task => task.id), ['project1', 'project2']);
 });
 
 test('name sorting is alphabetical and can reverse', () => {

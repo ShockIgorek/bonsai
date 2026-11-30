@@ -299,9 +299,11 @@ export function renderNavView() {
             ${breadcrumbIds.map((id, i) => {
               const isLast = i === breadcrumbIds.length - 1;
               const name = nav.byId.get(id).name;
+              // Корень одинаковый и длинный: в крошках сокращаем до «Мои».
+              const crumbName = id === nav.rootId && !isLast ? 'Мои' : name;
               return isLast
                 ? `<span style="color: var(--text-main); font-weight: 600;">${name}</span>`
-                : `<span class="nav-crumb" data-id="${id}" style="cursor: pointer; text-decoration: underline; text-decoration-style: dotted;">${name}</span> <span style="opacity:0.5;">/</span> `;
+                : `<span class="nav-crumb" data-id="${id}" style="cursor: pointer; text-decoration: underline; text-decoration-style: dotted;">${crumbName}</span> <span style="opacity:0.5;">/</span> `;
             }).join('')}
           </div>
           <button id="nav-toggle-hidden" style="background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;" title="Показать скрытые">👁️</button>

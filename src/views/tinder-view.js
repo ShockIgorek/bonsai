@@ -412,7 +412,8 @@ export function renderTinderView() {
       return;
     }
 
-    const path = leaf.path.slice(0, -1).join(' / ');
+    // Корень дерева одинаков для всех задач и не несёт информации.
+    const path = leaf.path.slice(1, -1).join(' / ');
     const leafPriority = priorityResolver.resolve(leaf.id);
     const leafTimeScore = Number.isFinite(leaf.timeScore) ? leaf.timeScore : 5;
     const leafDifficulty = Number.isFinite(leaf.difficulty) ? leaf.difficulty : 5;

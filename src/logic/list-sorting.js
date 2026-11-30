@@ -160,6 +160,67 @@ function averageMetric(tasks, sort, resolver) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+
+/**
+ * Полная вложенность папок для режима «Средние по папкам».
+ * Папки сортируются по среднему всех задач внутри, задачи внутри папки —
+ * по выбранному критерию. Пустые папки не показываются.
+ */
+export function buildFolderTree(tasks, sort, resolver, nav) {
+  const byParent = new Map();
+  for (const task of tasks) {
+    const parentId = task.parentId;
+    if (!byParent.has(parentId)) byParent.set(parentId, []);
+    byParent.get(parentId).push(task);
+  }
+
+  function buildFolder(folder) {
+    if (!folder || folder.isLeaf) return null;
+
+    const directTasks = byParent.get(folder.id) || [];
+    const children = (folder.childIds || [])
+      .map(id => buildFolder(nav.byId.get(id)))
+      .filter(Boolean);
+
+    const allTasks = [
+      ...directTasks,
+      ...children.flatMap(child => child.allTasks)
+    ];
+
+    if (!allTasks.length) return null;
+
+    children.sort((a, b) => {
+      const cmp = compareValues(a.average, b.average, sort.dir, sort.key);
+      if (cmp) return cmp;
+      return a.name.localeCompare(b.name, 'ru');
+    });
+
+    return {
+      id: folder.id,
+      name: folder.name,
+      path: folder.path,
+      tasks: sortTasks(directTasks, sort, resolver),
+      children,
+      average: averageMetric(allTasks, sort, resolver),
+      allTasks
+    };
+  }
+
+  const root = nav.byId.get(nav.rootId);
+  const folders = (root && root.childIds || [])
+    .map(id => buildFolder(nav.byId.get(id)))
+    .filter(Boolean);
+
+  folders.sort((a, b) => {
+    const cmp = compareValues(a.average, b.average, sort.dir, sort.key);
+    if (cmp) return cmp;
+    return a.name.localeCompare(b.name, 'ru');
+  });
+
+  const rootTasks = sortTasks(byParent.get(nav.rootId) || [], sort, resolver);
+
+  return { rootTasks, folders };
+}
 export function buildGroups(tasks, sort, resolver, nav) {
   const map = new Map();
 

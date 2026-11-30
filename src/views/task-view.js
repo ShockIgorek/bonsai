@@ -79,7 +79,7 @@ export function openTaskView(task, onChanged) {
 
       <!-- Путь (где находится) -->
       <div style="font-size: 13px; color: var(--text-muted);">
-        ${task.path.join(' / ')}
+        ${task.path.slice(1).join(' / ') || 'Мои задачи'}
       </div>
 
       <!-- Инфо-блок -->

@@ -14,7 +14,7 @@ import {
   SORT_OPTIONS,
   METRIC_LABELS,
   sortTasks,
-  buildGroups,
+  buildFolderTree,
   formatMetricValue,
   formatAverage
 } from '../logic/list-sorting.js';
@@ -294,7 +294,7 @@ export function renderListView() {
             <button class="list-row-main" type="button" data-action="open" data-id="${task.id}">
               <span class="list-row-title">${escapeHtml(task.name)}</span>
               ${task.desc ? `<span class="list-row-desc">${escapeHtml(task.desc)}</span>` : ''}
-              <span class="list-row-path">${escapeHtml(task.path.slice(0, -1).join(' / ') || 'Корень')}</span>
+              <span class="list-row-path">${escapeHtml(task.path.slice(1, -1).join(' / ') || 'Без папки')}</span>
               <span class="list-row-meta">
                 ${task.type === 'cyclic' ? ICONS.cyclic : ICONS.single}
                 ${metric ? `<span class="list-row-metric">${escapeHtml(metric)}</span><span>${metricLabel}</span>` : ''}
@@ -461,18 +461,38 @@ export function renderListView() {
 
   function renderCollection(tasks, nav, resolver, allowGroups = true, timerFirst = false) {
     if (groupByFolder && allowGroups) {
-      const groups = buildGroups(tasks, sort, resolver, nav);
-      return groups.map(group => `
-        <div class="list-group">
-          <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(group.path))}">
-            ${ICONS.folder}
-            <span class="list-group-name">${escapeHtml(group.name)}</span>
-            ${sort.key !== 'name' ? `<span class="list-group-avg">ср. ${escapeHtml(formatAverage(group.average, sort.key))}</span>` : ''}
-            <span class="list-group-count">${group.tasks.length}</span>
-          </button>
-          ${group.tasks.map(task => renderRow(task)).join('')}
-        </div>
-      `).join('');
+      const tree = buildFolderTree(tasks, sort, resolver, nav);
+
+      function renderFolder(node, depth = 0) {
+        return `
+          <div class="list-group" data-depth="${depth}">
+            <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(node.path))}" style="padding-left: ${4 + depth * 16}px;">
+              ${ICONS.folder}
+              <span class="list-group-name">${escapeHtml(node.name)}</span>
+              ${sort.key !== 'name' ? `<span class="list-group-avg">ср. ${escapeHtml(formatAverage(node.average, sort.key))}</span>` : ''}
+              <span class="list-group-count">${node.allTasks.length}</span>
+            </button>
+            ${node.tasks.map(task => renderRow(task)).join('')}
+            ${node.children.map(child => renderFolder(child, depth + 1)).join('')}
+          </div>
+        `;
+      }
+
+      const rootPath = nav.byId.get(nav.rootId)?.path || [];
+      const rootGroup = tree.rootTasks.length
+        ? `
+          <div class="list-group list-group-root-tasks">
+            <button class="list-group-header" type="button" data-path="${escapeHtml(JSON.stringify(rootPath))}">
+              ${ICONS.folder}
+              <span class="list-group-name">Без папки</span>
+              <span class="list-group-count">${tree.rootTasks.length}</span>
+            </button>
+            ${tree.rootTasks.map(task => renderRow(task)).join('')}
+          </div>
+        `
+        : '';
+
+      return rootGroup + tree.folders.map(renderFolder).join('');
     }
 
     const sorted = timerFirst ? sortWithTimerPriority(tasks, resolver) : sortTasks(tasks, sort, resolver);

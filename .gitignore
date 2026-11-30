@@ -16,6 +16,8 @@ test-backup
 # Local-only deployment commands and notes
 LOCAL_COMMANDS.md
 CLOUD_SHELL_COMMANDS.txt
+next-command.txt
+aws-setup.local.sh
 deploy.local.sh
 
 # Editor directories and files

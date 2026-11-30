@@ -116,6 +116,49 @@
   background: color-mix(in srgb, var(--bg-main) 75%, transparent);
 }
 
+.image-processing {
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.image-processing-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  animation: imageProcessingSpin 0.8s linear infinite;
+}
+
+@keyframes imageProcessingSpin {
+  to { transform: rotate(360deg); }
+}
+
+.image-processing-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.image-processing-hint {
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.image-preview-loading {
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .image-picker-option {
   width: 100%;
   text-align: left;

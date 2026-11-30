@@ -63,9 +63,24 @@ export function openImagePicker(currentImage, onSelect, options = {}) {
     input.click();
   }
 
+  let processing = false;
+
+  function renderProcessing() {
+    body.innerHTML = `
+      <div class="image-processing">
+        <div class="image-processing-spinner" aria-hidden="true"></div>
+        <div class="image-processing-title">Обрабатываю фото</div>
+        <div class="image-processing-hint">Сжимаю и сохраняю. Это может занять несколько секунд.</div>
+      </div>
+    `;
+  }
+
   async function handleFile(event) {
     const file = event.target.files && event.target.files[0];
-    if (!file) return;
+    if (!file || processing) return;
+
+    processing = true;
+    renderProcessing();
 
     try {
       let src;
@@ -79,8 +94,10 @@ export function openImagePicker(currentImage, onSelect, options = {}) {
       onSelect(src);
       close();
     } catch (err) {
+      processing = false;
       console.error('Не удалось обработать фото', err);
       alert('Не удалось обработать фото. Попробуй другое.');
+      if (overlay.isConnected) renderMenu();
     }
   }
 

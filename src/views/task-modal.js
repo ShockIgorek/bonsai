@@ -265,6 +265,7 @@ export function openAddTaskModal(folderName, onSaved) {
       return;
     }
 
+    imgPreview.innerHTML = '<div class="image-preview-loading">Загрузка фото...</div>';
     const resolved = await resolveImageSrc(src);
     if (token !== previewToken) return;
 
@@ -619,6 +620,7 @@ export function openEditTaskModal(task, onSaved) {
       return;
     }
 
+    imgPreview.innerHTML = '<div class="image-preview-loading">Загрузка фото...</div>';
     const resolved = await resolveImageSrc(src);
     if (token !== previewToken) return;
 

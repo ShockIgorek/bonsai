@@ -68,6 +68,7 @@ function seedStorage() {
     'bonsai-show-hidden': 'true',
     'bonsai-current-mode': 'navigation',
     'bonsai-test-extra': '{"enabled":true}',
+    'bonsai-yandex-token': 'test-token',
     'bonsai-active-timer': '{"taskId":"task-a"}',
     'bonsai-timers': '{"task-a":{"taskId":"task-a","isPaused":true}}',
     'bonsai-tinder-last-path': '["Мои задачи","Задача A"]'
@@ -93,6 +94,7 @@ test('full backup keeps data and strips base64 images', () => {
   assert.equal('bonsai-active-timer' in backup.data.extra, false);
   assert.equal('bonsai-timers' in backup.data.extra, false);
   assert.equal('bonsai-tinder-last-path' in backup.data.extra, false);
+  assert.equal('bonsai-yandex-token' in backup.data.extra, false);
 });
 
 test('backup summary counts tasks, moods, archive and log', () => {

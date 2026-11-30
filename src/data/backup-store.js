@@ -25,7 +25,8 @@ const TRANSIENT_KEYS = new Set([
   'bonsai-timers',
   'bonsai-tinder-last-path',
   'bonsai-tinder-restore-index',
-  'bonsai-last-screen'
+  'bonsai-last-screen',
+  'bonsai-yandex-token'
 ]);
 
 function cloneForBackup(value, includeImages) {

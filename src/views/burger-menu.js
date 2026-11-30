@@ -62,6 +62,10 @@ export function openBurgerMenu() {
       </button>
       <input type="file" id="burger-full-file-input" accept=".json,application/json" style="display: none;" />
 
+      <button id="burger-cloud" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Яндекс.Диск: фото и бэкап
+      </button>
+
       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
         Только задачи
       </div>
@@ -178,6 +182,10 @@ export function openBurgerMenu() {
   });
 
   // Экспорт полного бэкапа с фото из IndexedDB
+  screen.querySelector('#burger-cloud').addEventListener('click', () => {
+    import('./cloud-modal.js').then(module => module.openCloudModal());
+  });
+
   screen.querySelector('#burger-full-backup-photos').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     const originalText = button.textContent;

@@ -112,7 +112,7 @@ style.textContent = `
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    transition: transform 0.32s ease, opacity 0.32s ease;
+    transition: transform 0.32s ease, opacity 0.32s ease, box-shadow 0.32s ease;
   }
   .tinder-side-card {
     appearance: none;
@@ -129,7 +129,7 @@ style.textContent = `
     cursor: pointer;
     opacity: 0.7;
     transform: scale(0.9);
-    transition: opacity 0.32s ease, transform 0.32s ease, border-color 0.2s ease;
+    transition: opacity 0.32s ease, transform 0.32s ease, box-shadow 0.32s ease, border-color 0.2s ease;
     display: none;
     flex-direction: column;
   }
@@ -912,20 +912,33 @@ export function renderTinderView() {
 
         focusCard.style.opacity = '0.7';
         focusCard.style.transform = 'scale(0.9)';
+        focusCard.style.boxShadow = 'none';
         if (incomingSide && incomingSide.classList.contains('tinder-side-card')) {
           incomingSide.style.opacity = '1';
           incomingSide.style.transform = 'scale(1)';
+          incomingSide.style.boxShadow = 'var(--shadow)';
         }
+
+        let finished = false;
+        const finish = () => {
+          if (finished || token !== carouselToken) return;
+          finished = true;
+          carouselAnimating = false;
+          currentIndex = targetIndex;
+          render();
+        };
+
+        focusCard.addEventListener('transitionend', (event) => {
+          if (event.target !== focusCard) return;
+          if (event.propertyName !== 'opacity' && event.propertyName !== 'transform') return;
+          window.setTimeout(finish, 30);
+        });
 
         stage.style.transition = 'transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1)';
         stage.style.transform = `translateX(${direction > 0 ? -step : step}px)`;
 
-        window.setTimeout(() => {
-          if (token !== carouselToken) return;
-          carouselAnimating = false;
-          currentIndex = targetIndex;
-          render();
-        }, 320);
+        // Страховка, если transitionend не придёт.
+        window.setTimeout(finish, 420);
       });
     }
 

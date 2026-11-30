@@ -111,13 +111,28 @@ export function getAverageDifficulty(task) {
 }
 
 /**
- * Объективная сложность (среднее последних 10 оценок) перекрывает
- * субъективную оценку из создания/теста.
+ * Итоговая сложность: среднее между субъективной базой (три уровня или
+ * калибровка) и объективным средним последних 10 оценок.
  */
-export function getEffectiveDifficulty(task) {
-  const average = getAverageDifficulty(task);
-  if (average !== null) return average;
+export function getDifficultyBreakdown(task) {
+  const objective = getAverageDifficulty(task);
+  const raw = task && task.difficulty;
+  const initial = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+  const subjective = Number.isFinite(initial)
+    ? Math.max(0, Math.min(10, initial))
+    : 5;
 
-  const initial = Number(task && task.difficulty);
-  return Number.isFinite(initial) ? initial : 5;
+  const effective = objective === null
+    ? subjective
+    : (objective + subjective) / 2;
+
+  return {
+    subjective: Math.round(subjective * 10) / 10,
+    objective,
+    effective: Math.round(Math.max(0, Math.min(10, effective)) * 10) / 10
+  };
+}
+
+export function getEffectiveDifficulty(task) {
+  return getDifficultyBreakdown(task).effective;
 }

@@ -4,7 +4,11 @@ import { getMoods, hideTaskForMood, isTaskHiddenForMood } from '../data/moods-st
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { formatTaskDuration, formatLastCompleted, formatCountdown, formatShortDateTime } from '../utils/format-time.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
-import { getCooldownState, getLastCompletionAt } from '../logic/cyclic-schedule.js';
+import {
+  getCooldownState,
+  getLastCompletionAt,
+  getDifficultyBreakdown
+} from '../logic/cyclic-schedule.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -56,6 +60,7 @@ export function openTaskView(task, onChanged) {
   const lastCompletedAt = getLastCompletionAt(task);
   const nav = buildNavIndex(getTasksTree());
   const priority = createPriorityResolver(nav, activeMoodId).resolve(task.id);
+  const difficultyInfo = getDifficultyBreakdown(task);
 
   screen.innerHTML = `
     <div class="task-view-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
@@ -98,9 +103,16 @@ export function openTaskView(task, onChanged) {
             ${isFolder ? '<span style="font-size: 11px; color: var(--text-muted);">(среднее по подзадачам)</span>' : ''}
           </span>
         </div>
-        <div style="display: flex; justify-content: space-between;">
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
           <span style="color: var(--text-secondary);">Сложность</span>
-          <span data-metric="difficulty" style="font-weight: 600; color: color-mix(in srgb, var(--accent) 40%, var(--text-secondary));">${(task.difficulty !== undefined ? task.difficulty : 5.0).toFixed(1)} / 10.0</span>
+          <span data-metric="difficulty" style="font-weight: 600; text-align: right; color: color-mix(in srgb, var(--accent) 40%, var(--text-secondary));">
+            ${difficultyInfo.effective.toFixed(1)} / 10.0
+            <span style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 500;">
+              ${difficultyInfo.objective !== null
+                ? `оценка ${difficultyInfo.subjective.toFixed(1)} · среднее ${difficultyInfo.objective.toFixed(1)}`
+                : 'среднее появится после выполнений'}
+            </span>
+          </span>
         </div>
         <div style="display: flex; justify-content: space-between;">
           <span style="color: var(--text-secondary);">Тип</span>
@@ -188,7 +200,7 @@ export function openTaskView(task, onChanged) {
 
   applyMetricStyle(screen.querySelector('[data-metric="time"]'), task.timeScore);
   applyMetricStyle(screen.querySelector('[data-metric="priority"]'), priority);
-  applyMetricStyle(screen.querySelector('[data-metric="difficulty"]'), task.difficulty);
+  applyMetricStyle(screen.querySelector('[data-metric="difficulty"]'), difficultyInfo.effective);
 
   const close = () => {
     screen.remove();

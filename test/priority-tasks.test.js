@@ -70,7 +70,7 @@ test('mood tasks expose actual/subjective time and difficulty', () => {
   assert.equal(measured.timeIsActual, true);
   assert.equal(measured.timeMinutes, 25);
   assert.equal(measured.difficultyIsActual, true);
-  assert.equal(measured.difficulty, 7);
+  assert.equal(measured.difficulty, 5);
   assert.equal(measured.anchors.time, true);
   assert.equal(measured.anchors.difficulty, true);
   assert.equal(measured.priority, 8);

@@ -87,7 +87,8 @@ export function getMoodSorting(mood) {
 
   return {
     weights: normalizeWeights(custom.weights),
-    directions: normalizeDirections(custom.directions)
+    // Ручная настройка направлений убрана: важное, короткое, лёгкое.
+    directions: { ...DEFAULT_SORTING.directions }
   };
 }
 

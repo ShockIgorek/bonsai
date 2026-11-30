@@ -1,7 +1,8 @@
 import { getTasksTree } from '../data/tasks-store.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { logCompletion } from '../data/archive-store.js';
-import { getAverageDifficulty } from '../logic/cyclic-schedule.js';
+import { getDifficultyBreakdown } from '../logic/cyclic-schedule.js';
+import { DIFFICULTY_LEVELS } from '../logic/difficulty.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -15,7 +16,6 @@ import {
   resumeTimer,
   stopTimer
 } from '../data/timer-store.js';
-import { applyMetricStyle } from '../utils/metric-style.js';
 import {
   formatTimerClock,
   formatTaskDuration,
@@ -34,14 +34,12 @@ function escapeHtml(value) {
 
 /**
  * Модалка выполнения циклической задачи.
- * Сложность опциональна, время можно поправить большими кнопками.
+ * Сложность обязательна: легко / средне / тяжело.
  */
 export function openCompletionModal(task, moodId, onDone, options = {}) {
   const forceQuotaRestart = !!options.forceQuotaRestart;
-  const average = getAverageDifficulty(task);
-  let difficulty = average !== null
-    ? average
-    : (Number.isFinite(Number(task.difficulty)) ? Number(task.difficulty) : 5);
+  const difficultyInfo = getDifficultyBreakdown(task);
+  let selectedDifficulty = null;
 
   const quota = getQuota(task);
   const isQuota = !!quota;
@@ -136,15 +134,23 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
 
         <div class="completion-section">
           <div class="completion-section-title">Сложность</div>
-          <div class="completion-difficulty-row">
-            <button class="task-metric-btn" type="button" data-action="minus">−</button>
-            <span id="completion-difficulty" class="task-metric-value">${difficulty.toFixed(1)}</span>
-            <button class="task-metric-btn" type="button" data-action="plus">+</button>
+          <div class="difficulty-levels" data-difficulty-levels>
+            ${DIFFICULTY_LEVELS.map(level => `
+              <button
+                type="button"
+                class="difficulty-level"
+                data-difficulty-value="${level.value}"
+              >${level.label}</button>
+            `).join('')}
           </div>
-          <label class="completion-check">
-            <input id="completion-skip-difficulty" type="checkbox" />
-            Не оценивать сложность
-          </label>
+          <div id="completion-difficulty-error" class="completion-time-hint" style="display: none; color: var(--danger);">
+            Выбери сложность
+          </div>
+          <div class="completion-time-hint">
+            ${difficultyInfo.objective !== null
+              ? `Среднее по задаче: ${difficultyInfo.objective.toFixed(1)} · итог: ${difficultyInfo.effective.toFixed(1)}`
+              : 'После оценки задача начнёт накапливать объективную сложность.'}
+          </div>
         </div>
       </div>
 
@@ -156,10 +162,8 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
   `;
   document.getElementById('app').appendChild(overlay);
 
-  const difficultyEl = overlay.querySelector('#completion-difficulty');
-  const minusBtn = overlay.querySelector('[data-action="minus"]');
-  const plusBtn = overlay.querySelector('[data-action="plus"]');
-  const skipDifficultyEl = overlay.querySelector('#completion-skip-difficulty');
+  const difficultyButtons = overlay.querySelectorAll('[data-difficulty-value]');
+  const difficultyError = overlay.querySelector('#completion-difficulty-error');
   const useTimerEl = overlay.querySelector('#completion-use-timer');
   const manualTimeEl = overlay.querySelector('#completion-manual-time');
   const timeInput = overlay.querySelector('#completion-actual-minutes');
@@ -172,26 +176,15 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
     if (resume && resumeAfterCancel) resumeTimer(task.id);
   };
 
-  applyMetricStyle(difficultyEl, difficulty);
-
-  function refreshDifficulty() {
-    difficultyEl.textContent = difficulty.toFixed(1);
-    applyMetricStyle(difficultyEl, difficulty);
-  }
-
-  function refreshDifficultyState() {
-    const skipped = skipDifficultyEl.checked;
-    minusBtn.disabled = skipped;
-    plusBtn.disabled = skipped;
-    minusBtn.style.opacity = skipped ? '0.35' : '';
-    plusBtn.style.opacity = skipped ? '0.35' : '';
-
-    if (skipped) {
-      difficultyEl.style.opacity = '0.35';
-    } else {
-      applyMetricStyle(difficultyEl, difficulty);
-    }
-  }
+  difficultyButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      selectedDifficulty = Number(button.dataset.difficultyValue);
+      difficultyButtons.forEach(item => {
+        item.classList.toggle('is-active', item === button);
+      });
+      difficultyError.style.display = 'none';
+    });
+  });
 
   if (useTimerEl) {
     useTimerEl.addEventListener('change', () => {
@@ -230,6 +223,12 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
   async function saveCompletion() {
     if (saving) return;
 
+    if (selectedDifficulty === null) {
+      difficultyError.style.display = 'block';
+      overlay.querySelector('[data-difficulty-levels]')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+
     const timerForConfirm = getTimerForTask(task.id);
     if (useTimerEl && useTimerEl.checked && timerForConfirm) {
       const confirmed = window.confirm(
@@ -244,7 +243,7 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
     try {
       const now = Date.now();
       const actualMinutes = getActualMinutesForSave();
-      const rating = skipDifficultyEl.checked ? null : difficulty;
+      const rating = selectedDifficulty;
       const tree = getTasksTree();
 
       function findById(node) {
@@ -328,19 +327,5 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
     if (e.target === overlay) close();
   });
 
-  minusBtn.addEventListener('click', () => {
-    if (skipDifficultyEl.checked) return;
-    difficulty = Math.max(0, difficulty - 0.5);
-    refreshDifficulty();
-  });
-  plusBtn.addEventListener('click', () => {
-    if (skipDifficultyEl.checked) return;
-    difficulty = Math.min(10, difficulty + 0.5);
-    refreshDifficulty();
-  });
-  skipDifficultyEl.addEventListener('change', refreshDifficultyState);
-
   overlay.querySelector('[data-action="complete"]').addEventListener('click', saveCompletion);
-
-  refreshDifficultyState();
 }

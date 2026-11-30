@@ -62,7 +62,6 @@ export function renderMoodsScreen({ startup = false } = {}) {
                     <span class="mood-sorting-word ${index === 0 ? 'is-top' : ''}">${escapeHtml(item.word)}</span>${index < sortingSummary.length - 1 ? '<span class="mood-sorting-arrow">→</span>' : ''}
                   `).join('')}
                 </div>
-                <button class="mood-sorting-edit" type="button" data-sorting="${m.id}" aria-label="Настроить сортировку" title="Настроить сортировку">${ICONS.sliders}</button>
               </div>
 
               <div class="mood-top">
@@ -97,8 +96,7 @@ export function renderMoodsScreen({ startup = false } = {}) {
     card.addEventListener('click', (e) => {
       if (
         e.target.closest('.edit-mood-btn') ||
-        e.target.closest('.mood-priority-btn') ||
-        e.target.closest('.mood-sorting-edit')
+        e.target.closest('.mood-priority-btn')
       ) return;
       const moodId = card.dataset.mood;
       const mood = moods.find(m => m.id === moodId);
@@ -133,18 +131,6 @@ export function renderMoodsScreen({ startup = false } = {}) {
       const mood = moods.find(m => m.id === btn.dataset.priority);
       if (!mood) return;
       import('./priority-test.js').then(module => module.openPriorityTest(
-        mood,
-        () => renderMoodsScreen({ startup })
-      ));
-    });
-  });
-
-  main.querySelectorAll('.mood-sorting-edit').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const mood = moods.find(m => m.id === btn.dataset.sorting);
-      if (!mood) return;
-      import('./sorting-modal.js').then(module => module.openSortingModal(
         mood,
         () => renderMoodsScreen({ startup })
       ));

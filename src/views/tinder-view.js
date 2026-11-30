@@ -6,7 +6,12 @@ import { ICONS } from '../utils/icons.js';
 import { formatInterval, formatTaskDuration, formatCountdown, formatLastCompleted, formatShortDateTime } from '../utils/format-time.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
-import { getCooldownState, getLastCompletionAt, getDifficultyRatings } from '../logic/cyclic-schedule.js';
+import {
+  getCooldownState,
+  getLastCompletionAt,
+  getDifficultyRatings,
+  getEffectiveDifficulty
+} from '../logic/cyclic-schedule.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -203,7 +208,7 @@ export function renderTinderView() {
         timeScore: task.sortTimeScore !== null && task.sortTimeScore !== undefined
           ? task.sortTimeScore
           : task.timeScore,
-        difficulty: task.difficulty
+        difficulty: getEffectiveDifficulty(task)
       }, sorting);
 
       let value = 0;
@@ -418,7 +423,7 @@ export function renderTinderView() {
     const path = leaf.path.slice(1, -1).join(' / ');
     const leafPriority = priorityResolver.resolve(leaf.id);
     const leafTimeScore = Number.isFinite(leaf.timeScore) ? leaf.timeScore : 5;
-    const leafDifficulty = Number.isFinite(leaf.difficulty) ? leaf.difficulty : 5;
+    const leafDifficulty = getEffectiveDifficulty(leaf);
     const isCyclic = leaf.type === 'cyclic';
     const quota = getQuota(leaf);
     const isQuota = !!quota;

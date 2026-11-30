@@ -7,6 +7,8 @@ import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
 import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
+import { DIFFICULTY_LEVELS } from '../logic/difficulty.js';
+import { getDifficultyBreakdown } from '../logic/cyclic-schedule.js';
 import {
   TASK_NAME_MAX_LENGTH,
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -188,11 +190,16 @@ export function openAddTaskModal(folderName, onSaved) {
         </div>
 
         <div class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-secondary));">
-          <div class="task-metric-label">Сложность</div>
-          <div class="task-metric-row">
-            <button type="button" id="difficulty-minus" class="task-metric-btn">−</button>
-            <span id="difficulty-value" class="task-metric-value">5.0</span>
-            <button type="button" id="difficulty-plus" class="task-metric-btn">+</button>
+          <div class="task-metric-label">Сложность <span style="color: var(--danger);">*</span></div>
+          <div class="difficulty-levels" id="task-difficulty-levels">
+            ${DIFFICULTY_LEVELS.map(level => `
+              <button type="button" class="difficulty-level" data-difficulty-value="${level.value}">
+                ${level.label}
+              </button>
+            `).join('')}
+          </div>
+          <div id="difficulty-error" style="display: none; color: var(--danger); font-size: 12px; text-align: center;">
+            Выбери сложность
           </div>
         </div>
       </div>
@@ -247,10 +254,11 @@ export function openAddTaskModal(folderName, onSaved) {
     }
   );
   const priorityDisplay = screen.querySelector('#priority-value');
-  const difficultyDisplay = screen.querySelector('#difficulty-value');
   const timeDisplay = screen.querySelector('#time-value');
+  const difficultyButtons = screen.querySelectorAll('#task-difficulty-levels [data-difficulty-value]');
+  const difficultyError = screen.querySelector('#difficulty-error');
   let priorityValue = 5.0;
-  let difficultyValue = 5.0;
+  let difficultyValue = null;
   let timeMinutes = 20;
 
   // Описание — отдельной модалкой, без textarea в форме
@@ -349,11 +357,6 @@ export function openAddTaskModal(folderName, onSaved) {
     applyMetricStyle(priorityDisplay, priorityValue);
   }
 
-  function refreshDifficulty() {
-    difficultyDisplay.textContent = difficultyValue.toFixed(1);
-    applyMetricStyle(difficultyDisplay, difficultyValue);
-  }
-
   screen.querySelector('#priority-minus').addEventListener('click', () => {
     priorityValue = Math.max(0, priorityValue - 0.5);
     refreshPriority();
@@ -363,17 +366,17 @@ export function openAddTaskModal(folderName, onSaved) {
     refreshPriority();
   });
 
-  screen.querySelector('#difficulty-minus').addEventListener('click', () => {
-    difficultyValue = Math.max(0, difficultyValue - 0.5);
-    refreshDifficulty();
-  });
-  screen.querySelector('#difficulty-plus').addEventListener('click', () => {
-    difficultyValue = Math.min(10, difficultyValue + 0.5);
-    refreshDifficulty();
+  difficultyButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      difficultyValue = Number(button.dataset.difficultyValue);
+      difficultyButtons.forEach(item => {
+        item.classList.toggle('is-active', item === button);
+      });
+      difficultyError.style.display = 'none';
+    });
   });
 
   refreshPriority();
-  refreshDifficulty();
 
   // Чекбоксы (взаимоисключающие)
   typeSingle.addEventListener('change', () => {
@@ -440,6 +443,14 @@ export function openAddTaskModal(folderName, onSaved) {
       typeError.style.display = 'none';
     }
 
+    if (difficultyValue === null) {
+      difficultyError.style.display = 'block';
+      difficultyError.scrollIntoView({ block: 'nearest' });
+      hasError = true;
+    } else {
+      difficultyError.style.display = 'none';
+    }
+
     if (hasError) return;
 
     saving = true;
@@ -497,6 +508,7 @@ export function openEditTaskModal(task, onSaved) {
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
   const nav = buildNavIndex(getTasksTree());
   const effectivePriority = createPriorityResolver(nav, activeMoodId).resolve(task.id);
+  const difficultyInfo = getDifficultyBreakdown(task);
   const priorityHint = task.isLeaf
     ? 'Приоритет существующей задачи меняется через сравнение в Тиндере.'
     : 'Приоритет папки считается как среднее по её подзадачам.';
@@ -597,9 +609,13 @@ export function openEditTaskModal(task, onSaved) {
         <div class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-secondary));">
           <div class="task-metric-label">Сложность</div>
           <div class="task-metric-row task-metric-readonly">
-            <span id="edit-difficulty-value" class="task-metric-value">${(task.difficulty !== undefined ? task.difficulty : 5.0).toFixed(1)}</span>
+            <span id="edit-difficulty-value" class="task-metric-value">${difficultyInfo.effective.toFixed(1)}</span>
           </div>
-          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">Меняется при выполнении задачи и в тестировании.</div>
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">
+            ${difficultyInfo.objective !== null
+              ? `Оценка ${difficultyInfo.subjective.toFixed(1)} · среднее ${difficultyInfo.objective.toFixed(1)}`
+              : 'Среднее появится после оценок при выполнении.'}
+          </div>
         </div>
       </div>
     </div>
@@ -649,7 +665,7 @@ export function openEditTaskModal(task, onSaved) {
   // Метрики только для просмотра, стиль как в Тиндере
   applyMetricStyle(screen.querySelector('#edit-time-value'), task.timeScore);
   applyMetricStyle(screen.querySelector('#edit-priority-value'), effectivePriority);
-  applyMetricStyle(screen.querySelector('#edit-difficulty-value'), task.difficulty);
+  applyMetricStyle(screen.querySelector('#edit-difficulty-value'), difficultyInfo.effective);
 
   // Фото: камера / галерея / ссылка через общий пикер
   let currentImageData = task.image || '';
@@ -947,11 +963,36 @@ export function openAddSubtaskModal(task, onSaved) {
       <input class="input-field" id="subtask-name" type="text" maxlength="${TASK_NAME_MAX_LENGTH}" placeholder="Например: помыть пол" />
       <label class="input-label">Описание</label>
       <textarea class="input-field" id="subtask-desc" rows="2" maxlength="${TASK_DESCRIPTION_MAX_LENGTH}" placeholder="Коротко о задаче"></textarea>
+      <label class="input-label">Сложность <span style="color: var(--danger);">*</span></label>
+      <div class="difficulty-levels" id="subtask-difficulty-levels">
+        ${DIFFICULTY_LEVELS.map(level => `
+          <button type="button" class="difficulty-level" data-difficulty-value="${level.value}">
+            ${level.label}
+          </button>
+        `).join('')}
+      </div>
+      <div id="subtask-difficulty-error" style="display: none; color: var(--danger); font-size: 12px;">
+        Выбери сложность
+      </div>
     </div>
   `;
   document.getElementById('app').appendChild(screen);
 
   const close = () => screen.remove();
+
+  let subtaskDifficulty = null;
+  const subtaskDifficultyButtons = screen.querySelectorAll('#subtask-difficulty-levels [data-difficulty-value]');
+  const subtaskDifficultyError = screen.querySelector('#subtask-difficulty-error');
+
+  subtaskDifficultyButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      subtaskDifficulty = Number(button.dataset.difficultyValue);
+      subtaskDifficultyButtons.forEach(item => {
+        item.classList.toggle('is-active', item === button);
+      });
+      subtaskDifficultyError.style.display = 'none';
+    });
+  });
 
   screen.querySelector('#subtask-cancel').addEventListener('click', close);
 
@@ -967,6 +1008,12 @@ export function openAddSubtaskModal(task, onSaved) {
     const desc = screen.querySelector('#subtask-desc').value.trim();
     if (validateTaskName(name)) return;
 
+    if (subtaskDifficulty === null) {
+      subtaskDifficultyError.style.display = 'block';
+      subtaskDifficultyError.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+
     saving = true;
 
     try {
@@ -981,7 +1028,7 @@ export function openAddSubtaskModal(task, onSaved) {
             desc,
             type: 'single',
             priority: 5,
-            difficulty: 5,
+            difficulty: subtaskDifficulty,
             timeScore: timeToScore(30),
             image: '',
             duration: { estimated: 30, actual: null },

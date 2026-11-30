@@ -5,7 +5,7 @@ import { installMemoryStorage } from './helpers/memory-storage.js';
 import { buildNavIndex } from '../src/store.js';
 import { getMoodSorting, scoreTask } from '../src/logic/tinder-ranking.js';
 import { createPriorityResolver } from '../src/data/mood-priorities.js';
-import { getCooldownState } from '../src/logic/cyclic-schedule.js';
+import { getCooldownState, getEffectiveDifficulty } from '../src/logic/cyclic-schedule.js';
 import { getStreakSegments } from '../src/logic/streak.js';
 import { isTaskHiddenForMood } from '../src/data/moods-store.js';
 import { validateFullBackup, restoreFullBackup } from '../src/data/backup-store.js';
@@ -35,7 +35,7 @@ function moodOrder(nav, mood) {
       timeScore: node.sortTimeScore !== null && node.sortTimeScore !== undefined
         ? node.sortTimeScore
         : node.timeScore,
-      difficulty: node.difficulty
+      difficulty: getEffectiveDifficulty(node)
     }, sorting);
 
     items.push({
@@ -131,28 +131,28 @@ test('Tinder order per mood is predictable', () => {
   assert.deepEqual(moodOrder(nav, moods.get('tired')), [
     'task-bonus',
     'task-streak-21',
-    'task-streak-61',
-    'task-streak-41',
-    'task-no-bonus',
-    'task-streak-31',
     'task-calibrated',
+    'task-streak-41',
+    'task-streak-61',
+    'task-streak-31',
     'task-single',
+    'task-no-bonus',
     'task-subjective',
     'task-cooldown-50',
     'task-cooldown-0'
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'task-single',
-    'task-no-bonus',
+    'task-hidden',
     'task-bonus',
     'task-streak-21',
+    'task-no-bonus',
+    'task-single',
     'task-streak-31',
-    'task-hidden',
-    'task-subjective',
     'task-streak-41',
     'task-streak-61',
     'task-calibrated',
+    'task-subjective',
     'task-cooldown-50',
     'task-cooldown-0'
   ]);

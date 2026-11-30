@@ -38,7 +38,6 @@ export const UI_STATES = [
       ['modal-burger', 'Бургер-меню'],
       ['modal-mood-new', 'Новое настроение'],
       ['modal-mood-edit', 'Редактирование настроения'],
-      ['modal-sorting', 'Сортировка настроения'],
       ['modal-task-add', 'Добавить задачу'],
       ['modal-task-edit', 'Редактировать задачу'],
       ['modal-task-delete', 'Удалить задачу'],
@@ -275,12 +274,6 @@ export async function openUiState(id) {
     case 'modal-mood-edit': {
       const { openMoodModal } = await import('../views/mood-modal.js');
       openMoodModal(mood);
-      return;
-    }
-
-    case 'modal-sorting': {
-      const { openSortingModal } = await import('../views/sorting-modal.js');
-      if (mood) openSortingModal(mood);
       return;
     }
 

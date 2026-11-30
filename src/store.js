@@ -31,7 +31,8 @@ export function buildNavIndex(root) {
       image: node.image || '',
       type: node.type || (node.interval && Number(node.interval.totalMinutes) > 0 ? 'cyclic' : 'single'),
       priority: node.priority !== undefined ? node.priority : 5.0,
-      difficulty: getEffectiveDifficulty(node),
+      difficulty: Number.isFinite(Number(node.difficulty)) ? Number(node.difficulty) : 5.0,
+      effectiveDifficulty: getEffectiveDifficulty(node),
       timeScore: quotaTask
         ? 5.0
         : (actualAverage !== null

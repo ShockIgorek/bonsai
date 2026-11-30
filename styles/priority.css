@@ -293,3 +293,10 @@
   color: var(--text-secondary);
   line-height: 1.5;
 }
+
+.priority-task-count {
+  margin-top: 1px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}

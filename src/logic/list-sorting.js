@@ -1,4 +1,4 @@
-import { getIntervalMinutes } from './cyclic-schedule.js';
+import { getIntervalMinutes, getEffectiveDifficulty } from './cyclic-schedule.js';
 import {
   getQuota,
   getQuotaSummary,
@@ -62,7 +62,7 @@ export function getMetricValue(task, key, resolver) {
     return Number.isFinite(minutes) ? minutes : null;
   }
   if (key === 'difficulty') {
-    return Number.isFinite(Number(task.difficulty)) ? Number(task.difficulty) : 5;
+    return getEffectiveDifficulty(task);
   }
   if (key === 'interval') {
     const quota = getQuota(task);
@@ -106,7 +106,7 @@ export function sortTasks(tasks, sort, resolver) {
 export function formatMetricValue(task, key) {
   if (key === 'importance') return Number(task.priority || 0).toFixed(1);
   if (key === 'time') return formatTaskDuration(task.duration);
-  if (key === 'difficulty') return Number(task.difficulty || 0).toFixed(1);
+  if (key === 'difficulty') return getEffectiveDifficulty(task).toFixed(1);
   if (key === 'interval') {
     const quota = getQuota(task);
     if (quota) return getQuotaSummary(quota);

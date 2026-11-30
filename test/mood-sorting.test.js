@@ -41,7 +41,7 @@ test('custom weights are normalized and saved in mood.sorting', () => {
   assert.equal(sorting.directions.time, -1);
 });
 
-test('preset applies weights, directions and presetId', () => {
+test('preset applies weights and presetId, directions remain fixed', () => {
   seed();
 
   applySortingPreset('default', 'rest');
@@ -55,7 +55,7 @@ test('preset applies weights, directions and presetId', () => {
     difficulty: 0.4
   });
   assert.deepEqual(sorting.directions, {
-    importance: -1,
+    importance: 1,
     time: -1,
     difficulty: -1
   });

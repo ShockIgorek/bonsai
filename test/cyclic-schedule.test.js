@@ -4,6 +4,7 @@ import {
   getCooldownState,
   getAverageDifficulty,
   getEffectiveDifficulty,
+  getDifficultyBreakdown,
   getIntervalMinutes
 } from '../src/logic/cyclic-schedule.js';
 
@@ -113,12 +114,28 @@ test('skipped difficulty does not break the average', () => {
   assert.equal(getAverageDifficulty(task), 5);
 });
 
-test('objective difficulty overrides subjective', () => {
+test('effective difficulty averages objective and subjective values', () => {
   const task = {
     difficulty: 2,
     completionHistory: [{ at: 1, difficulty: 8 }]
   };
 
-  assert.equal(getEffectiveDifficulty(task), 8);
+  assert.equal(getEffectiveDifficulty(task), 5);
   assert.equal(getEffectiveDifficulty({ difficulty: 2 }), 2);
+});
+
+test('difficulty breakdown exposes subjective and objective parts', () => {
+  const task = {
+    difficulty: 2.5,
+    completionHistory: [
+      { at: 1, difficulty: 8.5 },
+      { at: 2, difficulty: 5 }
+    ]
+  };
+
+  assert.deepEqual(getDifficultyBreakdown(task), {
+    subjective: 2.5,
+    objective: 6.8,
+    effective: 4.7
+  });
 });

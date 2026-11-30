@@ -1,6 +1,6 @@
 import { getMoodTasks } from '../logic/priority-tasks.js';
 import {
-  createCalibrationSession,
+  restoreCalibrationSession,
   pickNextPair,
   applyCalibrationChoice,
   applyCalibrationDraw,
@@ -9,6 +9,15 @@ import {
 } from '../logic/calibration-ranking.js';
 import { getMoodPriorities, saveMoodPriorities } from '../data/mood-priorities.js';
 import { getTasksTree } from '../data/tasks-store.js';
+import {
+  loadCalibrationSession,
+  saveCalibrationSession,
+  clearCalibrationSession
+} from '../data/calibration-store.js';
+import { incrementCalibrationCounts } from '../data/calibration-stats.js';
+import { getMoodSorting } from '../logic/tinder-ranking.js';
+import { saveMoodSorting } from '../data/mood-sorting.js';
+import { tuneSortingWeights } from '../logic/calibration-weights.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
@@ -108,9 +117,46 @@ export function openPriorityTest(mood, onDone) {
     return;
   }
 
-  const session = createCalibrationSession(tasks);
+  const session = restoreCalibrationSession(loadCalibrationSession(mood.id), tasks);
   let current = null;
   let saving = false;
+
+  function persistSession() {
+    try {
+      saveCalibrationSession(mood.id, session);
+    } catch (err) {
+      console.warn('Не удалось сохранить прогресс калибровки', err);
+    }
+  }
+
+  function bumpLifetimeCounts(a, b) {
+    try {
+      const next = incrementCalibrationCounts([a.id, b.id]);
+      for (const task of session.tasks) {
+        if (next[task.id] !== undefined) task.calibrationCount = next[task.id];
+      }
+    } catch (err) {
+      console.warn('Не удалось обновить счётчики калибровки', err);
+    }
+  }
+
+  function tuneWeights(dimension, winner, loser) {
+    try {
+      const sorting = getMoodSorting(mood);
+      const nextWeights = tuneSortingWeights(sorting, dimension, winner, loser);
+      if (!nextWeights) return;
+
+      const saved = saveMoodSorting(mood.id, {
+        weights: nextWeights,
+        directions: sorting.directions,
+        presetId: null
+      });
+      if (saved) mood.sorting = saved;
+    } catch (err) {
+      // Автоподстройка весов не должна блокировать саму калибровку.
+      console.warn('Не удалось обновить веса сортировки', err);
+    }
+  }
 
   screen.innerHTML = `
     <div class="priority-header">
@@ -138,6 +184,8 @@ export function openPriorityTest(mood, onDone) {
         факт — из таймера или выполнения, оценка — субъективное значение.
         <br>
         Время и сложность применяются ко всем настроениям.
+        <br>
+        Прогресс сохраняется. Задачи с меньшим числом сравнений идут первыми.
       </span>
     </div>
   `;
@@ -164,8 +212,13 @@ export function openPriorityTest(mood, onDone) {
     return progress;
   }
 
-  function renderPair() {
-    current = pickNextPair(session);
+  function renderPair({ resume = false } = {}) {
+    current = resume && session.currentPair
+      ? session.currentPair
+      : pickNextPair(session);
+
+    session.currentPair = current || null;
+    persistSession();
 
     if (!current) {
       questionEl.textContent = 'Все доступные пары пройдены';
@@ -201,6 +254,8 @@ export function openPriorityTest(mood, onDone) {
     const loser = a.id === winnerId ? b : a;
 
     if (applyCalibrationChoice(session, current.dimension, winner.id, loser.id)) {
+      bumpLifetimeCounts(winner, loser);
+      tuneWeights(current.dimension, winner, loser);
       renderPair();
     }
   }
@@ -210,15 +265,17 @@ export function openPriorityTest(mood, onDone) {
     const [a, b] = current.pair;
 
     if (applyCalibrationDraw(session, current.dimension, a.id, b.id)) {
+      bumpLifetimeCounts(a, b);
       renderPair();
     }
   }
 
   function requestClose() {
     const progress = getCalibrationProgress(session);
-    if (progress.comparisons > 0 && !confirm('Выйти без сохранения результатов калибровки?')) {
+    if (progress.comparisons > 0 && !confirm('Выйти из калибровки? Прогресс сохранится, результаты можно будет завершить позже.')) {
       return;
     }
+    persistSession();
     screen.remove();
   }
 
@@ -242,6 +299,7 @@ export function openPriorityTest(mood, onDone) {
     try {
       const result = finalizeCalibrationSession(session);
       await saveCalibration(mood, result);
+      clearCalibrationSession(mood.id);
       screen.remove();
       if (typeof onDone === 'function') onDone();
     } catch (err) {
@@ -258,5 +316,5 @@ export function openPriorityTest(mood, onDone) {
   finishBtn.addEventListener('click', finish);
 
   updateProgress();
-  renderPair();
+  renderPair({ resume: true });
 }

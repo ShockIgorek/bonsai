@@ -187,6 +187,74 @@ function updateRatings(state, winnerId, loserId, score) {
   return true;
 }
 
+export function isCalibrationPairValid(session, dimension, aId, bId) {
+  const state = dimensionState(session, dimension);
+  if (!state) return false;
+
+  const a = session.tasks.find(task => task.id === aId);
+  const b = session.tasks.find(task => task.id === bId);
+  if (!a || !b || a.id === b.id) return false;
+  if (!isDimensionEligible(a, dimension) || !isDimensionEligible(b, dimension)) return false;
+  if (isAnchor(a, dimension) && isAnchor(b, dimension)) return false;
+
+  return true;
+}
+
+/**
+ * Восстанавливает сохранённую сессию поверх актуального списка задач.
+ * Удалённые/скрытые задачи выпадают, новые добавляются с нулевыми счётчиками.
+ */
+export function restoreCalibrationSession(saved, tasks) {
+  const session = createCalibrationSession(tasks);
+  if (!saved || typeof saved !== 'object') return session;
+
+  const taskIds = new Set(session.tasks.map(task => task.id));
+
+  for (const dimension of DIMENSIONS) {
+    const savedState = saved.dimensions && saved.dimensions[dimension];
+    if (!savedState) continue;
+
+    const state = dimensionState(session, dimension);
+    for (const task of session.tasks) {
+      const rating = Number(savedState.ratings && savedState.ratings[task.id]);
+      const count = Number(savedState.counts && savedState.counts[task.id]);
+
+      if (Number.isFinite(rating)) state.ratings[task.id] = rating;
+      if (Number.isFinite(count) && count > 0) state.counts[task.id] = Math.floor(count);
+    }
+
+    state.comparisons = Math.max(0, Number(savedState.comparisons) || 0);
+    state.lastPairKey = typeof savedState.lastPairKey === 'string'
+      ? savedState.lastPairKey
+      : null;
+    state.seenPairs = new Set(
+      (Array.isArray(savedState.seenPairs) ? savedState.seenPairs : [])
+        .filter(key => (
+          typeof key === 'string'
+          && key.split('|').every(id => taskIds.has(id))
+        ))
+    );
+  }
+
+  session.comparisons = Math.max(0, Number(saved.comparisons) || 0);
+  session.currentPair = null;
+
+  if (saved.currentPair) {
+    const { dimension, aId, bId } = saved.currentPair;
+    if (isCalibrationPairValid(session, dimension, aId, bId)) {
+      session.currentPair = {
+        dimension,
+        pair: [
+          session.tasks.find(task => task.id === aId),
+          session.tasks.find(task => task.id === bId)
+        ]
+      };
+    }
+  }
+
+  return session;
+}
+
 export function applyCalibrationChoice(session, dimension, winnerId, loserId) {
   const state = dimensionState(session, dimension);
   if (!state) return false;
@@ -257,7 +325,9 @@ function pairScore(a, b, dimension, state, level) {
   const bAnchor = isAnchor(b, dimension);
   const key = pairKey(a.id, b.id);
 
+  const lifetime = task => Number(task.calibrationCount) || 0;
   let score = -((counts[a.id] || 0) + (counts[b.id] || 0)) * 10;
+  score -= (lifetime(a) + lifetime(b)) * 2;
 
   if (aAnchor || bAnchor) {
     const subjective = aAnchor ? b : a;
@@ -288,9 +358,13 @@ function pickPairForDimension(session, dimension) {
   if (!nonAnchors.length) return null;
   if (nonAnchors.length < 2 && !anchors.length) return null;
 
-  const zero = nonAnchors.filter(task => (state.counts[task.id] || 0) === 0);
+  const lifetimeCount = task => Number(task.calibrationCount) || 0;
+  const minLifetime = Math.min(...nonAnchors.map(lifetimeCount));
+  const fresh = nonAnchors.filter(task => lifetimeCount(task) === minLifetime);
 
-  // Сначала даём каждой субъективной задаче хотя бы одно сравнение.
+  const zero = fresh.filter(task => (state.counts[task.id] || 0) === 0);
+
+  // Сначала даём каждой новой/давно не калиброванной задаче сравнение.
   if (zero.length) {
     const task = randomFrom(zero);
 
@@ -311,9 +385,9 @@ function pickPairForDimension(session, dimension) {
     }
   }
 
-  const level = levelForCounts(nonAnchors, state.counts);
-  const minCount = Math.min(...nonAnchors.map(task => state.counts[task.id] || 0));
-  const pool = nonAnchors
+  const level = levelForCounts(fresh, state.counts);
+  const minCount = Math.min(...fresh.map(task => state.counts[task.id] || 0));
+  const pool = fresh
     .filter(task => (state.counts[task.id] || 0) <= minCount + 1)
     .slice();
 

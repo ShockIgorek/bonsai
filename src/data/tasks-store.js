@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'bonsai-tasks-tree';
 const EMPTY_TREE = { name: 'Мои задачи', children: [] };
+const LEGACY_ROOT_NAMES = new Set(['проживем как нибудь']);
 
 /**
  * Проставляет id узлам без id (старые данные/demoTree) и сохраняет их.
@@ -70,6 +71,12 @@ export function getTasksTree() {
   }
 
   const state = { n: 0, changed: false, used: new Set() };
+
+  if (!tree.name || LEGACY_ROOT_NAMES.has(String(tree.name).trim())) {
+    tree.name = 'Мои задачи';
+    state.changed = true;
+  }
+
   collectIds(tree, state.used);
   ensureIds(tree, state);
   ensureTypes(tree, state);

@@ -66,3 +66,15 @@ test('fresh storage starts with an empty tree, not demo tasks', () => {
   assert.deepEqual(tree.children, []);
   assert.ok(memory.storage.getItem('bonsai-tasks-tree'));
 });
+
+test('legacy demo root name becomes "Мои задачи"', () => {
+  installMemoryStorage({
+    'bonsai-tasks-tree': {
+      name: 'проживем как нибудь',
+      children: []
+    }
+  });
+
+  const tree = getTasksTree();
+  assert.equal(tree.name, 'Мои задачи');
+});

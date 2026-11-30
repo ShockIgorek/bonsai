@@ -10,6 +10,12 @@ if (navigator.storage && typeof navigator.storage.persist === 'function') {
   navigator.storage.persist().catch(() => {});
 }
 
+// В установленном PWA фиксируем портретную ориентацию,
+// чтобы поворот не перезапускал экран и не сбрасывал колоду.
+if (screen.orientation && typeof screen.orientation.lock === 'function') {
+  screen.orientation.lock('portrait').catch(() => {});
+}
+
 // Пробуждение: проверяем перерыв до отметки активности,
 // иначе первый же тап сбросит разницу.
 checkWakeGap();

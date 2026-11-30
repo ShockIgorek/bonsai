@@ -13,6 +13,8 @@ import {
 import { completeSingleTask } from '../data/archive-store.js';
 import { getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
+import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openDeleteTaskModal } from './task-modal.js';
 
 /**
@@ -62,9 +64,11 @@ export function openTaskView(task, onChanged) {
 
     <div class="task-view-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px;">
       
-      <!-- Картинка (заглушка) -->
-      <div style="width: 100%; height: 160px; background: var(--bg-panel); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 64px; border: 1px solid var(--border);">
-        ${isFolder ? '📁' : '📝'}
+      <!-- Картинка -->
+      <div style="width: 100%; height: 160px; background: var(--bg-panel); border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border);">
+        ${task.image
+          ? `<img ${imageAttrs(task.image)} alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
+          : `<span style="display: flex; opacity: 0.55;">${isFolder ? ICONS.folder : ICONS.sprout}</span>`}
       </div>
 
       <!-- Название и описание -->
@@ -174,6 +178,7 @@ export function openTaskView(task, onChanged) {
   `;
 
   document.getElementById('app').appendChild(screen);
+  hydrateImages(screen);
 
   applyMetricStyle(screen.querySelector('[data-metric="time"]'), task.timeScore);
   applyMetricStyle(screen.querySelector('[data-metric="priority"]'), priority);

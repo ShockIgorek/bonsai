@@ -341,7 +341,6 @@ export function renderNavView() {
                 ${hiddenForMood ? '<div style="position: absolute; top: 4px; right: 4px; font-size: 12px;">🙈</div>' : ''}
               </div>
             `;
-    hydrateImages(main);
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
@@ -353,6 +352,8 @@ export function renderNavView() {
         ${children.length === 0 ? `<div style="text-align: center; color: var(--text-secondary); padding: 40px 0;">Пусто. Нажми «Добавить» чтобы создать задачу.</div>` : ''}
       </div>
     `;
+
+    hydrateImages(main);
 
     // Клик по папке/листу
     main.querySelectorAll('.nav-item').forEach(item => {

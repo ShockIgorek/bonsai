@@ -1,3 +1,9 @@
+
+.desktop-brand,
+.desktop-mood-sidebar {
+  display: none;
+}
+
 /* Адаптивность: планшет и ПК. Мобильная версия остаётся без изменений. */
 
 @media (min-width: 640px) {
@@ -148,6 +154,177 @@
 
   .list-hidden-toggle {
     margin-left: 0;
+  }
+}
+
+@media (min-width: 1000px) {
+  .desktop-brand {
+    display: inline-block;
+    margin-left: 12px;
+    color: var(--text-main);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  .header .logo-btn {
+    display: none;
+  }
+
+  .header .global-timer {
+    margin-left: auto;
+  }
+
+  .desktop-mood-sidebar {
+    position: absolute;
+    top: 50px;
+    bottom: 0;
+    left: 0;
+    z-index: 900;
+    width: 230px;
+    padding: 16px 10px 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    box-sizing: border-box;
+  }
+
+  .main-content {
+    padding-left: 230px;
+  }
+
+  .tab-bar {
+    left: calc(50% + 115px);
+  }
+
+  .desktop-moods-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 6px;
+  }
+
+  .desktop-moods-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .desktop-moods-add {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .desktop-moods-add svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+  }
+
+  .desktop-moods-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .desktop-mood-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 10px;
+  }
+
+  .desktop-mood-select {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 8px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .desktop-mood-select:hover {
+    background: var(--bg-card);
+    color: var(--text-main);
+  }
+
+  .desktop-mood-row.is-active .desktop-mood-select {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+
+  .desktop-mood-marker {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .desktop-mood-row.is-active .desktop-mood-marker {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .desktop-mood-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-mood-edit {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .desktop-mood-row:hover .desktop-mood-edit,
+  .desktop-mood-row.is-active .desktop-mood-edit {
+    opacity: 1;
+  }
+
+  .desktop-mood-edit:hover {
+    background: var(--bg-card);
+    color: var(--accent);
+  }
+
+  .desktop-mood-edit svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
   }
 }
 

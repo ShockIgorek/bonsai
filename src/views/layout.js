@@ -3,6 +3,16 @@ import { ICONS } from '../utils/icons.js';
 import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
 export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   const app = document.getElementById('app');
   if (!app) return;
@@ -35,6 +45,7 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
       ${showHeader ? `
       <header class="header">
         <button class="burger-menu" aria-label="Меню">☰</button>
+        <span class="desktop-brand">Bonsai</span>
         <button class="logo-btn" style="background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700; color: var(--text-main); margin-left: 8px; padding: 8px 16px; font-family: inherit; flex: 1; text-align: left; transition: border-color 0.2s;">${activeMoodName}</button>
         <button id="global-timer" class="global-timer" type="button" aria-label="Активный таймер">
           ${ICONS.timer}
@@ -42,6 +53,8 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
         </button>
       </header>
       ` : ''}
+
+      ${showHeader ? '<aside id="desktop-mood-sidebar" class="desktop-mood-sidebar" aria-label="Настроения"></aside>' : ''}
 
       <main id="main-content" class="main-content"></main>
 
@@ -56,6 +69,7 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   `;
 
   mountGlobalTimer(app);
+  mountDesktopMoodSidebar(app);
 
   // Обработчик бургер-меню (открывает меню импорта/экспорта)
   app.querySelector('.burger-menu')?.addEventListener('click', () => {
@@ -96,6 +110,75 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
       });
     });
   }
+}
+
+
+function mountDesktopMoodSidebar(app) {
+  const sidebar = app.querySelector('#desktop-mood-sidebar');
+  if (!sidebar) return;
+
+  const moods = getMoods();
+  const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
+
+  sidebar.innerHTML = `
+    <div class="desktop-moods-head">
+      <span class="desktop-moods-title">Настроения</span>
+      <button class="desktop-moods-add" type="button" data-mood-add aria-label="Добавить настроение">${ICONS.plus}</button>
+    </div>
+    <div class="desktop-moods-list">
+      ${moods.map(mood => `
+        <div class="desktop-mood-row ${mood.id === activeMoodId ? 'is-active' : ''}">
+          <button class="desktop-mood-select" type="button" data-mood-id="${escapeHtml(mood.id)}">
+            <span class="desktop-mood-marker"></span>
+            <span class="desktop-mood-name">${escapeHtml(mood.name)}</span>
+          </button>
+          <button class="desktop-mood-edit" type="button" data-edit-mood="${escapeHtml(mood.id)}" aria-label="Редактировать настроение">${ICONS.edit}</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  sidebar.querySelectorAll('[data-mood-id]').forEach(button => {
+    button.addEventListener('click', () => {
+      const moodId = button.dataset.moodId;
+      const mood = moods.find(item => item.id === moodId);
+      if (!mood) return;
+
+      localStorage.setItem('bonsai-active-mood', moodId);
+      const theme = mood.theme || 'bonsai';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('bonsai-theme', theme);
+      updateHeaderMoodName();
+
+      const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+      import('../router.js').then(module => module.showMainView(mode));
+    });
+  });
+
+  sidebar.querySelectorAll('[data-edit-mood]').forEach(button => {
+    button.addEventListener('click', () => {
+      const mood = moods.find(item => item.id === button.dataset.editMood);
+      if (!mood) return;
+      import('./mood-modal.js').then(module => {
+        module.openMoodModal(mood, () => {
+          mountDesktopMoodSidebar(app);
+          updateHeaderMoodName();
+          const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+          import('../router.js').then(router => router.showMainView(mode));
+        });
+      });
+    });
+  });
+
+  sidebar.querySelector('[data-mood-add]')?.addEventListener('click', () => {
+    import('./mood-modal.js').then(module => {
+      module.openMoodModal(null, () => {
+        mountDesktopMoodSidebar(app);
+        const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+        import('../router.js').then(router => router.showMainView(mode));
+      });
+    });
+  });
 }
 
 export function updateHeaderMoodName() {

@@ -152,6 +152,14 @@ style.textContent = `
     visibility: hidden;
     display: none;
   }
+  .tinder-side-card.is-outer,
+  .tinder-side-slot.is-outer {
+    visibility: hidden;
+  }
+  .tinder-side-card.is-outer.is-outer-visible,
+  .tinder-side-slot.is-outer.is-outer-visible {
+    visibility: visible;
+  }
   .tinder-nav-arrow {
     position: absolute;
     top: 50%;
@@ -193,6 +201,13 @@ style.textContent = `
   .tinder-stage.is-animating {
     pointer-events: none;
   }
+  .tinder-focus-card.is-carousel-focus-in {
+    animation: tinderFocusIn 0.22s ease-out;
+  }
+  @keyframes tinderFocusIn {
+    from { opacity: 0.72; }
+    to { opacity: 1; }
+  }
   @media (min-width: 640px) and (max-width: 999px) {
     .tinder-stage {
       align-items: center;
@@ -218,7 +233,7 @@ style.textContent = `
     .tinder-side-slot {
       width: auto;
       max-width: none;
-      height: min(calc((100vw - 140px) / 3 * 19 / 9), 100%, 760px);
+      height: min(calc((100vw - 282px) / 3 * 19 / 9), 100%, 760px);
       aspect-ratio: 9 / 19;
       flex: 0 0 auto;
     }
@@ -235,7 +250,7 @@ style.textContent = `
     .tinder-focus-card,
     .tinder-side-card,
     .tinder-side-slot {
-      height: min(calc((100vw - 180px) / 3 * 19 / 9), 100%, 760px);
+      height: min(calc((100vw - 310px) / 3 * 19 / 9), 100%, 760px);
     }
   }
 `;
@@ -547,14 +562,14 @@ export function renderTinderView() {
     };
   }
 
-  function renderTaskCard(leaf, index, { interactive = true } = {}) {
+  function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const {
       path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
-      : 'tinder-card tinder-side-card';
+      : `tinder-card tinder-side-card${outer ? ' is-outer' : ''}`;
     const cardId = interactive ? ' id="tinder-card"' : '';
     const overlay = interactive
       ? ''
@@ -725,7 +740,7 @@ export function renderTinderView() {
     `;
   }
 
-  function renderVirtualCard(index, { interactive = true } = {}) {
+  function renderVirtualCard(index, { interactive = true, outer = false } = {}) {
     const isCreateCard = index < 0;
     const isFinishCard = index >= leaves.length && leaves.length > 0;
     const hasTasks = leaves.length > 0;
@@ -733,7 +748,7 @@ export function renderTinderView() {
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
-      : 'tinder-card tinder-side-card';
+      : `tinder-card tinder-side-card${outer ? ' is-outer' : ''}`;
     const cardId = interactive ? ' id="tinder-card"' : '';
     const overlay = interactive
       ? ''
@@ -795,6 +810,7 @@ export function renderTinderView() {
   let startX = 0;
   let carouselAnimating = false;
   let carouselToken = 0;
+  let carouselArrival = 0;
 
   function isWideCarousel() {
     return typeof window.matchMedia === 'function'
@@ -809,25 +825,40 @@ export function renderTinderView() {
 
     carouselToken += 1;
     carouselAnimating = false;
+    const arrivalDirection = carouselArrival;
+    carouselArrival = 0;
 
-    function renderSideCard(index) {
+    function renderSideCard(index, { outer = false } = {}) {
       if (index < -1 || index > leaves.length) {
-        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
+        return `<div class="tinder-side-slot${outer ? ' is-outer' : ''}" aria-hidden="true"></div>`;
       }
 
       if (index === -1 || (index === leaves.length && leaves.length > 0)) {
-        return renderVirtualCard(index, { interactive: false });
+        return renderVirtualCard(index, { interactive: false, outer });
       }
 
       if (index === leaves.length) {
-        return '<div class="tinder-side-slot" aria-hidden="true"></div>';
+        return `<div class="tinder-side-slot${outer ? ' is-outer' : ''}" aria-hidden="true"></div>`;
       }
 
       const sideLeaf = leaves[index];
-      return renderTaskCard(sideLeaf, index, { interactive: false });
+      return renderTaskCard(sideLeaf, index, { interactive: false, outer });
+    }
+
+    function applyCarouselArrival(direction) {
+      if (!direction) return;
+
+      const focus = main.querySelector('#tinder-card');
+      if (focus) {
+        focus.classList.add('is-carousel-focus-in');
+        focus.addEventListener('animationend', () => {
+          focus.classList.remove('is-carousel-focus-in');
+        }, { once: true });
+      }
     }
 
     function bindSideCards() {
+      applyCarouselArrival(arrivalDirection);
       main.querySelectorAll('.tinder-side-hit').forEach(hit => {
         hit.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -880,6 +911,9 @@ export function renderTinderView() {
         return;
       }
 
+      const incomingOuter = direction > 0 ? stage.lastElementChild : stage.firstElementChild;
+      if (incomingOuter) incomingOuter.classList.add('is-outer-visible');
+
       const token = ++carouselToken;
       carouselAnimating = true;
       stage.classList.add('is-animating');
@@ -889,6 +923,7 @@ export function renderTinderView() {
       window.setTimeout(() => {
         if (token !== carouselToken) return;
         carouselAnimating = false;
+        carouselArrival = direction;
         currentIndex = targetIndex;
         render();
       }, 320);
@@ -931,9 +966,11 @@ export function renderTinderView() {
           <button class="tinder-nav-arrow is-prev" type="button" data-tinder-nav="prev" aria-label="Предыдущая карточка">${ICONS.back}</button>
           <button class="tinder-nav-arrow is-next" type="button" data-tinder-nav="next" aria-label="Следующая карточка">${ICONS.back}</button>
           <div class="tinder-stage">
+            ${renderSideCard(currentIndex - 2, { outer: true })}
             ${renderSideCard(currentIndex - 1)}
             ${renderVirtualCard(currentIndex, { interactive: true })}
             ${renderSideCard(currentIndex + 1)}
+            ${renderSideCard(currentIndex + 2, { outer: true })}
           </div>
         </div>
       `;
@@ -960,9 +997,11 @@ export function renderTinderView() {
         <button class="tinder-nav-arrow is-prev" type="button" data-tinder-nav="prev" aria-label="Предыдущая карточка">${ICONS.back}</button>
         <button class="tinder-nav-arrow is-next" type="button" data-tinder-nav="next" aria-label="Следующая карточка">${ICONS.back}</button>
         <div class="tinder-stage">
+          ${renderSideCard(currentIndex - 2, { outer: true })}
           ${renderSideCard(currentIndex - 1)}
           ${renderTaskCard(leaf, currentIndex, { interactive: true })}
           ${renderSideCard(currentIndex + 1)}
+          ${renderSideCard(currentIndex + 2, { outer: true })}
         </div>
       </div>
     `;

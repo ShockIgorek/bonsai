@@ -11,10 +11,19 @@ export function initRouter() {
   const savedTheme = localStorage.getItem('bonsai-theme') || 'bonsai';
   document.documentElement.setAttribute('data-theme', savedTheme);
 
-  // На каждом запуске начинаем с выбора настроения
+  // На телефоне начинаем с выбора настроения, на ПК сразу показываем
+  // текущий экран — список настроений всегда доступен слева.
   localStorage.removeItem('bonsai-last-screen');
   renderLayout({ showHeader: true, showTabs: true });
-  renderMoodsScreen({ startup: true });
+
+  const isDesktop = typeof window.matchMedia === 'function'
+    && window.matchMedia('(min-width: 1000px)').matches;
+
+  if (isDesktop) {
+    renderMainView(localStorage.getItem('bonsai-current-mode') || 'tinder');
+  } else {
+    renderMoodsScreen({ startup: true });
+  }
 }
 
 export function showMainView(mode = 'tinder') {

@@ -34,6 +34,18 @@ export const THEMES = [
  * @param {string} [options.forMoodId] — если задан, тема сохраняется в это настроение
  *                                       и после выбора возвращаемся на экран настроений.
  */
+function leaveThemesScreen() {
+  const isDesktop = typeof window.matchMedia === 'function'
+    && window.matchMedia('(min-width: 1000px)').matches;
+
+  if (isDesktop) {
+    const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+    import('../router.js').then(m => m.showMainView(mode));
+  } else {
+    import('../router.js').then(m => m.showMoodsScreen());
+  }
+}
+
 export function renderThemesScreen({ forMoodId } = {}) {
   const app = document.getElementById('main-content');
   if (!app) return;
@@ -99,7 +111,7 @@ export function renderThemesScreen({ forMoodId } = {}) {
 
   // Назад: либо в настроения (если был контекст), либо в настроения (по умолчанию)
   app.querySelector('.back-btn')?.addEventListener('click', () => {
-    import('../router.js').then(m => m.showMoodsScreen());
+    leaveThemesScreen();
   });
 
   app.querySelectorAll('.theme-card').forEach(btn => {
@@ -113,8 +125,7 @@ export function renderThemesScreen({ forMoodId } = {}) {
         // И применяем её глобально, чтобы пользователь сразу увидел
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('bonsai-theme', theme);
-        // Вариант А: возвращаемся на экран настроений
-        import('../router.js').then(m => m.showMoodsScreen());
+        leaveThemesScreen();
       } else {
         // Глобальная тема (как раньше)
         document.documentElement.setAttribute('data-theme', theme);

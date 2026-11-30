@@ -6,6 +6,7 @@ import { createPriorityResolver } from '../data/mood-priorities.js';
 import { metricOpacity, metricTextShadow } from '../utils/metric-style.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
+import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
 import { openTaskView } from './task-view.js';
@@ -321,7 +322,7 @@ export function renderNavView() {
             // Иконка: картинка (если есть), эмодзи или папка
             let iconHtml = '';
             if (child.image) {
-              iconHtml = `<img src="${child.image}" alt="" draggable="false" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px; filter: ${themeFilter}; pointer-events: none; -webkit-user-drag: none;" />`;
+              iconHtml = `<img ${imageAttrs(child.image)} alt="" draggable="false" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px; filter: ${themeFilter}; pointer-events: none; -webkit-user-drag: none;" />`;
             } else if (isFolder) {
               iconHtml = '📁';
             } else {
@@ -340,6 +341,7 @@ export function renderNavView() {
                 ${hiddenForMood ? '<div style="position: absolute; top: 4px; right: 4px; font-size: 12px;">🙈</div>' : ''}
               </div>
             `;
+    hydrateImages(main);
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->

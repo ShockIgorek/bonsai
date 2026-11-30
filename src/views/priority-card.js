@@ -1,5 +1,6 @@
 import { ICONS } from '../utils/icons.js';
 import { formatTaskDuration } from '../utils/format-time.js';
+import { imageAttrs } from '../utils/image-src.js';
 
 export function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -51,7 +52,7 @@ export function renderPriorityTaskContent(task, { dimension = null } = {}) {
   return `
     <span class="priority-task-media">
       ${task.image
-        ? `<img src="${escapeHtml(task.image)}" alt="" loading="lazy" draggable="false" />`
+        ? `<img ${imageAttrs(task.image)} alt="" loading="lazy" draggable="false" />`
         : `<span class="priority-task-placeholder">${ICONS.sprout}</span>`}
     </span>
     <span class="priority-task-body">

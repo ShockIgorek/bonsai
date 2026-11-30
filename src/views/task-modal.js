@@ -7,6 +7,7 @@ import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
 import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
+import { resolveImageSrc } from '../utils/image-src.js';
 
 function saveErrorMessage(err, subject) {
   if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
@@ -256,9 +257,19 @@ export function openAddTaskModal(folderName, onSaved) {
   const imgBtn = screen.querySelector('#task-image-btn');
   const imgPreview = screen.querySelector('#task-image-preview');
 
-  function updateImgPreview(src) {
-    imgPreview.innerHTML = src
-      ? `<img src="${src}" style="width: 100%; max-height: 160px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border);" onerror="this.style.display='none'" />`
+  let previewToken = 0;
+  async function updateImgPreview(src) {
+    const token = ++previewToken;
+    if (!src) {
+      imgPreview.innerHTML = '';
+      return;
+    }
+
+    const resolved = await resolveImageSrc(src);
+    if (token !== previewToken) return;
+
+    imgPreview.innerHTML = resolved
+      ? `<img src="${resolved}" style="width: 100%; max-height: 160px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border);" onerror="this.style.display='none'" />`
       : '';
   }
 
@@ -266,13 +277,16 @@ export function openAddTaskModal(folderName, onSaved) {
     imgBtn.textContent = currentImageData ? 'Заменить фото' : 'Добавить фото';
   }
 
+  updateImgPreview(currentImageData);
+  refreshImageButton();
+
   imgBtn.addEventListener('click', () => {
     import('./image-picker.js').then(({ openImagePicker }) => {
       openImagePicker(currentImageData, (src) => {
         currentImageData = src || '';
         updateImgPreview(currentImageData);
         refreshImageButton();
-      });
+      }, { useImageStore: true });
     });
   });
 
@@ -532,9 +546,7 @@ export function openEditTaskModal(task, onSaved) {
       <button class="input-field" id="task-image-btn" type="button" style="text-align: left;">
         ${task.image ? 'Заменить фото' : 'Добавить фото'}
       </button>
-      <div id="task-image-preview" style="margin-top: 8px;">
-        ${task.image ? `<img src="${task.image}" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;border:1px solid var(--border);" onerror="this.style.display='none'" />` : ''}
-      </div>
+      <div id="task-image-preview" style="margin-top: 8px;"></div>
 
       <!-- Метрики: время — важность — сложность (только просмотр) -->
       <div class="task-metrics-editor">
@@ -599,9 +611,19 @@ export function openEditTaskModal(task, onSaved) {
   const imgBtn = screen.querySelector('#task-image-btn');
   const imgPreview = screen.querySelector('#task-image-preview');
 
-  function updateImgPreview(src) {
-    imgPreview.innerHTML = src
-      ? `<img src="${src}" style="width: 100%; max-height: 160px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border);" onerror="this.style.display='none'" />`
+  let previewToken = 0;
+  async function updateImgPreview(src) {
+    const token = ++previewToken;
+    if (!src) {
+      imgPreview.innerHTML = '';
+      return;
+    }
+
+    const resolved = await resolveImageSrc(src);
+    if (token !== previewToken) return;
+
+    imgPreview.innerHTML = resolved
+      ? `<img src="${resolved}" style="width: 100%; max-height: 160px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border);" onerror="this.style.display='none'" />`
       : '';
   }
 
@@ -609,13 +631,16 @@ export function openEditTaskModal(task, onSaved) {
     imgBtn.textContent = currentImageData ? 'Заменить фото' : 'Добавить фото';
   }
 
+  updateImgPreview(currentImageData);
+  refreshImageButton();
+
   imgBtn.addEventListener('click', () => {
     import('./image-picker.js').then(({ openImagePicker }) => {
       openImagePicker(currentImageData, (src) => {
         currentImageData = src || '';
         updateImgPreview(currentImageData);
         refreshImageButton();
-      });
+      }, { useImageStore: true });
     });
   });
 

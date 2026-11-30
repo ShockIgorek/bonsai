@@ -12,6 +12,7 @@ import { getTasksTree } from '../data/tasks-store.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
+import { hydrateImages } from '../utils/image-src.js';
 import { escapeHtml, renderPriorityTaskContent } from './priority-card.js';
 
 const QUESTION_HTML = {
@@ -182,6 +183,8 @@ export function openPriorityTest(mood, onDone) {
       <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
       ${renderChoice(b, dimension)}
     `;
+
+    hydrateImages(pairEl);
 
     pairEl.querySelectorAll('.priority-choice').forEach(card => {
       card.addEventListener('click', () => choose(card.dataset.id));

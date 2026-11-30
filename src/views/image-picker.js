@@ -1,4 +1,5 @@
 import { readFileAsDataUrl, compressDataUrl } from '../utils/image-compress.js';
+import { saveImageFile } from '../data/image-store.js';
 
 function escapeAttr(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -15,7 +16,8 @@ function escapeAttr(value) {
  * @param {string} currentImage — текущая картинка (dataURL или URL)
  * @param {(src: string) => void} onSelect — вызывается с выбранным значением
  */
-export function openImagePicker(currentImage, onSelect) {
+export function openImagePicker(currentImage, onSelect, options = {}) {
+  const useImageStore = options.useImageStore === true;
   // Закрываем мобильную клавиатуру, чтобы первый тап по кнопкам не терялся
   document.activeElement?.blur?.();
 
@@ -66,8 +68,13 @@ export function openImagePicker(currentImage, onSelect) {
     if (!file) return;
 
     try {
-      const original = await readFileAsDataUrl(file);
-      const src = await compressDataUrl(original);
+      let src;
+      if (useImageStore) {
+        src = await saveImageFile(file);
+      } else {
+        const original = await readFileAsDataUrl(file);
+        src = await compressDataUrl(original);
+      }
       if (!overlay.isConnected) return;
       onSelect(src);
       close();

@@ -1,6 +1,7 @@
 import { getTasksTree, saveTasksTree } from './tasks-store.js';
 import { getMoods, saveMoods } from './moods-store.js';
 import { getArchive, getLog, saveArchive, saveLog } from './archive-store.js';
+import { isImageRef, getImageDataUrl } from './image-store.js';
 
 export const BACKUP_VERSION = 1;
 export const BACKUP_KIND = 'full-backup';
@@ -39,7 +40,7 @@ function cloneForBackup(value, includeImages) {
         key === 'image' &&
         !includeImages &&
         typeof item === 'string' &&
-        item.startsWith('data:')
+        (item.startsWith('data:') || item.startsWith('idb:'))
       ) {
         result[key] = '';
       } else {
@@ -116,6 +117,36 @@ export function createFullBackup({ includeImages = false } = {}) {
       extra: collectExtraKeys()
     }
   };
+}
+
+async function inlineTreeImages(node) {
+  if (!node) return;
+  if (isImageRef(node.image)) {
+    node.image = await getImageDataUrl(node.image);
+  }
+  for (const child of node.children || []) {
+    await inlineTreeImages(child);
+  }
+}
+
+async function inlineMoodImages(moods) {
+  for (const mood of moods || []) {
+    if (isImageRef(mood.image)) {
+      mood.image = await getImageDataUrl(mood.image);
+    }
+  }
+}
+
+/**
+ * Полный бэкап с фотографиями из IndexedDB.
+ * Файл может быть большим: фото встраиваются как data URL.
+ */
+export async function createFullBackupWithImages() {
+  const backup = createFullBackup({ includeImages: true });
+  await inlineTreeImages(backup.data.tasksTree);
+  await inlineMoodImages(backup.data.moods);
+  backup.includesImages = true;
+  return backup;
 }
 
 export function validateFullBackup(backup) {

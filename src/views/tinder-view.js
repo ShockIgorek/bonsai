@@ -16,6 +16,7 @@ import {
 } from '../logic/task-schedule.js';
 import { getDisplayStreakSegments } from '../logic/streak.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
+import { resolveImageSrc } from '../utils/image-src.js';
 import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
@@ -733,12 +734,19 @@ export function renderTinderView() {
     // ===== Фото (canvas) =====
     const photoCanvas = main.querySelector('.tinder-photo-canvas');
     if (photoCanvas && leaf.image) {
-      const stopPhoto = drawImageCover(photoCanvas, leaf.image);
+      let cancelled = false;
+      let stopPhoto = null;
       const prevCleanup = window.__tinderCleanup;
       window.__tinderCleanup = () => {
-        stopPhoto();
+        cancelled = true;
+        if (stopPhoto) stopPhoto();
         if (prevCleanup) prevCleanup();
       };
+
+      resolveImageSrc(leaf.image).then(src => {
+        if (cancelled || !src || !photoCanvas.isConnected) return;
+        stopPhoto = drawImageCover(photoCanvas, src);
+      });
     }
 
     // ===== Выполнение циклической задачи =====

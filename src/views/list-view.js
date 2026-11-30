@@ -26,6 +26,7 @@ import {
 import { getDisplayStreakSegments } from '../logic/streak.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { isQuotaError } from '../utils/media-compaction.js';
+import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import {
   formatTimerClock,
   formatCountdown,
@@ -215,7 +216,7 @@ export function renderListView() {
     const metric = formatMetricValue(task, sort.key);
     const metricLabel = METRIC_LABELS[sort.key];
     const thumb = task.image
-      ? `<img src="${escapeHtml(task.image)}" alt="" loading="lazy" draggable="false" />`
+      ? `<img ${imageAttrs(task.image)} alt="" loading="lazy" draggable="false" />`
       : `<span class="list-row-thumb-placeholder">${ICONS.sprout}</span>`;
 
     const rowClasses = [
@@ -520,6 +521,7 @@ export function renderListView() {
         true
       );
       bindRowActions(taskById, nav);
+      hydrateImages(itemsEl);
       return;
     }
 
@@ -568,6 +570,7 @@ export function renderListView() {
     itemsEl.innerHTML = timerZone + activeZone + hiddenZone;
 
     bindRowActions(taskById, nav);
+    hydrateImages(itemsEl);
   }
 
   searchEl.addEventListener('input', () => {

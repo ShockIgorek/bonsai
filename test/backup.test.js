@@ -177,3 +177,19 @@ test('test backup can seed timer states', () => {
   assert.equal(timers['task-a'].isPaused, true);
   assert.equal(timers['task-a'].accumulatedMs, 1800000);
 });
+
+test('backup without photos strips IndexedDB image references', () => {
+  installMemoryStorage({
+    'bonsai-tasks-tree': {
+      id: 'root',
+      name: 'Мои задачи',
+      children: [
+        { id: 'task-photo', name: 'С фото', type: 'single', image: 'idb:photo-1' }
+      ]
+    },
+    'bonsai-moods': [{ id: 'default', name: 'Норма', hiddenTasks: [] }]
+  });
+
+  const backup = createFullBackup({ includeImages: false });
+  assert.equal(backup.data.tasksTree.children[0].image, '');
+});

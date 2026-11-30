@@ -1,6 +1,7 @@
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import {
   createFullBackup,
+  createFullBackupWithImages,
   validateFullBackup,
   getBackupSummary,
   restoreFullBackup
@@ -52,6 +53,9 @@ export function openBurgerMenu() {
       </div>
       <button id="burger-full-backup" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Скачать полный бэкап (без фото)
+      </button>
+      <button id="burger-full-backup-photos" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Скачать полный бэкап с фото
       </button>
       <button id="burger-full-import" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Импорт полного бэкапа
@@ -171,6 +175,29 @@ export function openBurgerMenu() {
       `bonsai-full-backup-${new Date().toISOString().slice(0, 10)}.json`,
       'Полный бэкап Bonsai'
     );
+  });
+
+  // Экспорт полного бэкапа с фото из IndexedDB
+  screen.querySelector('#burger-full-backup-photos').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Собираю фото...';
+
+    try {
+      const backup = await createFullBackupWithImages();
+      downloadJson(
+        backup,
+        `bonsai-full-backup-with-photos-${new Date().toISOString().slice(0, 10)}.json`,
+        'Полный бэкап Bonsai с фото'
+      );
+    } catch (err) {
+      console.error('Не удалось собрать бэкап с фото', err);
+      alert('Не удалось собрать бэкап с фото. Попробуй ещё раз.');
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
   });
 
   // Импорт полного бэкапа

@@ -5,6 +5,11 @@ import { registerSW } from 'virtual:pwa-register';
 
 initNetlifyCleanup();
 
+// Просим браузер не вычищать IndexedDB и localStorage при нехватке места.
+if (navigator.storage && typeof navigator.storage.persist === 'function') {
+  navigator.storage.persist().catch(() => {});
+}
+
 // Пробуждение: проверяем перерыв до отметки активности,
 // иначе первый же тап сбросит разницу.
 checkWakeGap();

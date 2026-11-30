@@ -154,21 +154,28 @@ export function getCalibrationProgress(session) {
     : 1;
 
   const labels = ['нет данных', 'примерная', 'средняя', 'высокая'];
+  const displayComparisons = Math.round(
+    comparable.reduce((sum, progress) => sum + progress.liveComparisons, 0) / 2
+  );
+  const accuracyLabel = overallLevel > 0
+    ? labels[overallLevel]
+    : (session.comparisons > 0 ? 'частичная' : 'нет данных');
+  const displayAccuracyLabel = displayLevel > 0
+    ? labels[displayLevel]
+    : (displayComparisons > 0 ? 'частичная' : 'нет данных');
 
   return {
     dimensions,
     level: overallLevel,
-    accuracyLabel: labels[overallLevel] || labels[0],
+    accuracyLabel,
     progress: Math.min(1, (overallLevel + averageNextCoverage) / MAX_ACCURACY_LEVEL),
     displayLevel,
-    displayAccuracyLabel: labels[displayLevel] || labels[0],
+    displayAccuracyLabel,
     displayProgress: Math.min(
       1,
       (displayLevel + averageDisplayCoverage) / MAX_ACCURACY_LEVEL
     ),
-    displayComparisons: Math.round(
-      comparable.reduce((sum, progress) => sum + progress.liveComparisons, 0) / 2
-    ),
+    displayComparisons,
     comparisons: session.comparisons,
     canFinish: session.comparisons > 0
   };

@@ -157,16 +157,14 @@ function mountDesktopMoodSidebar(app) {
               </button>
               <button class="desktop-mood-edit" type="button" data-edit-mood="${escapeHtml(mood.id)}" aria-label="Редактировать настроение">${ICONS.edit}</button>
             </div>
-            ${isActive ? `
-              <div class="desktop-mood-focus">
-                <span class="desktop-mood-focus-label">В фокусе</span>
-                <span class="desktop-mood-focus-list">${escapeHtml(topNodes || 'Пока нет задач')}</span>
-              </div>
-              <button class="desktop-mood-calibrate" type="button" data-calibrate-mood="${escapeHtml(mood.id)}">
-                ${ICONS.sliders}
-                <span>Калибровка</span>
-              </button>
-            ` : ''}
+            <div class="desktop-mood-focus">
+              <span class="desktop-mood-focus-label">В фокусе</span>
+              <span class="desktop-mood-focus-list">${escapeHtml(topNodes || 'Пока нет задач')}</span>
+            </div>
+            <button class="desktop-mood-calibrate" type="button" data-calibrate-mood="${escapeHtml(mood.id)}">
+              ${ICONS.sliders}
+              <span>Калибровка</span>
+            </button>
           </div>
         `;
       }).join('')}

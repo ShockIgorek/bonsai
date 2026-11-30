@@ -116,7 +116,13 @@
   }
 
   .priority-screen {
-    max-width: 900px;
+    max-width: none;
+    left: 0;
+    right: 0;
+    margin: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
   }
 
   .priority-choice {
@@ -196,10 +202,6 @@
     padding-left: 280px;
   }
 
-  .priority-screen {
-    max-width: 1120px;
-  }
-
   .tab-bar {
     left: calc(50% + 140px);
   }
@@ -269,8 +271,8 @@
   }
 
   .desktop-mood-thumb {
-    width: 34px;
-    height: 34px;
+    width: 52px;
+    height: 52px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -289,8 +291,8 @@
   }
 
   .desktop-mood-thumb svg {
-    width: 18px;
-    height: 18px;
+    width: 26px;
+    height: 26px;
     opacity: 0.55;
   }
 

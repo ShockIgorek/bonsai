@@ -179,6 +179,7 @@ style.textContent = `
     opacity: 0.85;
     box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 75%, transparent);
     pointer-events: none;
+    animation: tinderNowPulse 1s ease-in-out infinite;
   }
   .time-eq-now-label {
     position: absolute;
@@ -239,6 +240,16 @@ style.textContent = `
     0% { transform: translateX(-50%) scale(0.7); opacity: 0.6; }
     55% { transform: translateX(-50%) scale(1.8); opacity: 1; }
     100% { transform: translateX(-50%) scale(1); opacity: 1; }
+  }
+  @keyframes tinderNowPulse {
+    0%, 100% {
+      opacity: 0.85;
+      box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 75%, transparent);
+    }
+    50% {
+      opacity: 0.4;
+      box-shadow: 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
   }
   .tinder-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .tinder-metric-value {

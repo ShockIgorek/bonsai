@@ -98,3 +98,36 @@ test('hidden folder removes its children from calibration', () => {
 
   assert.equal(tasks.length, 0);
 });
+
+test('ten objective completions make a clock anchor with median time', () => {
+  const day = new Date(2026, 0, 1);
+  const history = Array.from({ length: 10 }, (_, index) => ({
+    at: new Date(day.getFullYear(), day.getMonth(), day.getDate() + index, 9, 30).getTime(),
+    difficulty: 5
+  }));
+
+  installMemoryStorage({
+    'bonsai-tasks-tree': {
+      id: 'root',
+      name: 'Мои задачи',
+      children: [{
+        id: 'clocked',
+        name: 'Утренняя',
+        type: 'cyclic',
+        duration: { estimated: 10, actual: null },
+        difficulty: 5,
+        interval: { totalMinutes: 1440 },
+        completionHistory: history
+      }]
+    },
+    'bonsai-moods': [{ id: 'default', name: 'Норма', priorities: {}, hiddenTasks: [] }]
+  });
+
+  const { tasks } = getMoodTasks('default');
+  const task = tasks.find(item => item.id === 'clocked');
+
+  assert.equal(task.clockAnchor, true);
+  assert.equal(task.clockCount, 10);
+  assert.equal(task.clockMinutes, 9 * 60 + 30);
+  assert.equal(task.anchors.clock, true);
+});

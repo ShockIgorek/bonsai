@@ -21,6 +21,46 @@ function readCompletions(task, moodId = null) {
     .slice(-TIME_PROFILE_POINTS);
 }
 
+function median(values) {
+  if (!values.length) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2) return sorted[middle];
+  return Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+function readSubjectivePoints(task, moodId) {
+  if (!task || !Array.isArray(task.timeProfileSubjective)) return [];
+
+  return task.timeProfileSubjective.filter(point => {
+    if (!point) return false;
+    if (moodId && point.moodId && point.moodId !== moodId) return false;
+    const minutes = Number(point.minutes);
+    return Number.isFinite(minutes);
+  });
+}
+
+export function getObjectiveClockPoints(task) {
+  return readCompletions(task)
+    .map(entry => minutesOfDay(entry.at))
+    .filter(minutes => minutes !== null);
+}
+
+export function getObjectiveClockMinutes(task) {
+  return median(getObjectiveClockPoints(task));
+}
+
+export function getSubjectiveClockMinutes(task, moodId = null) {
+  const points = readSubjectivePoints(task, moodId)
+    .map(point => Number(point.minutes))
+    .filter(minutes => Number.isFinite(minutes));
+  return median(points);
+}
+
+export function getObjectiveClockCount(task) {
+  return getObjectiveClockPoints(task).length;
+}
+
 function spreadSigma(points) {
   if (points.length < 2) return 60;
 
@@ -87,20 +127,16 @@ export function getTimeProfile(task, options = {}) {
     };
   }).filter(Boolean);
 
-  const hasEnoughObjective = source.length >= TIME_PROFILE_POINTS
-    || globalEntries.length >= TIME_PROFILE_POINTS;
-
-  const subjective = !hasEnoughObjective && Array.isArray(task && task.timeProfileSubjective)
-    ? task.timeProfileSubjective.slice(-TIME_PROFILE_POINTS)
+  const remaining = Math.max(0, TIME_PROFILE_POINTS - points.length);
+  const subjective = remaining > 0
+    ? readSubjectivePoints(task, activeMoodId).slice(-remaining)
     : [];
 
   for (const point of subjective) {
-    const minutes = Number(point && point.minutes);
-    if (!Number.isFinite(minutes)) continue;
     points.push({
       at: Number(point.at) || null,
-      minutes: Math.max(0, Math.min(TIME_PROFILE_MAX_MINUTES, minutes)),
-      weight: Math.max(0.2, Math.min(1, Number(point.weight) || 0.5)),
+      minutes: Math.max(0, Math.min(TIME_PROFILE_MAX_MINUTES, Number(point.minutes))),
+      weight: 0.6,
       type: 'subjective'
     });
   }

@@ -7,6 +7,11 @@ import { getDifficultyRatings, getEffectiveDifficulty } from './cyclic-schedule.
 import { isQuotaTask } from './task-schedule.js';
 import { getTaskDurationMinutes } from '../utils/format-time.js';
 import {
+  getObjectiveClockMinutes,
+  getObjectiveClockCount,
+  getSubjectiveClockMinutes
+} from './time-profile.js';
+import {
   getAllCalibrationCounts,
   getAllCalibrationCountsByDimension
 } from '../data/calibration-stats.js';
@@ -54,6 +59,10 @@ export function getMoodTasks(moodId) {
     const timeMinutes = getTaskDurationMinutes(node.duration) ?? 20;
     const timeEligible = !isQuotaTask(node);
 
+    const objectiveClock = getObjectiveClockMinutes(node);
+    const subjectiveClock = getSubjectiveClockMinutes(node, moodId);
+    const objectiveClockCount = getObjectiveClockCount(node);
+
     tasks.push({
       id: node.id,
       name: node.name,
@@ -63,6 +72,12 @@ export function getMoodTasks(moodId) {
       parentId: node.parentId,
       topBranchId: topBranchId(nav, node),
       priority: resolver.resolve(node.id),
+      clockMinutes: objectiveClock ?? subjectiveClock ?? 720,
+      clockAnchor: objectiveClockCount >= 10,
+      clockCount: objectiveClockCount,
+      clockSource: objectiveClock !== null
+        ? 'fact'
+        : (subjectiveClock !== null ? 'calibration' : 'estimate'),
       calibrationCount: calibrationCounts[node.id] || 0,
       calibrationCounts: calibrationCountsByDimension[node.id] || {
         importance: 0,
@@ -79,7 +94,8 @@ export function getMoodTasks(moodId) {
       difficultyCalibrated: !!node.difficultyCalibrated,
       anchors: {
         time: timeEligible && actualMinutes !== null,
-        difficulty: difficultyRatings.length > 0
+        difficulty: difficultyRatings.length > 0,
+        clock: objectiveClockCount >= 10
       },
       values: {
         importance: resolver.resolve(node.id),

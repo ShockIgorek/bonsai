@@ -26,7 +26,7 @@ function baseTask(id, overrides = {}) {
 test('session creates ratings and counts for all dimensions', () => {
   const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
 
-  assert.deepEqual(Object.keys(session.dimensions), ['importance', 'time', 'difficulty']);
+  assert.deepEqual(Object.keys(session.dimensions), ['importance', 'time', 'difficulty', 'clock']);
   assert.equal(session.dimensions.importance.counts.a, 0);
   assert.equal(session.dimensions.time.ratings.a, 1000 + (10 - 0.8) * 20);
 });
@@ -166,19 +166,19 @@ test('importance finalization only updates compared tasks', () => {
 test('progress levels follow 1/2/3 comparisons per task', () => {
   const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
 
-  for (const dimension of ['importance', 'time', 'difficulty']) {
+  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
     session.dimensions[dimension].counts = { a: 1, b: 1 };
     session.dimensions[dimension].comparisons = 1;
   }
-  session.comparisons = 3;
+  session.comparisons = 4;
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'примерная');
 
-  for (const dimension of ['importance', 'time', 'difficulty']) {
+  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
     session.dimensions[dimension].counts = { a: 2, b: 2 };
   }
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'средняя');
 
-  for (const dimension of ['importance', 'time', 'difficulty']) {
+  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
     session.dimensions[dimension].counts = { a: 3, b: 3 };
   }
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'высокая');
@@ -186,15 +186,15 @@ test('progress levels follow 1/2/3 comparisons per task', () => {
 
 test('objective progress uses lifetime counts per dimension', () => {
   const session = createCalibrationSession([
-    baseTask('a', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } }),
-    baseTask('b', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } })
+    baseTask('a', { calibrationCounts: { importance: 3, time: 3, difficulty: 3, clock: 3 } }),
+    baseTask('b', { calibrationCounts: { importance: 3, time: 3, difficulty: 3, clock: 3 } })
   ]);
 
   const progress = getCalibrationProgress(session);
 
   assert.equal(progress.displayLevel, 3);
   assert.equal(progress.displayProgress, 1);
-  assert.equal(progress.displayComparisons, 9);
+  assert.equal(progress.displayComparisons, 12);
 });
 
 test('pair selection never offers two time anchors for the time question', () => {
@@ -228,4 +228,25 @@ test('pair selection never offers two time anchors for the time question', () =>
     const anchors = [a, b].filter(task => task.anchors.time);
     assert.ok(anchors.length <= 1, 'two time anchors must not be compared');
   }
+});
+
+
+test('clock calibration turns ratings into subjective minutes', () => {
+  const session = createCalibrationSession([
+    baseTask('morning', { clockMinutes: 9 * 60 }),
+    baseTask('evening', { clockMinutes: 18 * 60 })
+  ]);
+
+  session.dimensions.clock.ratings = { morning: 1100, evening: 1000 };
+  session.dimensions.clock.counts = { morning: 1, evening: 1 };
+  session.dimensions.clock.comparisons = 1;
+  session.comparisons = 1;
+
+  const clock = finalizeCalibrationSession(session).clock;
+
+  assert.equal(clock.morning.source, 'calibration');
+  assert.equal(clock.evening.source, 'calibration');
+  assert.ok(clock.morning.minutes > clock.evening.minutes);
+  assert.ok(clock.morning.minutes <= 1440);
+  assert.ok(clock.evening.minutes >= 0);
 });

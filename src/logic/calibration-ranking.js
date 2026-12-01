@@ -1,8 +1,8 @@
-// Калибровка трёх измерений: важность, скорость и сложность.
+// Калибровка четырёх измерений: важность, скорость, сложность и время суток.
 // Elo-рейтинги живут только внутри сессии, а задачи с фактическими
 // замерами являются неподвижными якорями.
 
-export const DIMENSIONS = ['importance', 'time', 'difficulty'];
+export const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
 export const TEST_START_RATING = 1000;
 export const TEST_K_FACTOR = 64;
 export const MAX_ACCURACY_LEVEL = 3;
@@ -16,6 +16,14 @@ function clamp(value, min = 0, max = 10) {
 function round(value, decimals = 1) {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
+}
+
+function median(values) {
+  if (!values.length) return 0;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2) return sorted[middle];
+  return (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 function pairKey(a, b) {
@@ -38,6 +46,12 @@ function initialRating(task, dimension) {
 
   if (dimension === 'difficulty') {
     return TEST_START_RATING + clamp(task.difficulty) * 20;
+  }
+
+  if (dimension === 'clock') {
+    const minutes = Number(task.clockMinutes);
+    const value = Number.isFinite(minutes) ? minutes : 720;
+    return TEST_START_RATING + (value - 720) * 0.5;
   }
 
   return TEST_START_RATING + clamp(task.values && task.values.importance) * 20;
@@ -511,9 +525,9 @@ export function pickNextPair(session) {
   return null;
 }
 
-function normalizeByRank(tasks, ratings) {
+function normalizeByRank(tasks, ratings, max = 10, decimals = 1) {
   if (!tasks.length) return {};
-  if (tasks.length === 1) return { [tasks[0].id]: 5.0 };
+  if (tasks.length === 1) return { [tasks[0].id]: max / 2 };
 
   const sorted = [...tasks].sort((a, b) => ratings[a.id] - ratings[b.id]);
   const result = {};
@@ -529,10 +543,10 @@ function normalizeByRank(tasks, ratings) {
     }
 
     const averageRank = (index + end) / 2;
-    const value = (averageRank / (sorted.length - 1)) * 10;
+    const value = (averageRank / (sorted.length - 1)) * max;
 
     for (let i = index; i <= end; i += 1) {
-      result[sorted[i].id] = round(value, 1);
+      result[sorted[i].id] = round(value, decimals);
     }
     index = end + 1;
   }
@@ -712,6 +726,71 @@ function buildDifficultyResult(session) {
   return result;
 }
 
+function buildClockResult(session) {
+  const state = dimensionState(session, 'clock');
+  if (!state || state.comparisons === 0) return null;
+
+  const anchors = anchorTasks(session, 'clock');
+  const result = {};
+  const clockValue = task => {
+    const minutes = Number(task && task.clockMinutes);
+    return Number.isFinite(minutes) ? Math.max(0, Math.min(1440, minutes)) : 720;
+  };
+
+  if (anchors.length >= 2) {
+    const interpolated = interpolateValues(
+      session.tasks,
+      state.ratings,
+      anchors,
+      clockValue
+    );
+
+    for (const task of session.tasks) {
+      if (isAnchor(task, 'clock')) {
+        result[task.id] = {
+          minutes: Math.round(clockValue(task)),
+          source: 'fact',
+          comparisons: 0
+        };
+      } else if ((state.counts[task.id] || 0) > 0 && interpolated[task.id] !== undefined) {
+        result[task.id] = {
+          minutes: Math.round(Math.max(0, Math.min(1440, interpolated[task.id]))),
+          source: 'calibration',
+          comparisons: state.counts[task.id] || 0
+        };
+      }
+    }
+
+    return result;
+  }
+
+  const fractions = normalizeByRank(session.tasks, state.ratings, 1, 4);
+  const anchor = anchors[0];
+  const anchorFraction = anchor ? fractions[anchor.id] : 0.5;
+  const center = anchor
+    ? clockValue(anchor)
+    : median(session.tasks.map(clockValue));
+
+  for (const task of session.tasks) {
+    if (isAnchor(task, 'clock')) {
+      result[task.id] = {
+        minutes: Math.round(clockValue(task)),
+        source: 'fact',
+        comparisons: 0
+      };
+    } else if ((state.counts[task.id] || 0) > 0) {
+      const minutes = center + (fractions[task.id] - anchorFraction) * 480;
+      result[task.id] = {
+        minutes: Math.round(Math.max(0, Math.min(1440, minutes))),
+        source: 'calibration',
+        comparisons: state.counts[task.id] || 0
+      };
+    }
+  }
+
+  return result;
+}
+
 export function finalizeCalibrationSession(session) {
   const importanceState = dimensionState(session, 'importance');
   let importance = null;
@@ -731,6 +810,7 @@ export function finalizeCalibrationSession(session) {
     importance,
     time: buildTimeResult(session),
     difficulty: buildDifficultyResult(session),
+    clock: buildClockResult(session),
     progress: getCalibrationProgress(session)
   };
 }

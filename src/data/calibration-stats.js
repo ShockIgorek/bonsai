@@ -1,8 +1,8 @@
 const STATS_KEY = 'bonsai-calibration-stats';
-const DIMENSIONS = ['importance', 'time', 'difficulty'];
+const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
 
 function emptyEntry() {
-  return { total: 0, importance: 0, time: 0, difficulty: 0 };
+  return { total: 0, importance: 0, time: 0, difficulty: 0, clock: 0 };
 }
 
 function normalizeEntry(value) {
@@ -77,7 +77,8 @@ export function getAllCalibrationCountsByDimension() {
       result[taskId] = {
         importance: entry.importance,
         time: entry.time,
-        difficulty: entry.difficulty
+        difficulty: entry.difficulty,
+        clock: entry.clock
       };
     }
   }

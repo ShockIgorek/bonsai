@@ -46,6 +46,17 @@ function renderMetric(task, dimension) {
     sourceClass = task.difficultyIsActual ? 'is-fact' : (task.difficultyCalibrated ? 'is-calibrated' : 'is-estimate');
   }
 
+  if (dimension === 'clock') {
+    const minutes = ((Math.round(Number(task.clockMinutes) || 720) % 1440) + 1440) % 1440;
+    value = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    source = task.clockSource === 'fact'
+      ? 'факт'
+      : (task.clockSource === 'calibration' ? 'калибровка' : 'оценка');
+    sourceClass = task.clockSource === 'fact'
+      ? 'is-fact'
+      : (task.clockSource === 'calibration' ? 'is-calibrated' : 'is-estimate');
+  }
+
   if (!value) return '';
 
   return `

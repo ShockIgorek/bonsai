@@ -88,3 +88,28 @@ test('subjective points are kept separate from actual ones', () => {
   assert.equal(profile.points.filter(point => point.type === 'actual').length, 1);
   assert.equal(profile.points.filter(point => point.type === 'subjective').length, 1);
 });
+
+
+test('objective points dominate the 10-point window', () => {
+  const history = Array.from({ length: 9 }, () => ({ hours: 9 }));
+  const profile = getTimeProfile(task(history, {
+    timeProfileSubjective: [
+      { minutes: 12 * 60, moodId: 'default' },
+      { minutes: 13 * 60, moodId: 'default' }
+    ]
+  }));
+
+  assert.equal(profile.points.length, 10);
+  assert.equal(profile.points.filter(point => point.type === 'actual').length, 9);
+  assert.equal(profile.points.filter(point => point.type === 'subjective').length, 1);
+});
+
+test('ten objective points remove subjective points completely', () => {
+  const history = Array.from({ length: 10 }, () => ({ hours: 9 }));
+  const profile = getTimeProfile(task(history, {
+    timeProfileSubjective: [{ minutes: 12 * 60, moodId: 'default' }]
+  }));
+
+  assert.equal(profile.points.length, 10);
+  assert.equal(profile.points.some(point => point.type === 'subjective'), false);
+});

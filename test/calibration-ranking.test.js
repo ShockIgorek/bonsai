@@ -250,3 +250,23 @@ test('clock calibration turns ratings into subjective minutes', () => {
   assert.ok(clock.morning.minutes <= 1440);
   assert.ok(clock.evening.minutes >= 0);
 });
+
+test('pair selection favors tasks with fewer comparisons in the same dimension', () => {
+  const tasks = [
+    baseTask('fresh', { calibrationCounts: { importance: 0, time: 0, difficulty: 0, clock: 0 } }),
+    baseTask('clocked-a', { calibrationCounts: { importance: 5, time: 5, difficulty: 5, clock: 5 } }),
+    baseTask('clocked-b', { calibrationCounts: { importance: 5, time: 5, difficulty: 5, clock: 5 } })
+  ];
+  const session = createCalibrationSession(tasks);
+
+  for (const dimension of ['importance', 'time', 'difficulty']) {
+    session.dimensions[dimension].counts = { fresh: 3, 'clocked-a': 3, 'clocked-b': 3 };
+    session.dimensions[dimension].comparisons = 6;
+  }
+  session.comparisons = 18;
+
+  const next = pickNextPair(session);
+  assert.ok(next);
+  assert.equal(next.dimension, 'clock');
+  assert.ok(next.pair.some(task => task.id === 'fresh'));
+});

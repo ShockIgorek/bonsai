@@ -382,7 +382,9 @@ function pairScore(a, b, dimension, state, level) {
   const bAnchor = isAnchor(b, dimension);
   const key = pairKey(a.id, b.id);
 
-  const lifetime = task => Number(task.calibrationCount) || 0;
+  const lifetime = task => Number(
+    task.calibrationCounts && task.calibrationCounts[dimension]
+  ) || 0;
   let score = -((counts[a.id] || 0) + (counts[b.id] || 0)) * 10;
   score -= (lifetime(a) + lifetime(b)) * 2;
 
@@ -415,7 +417,9 @@ function pickPairForDimension(session, dimension) {
   if (!nonAnchors.length) return null;
   if (nonAnchors.length < 2 && !anchors.length) return null;
 
-  const lifetimeCount = task => Number(task.calibrationCount) || 0;
+  const lifetimeCount = task => Number(
+    task.calibrationCounts && task.calibrationCounts[dimension]
+  ) || 0;
   const minLifetime = Math.min(...nonAnchors.map(lifetimeCount));
   const fresh = nonAnchors.filter(task => lifetimeCount(task) === minLifetime);
 

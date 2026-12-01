@@ -19,7 +19,7 @@ import {
   getQuotaSummary,
   isQuotaTask
 } from '../logic/task-schedule.js';
-import { getDisplayStreakSegments } from '../logic/streak.js';
+import { getProgressSegmentEntries } from '../logic/progress-segments.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { resolveImageSrc, imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
@@ -40,6 +40,67 @@ style.textContent = `
   .tinder-meta svg { flex-shrink: 0; }
   .tinder-card .tinder-placeholder svg { width: 120px; height: 120px; }
   .tinder-desc-open svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .tinder-progress {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tinder-progress-labels {
+    display: flex;
+    gap: 2px;
+    height: 20px;
+    align-items: flex-end;
+  }
+  .tinder-progress-label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: visible;
+    color: var(--accent);
+    font-size: 7px;
+    line-height: 1.05;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  .tinder-progress-label.is-filled {
+    opacity: 1;
+  }
+  .tinder-progress-label.weak,
+  .tinder-progress-label.partial {
+    opacity: 0.5;
+  }
+  .tinder-progress-bars {
+    display: flex;
+    gap: 2px;
+  }
+  .tinder-progress-segment {
+    flex: 1;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--bg-panel);
+    opacity: 0.45;
+  }
+  .tinder-progress-segment.full {
+    background: var(--accent);
+    opacity: 1;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .tinder-progress-segment.weak,
+  .tinder-progress-segment.partial {
+    background: var(--accent);
+    opacity: 0.35;
+  }
+  .tinder-progress-segment.missed {
+    background: var(--bg-panel);
+    opacity: 0.85;
+  }
   .tinder-metric { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .tinder-metric-value {
     display: flex;
@@ -303,30 +364,38 @@ function drawImageCover(canvas, src) {
   };
 }
 
-function renderStreakSegments(statuses) {
-  return statuses.map(state => {
-    const filled = state === 'full' || state === 'weak';
-    const background = filled ? 'var(--accent)' : 'var(--bg-panel)';
-    const opacity = state === 'weak' ? '0.35' : (state === 'missed' ? '0.45' : '1');
-    const shadow = state === 'full'
-      ? '0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)'
-      : 'none';
+function progressStamp(at) {
+  if (!at) return null;
+  const date = new Date(at);
+  if (!Number.isFinite(date.getTime())) return null;
 
-    return `<div style="flex: 1; height: 8px; background: ${background}; opacity: ${opacity}; box-shadow: ${shadow};"></div>`;
-  }).join('');
+  return {
+    date: date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }),
+    time: date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  };
 }
 
-function renderQuotaSegments(statuses) {
-  return statuses.map(state => {
-    const filled = state === 'full' || state === 'partial';
-    const background = filled ? 'var(--accent)' : 'var(--bg-panel)';
-    const opacity = state === 'partial' ? '0.4' : (state === 'empty' ? '0.45' : '1');
-    const shadow = state === 'full'
-      ? '0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)'
-      : 'none';
+function renderProgressSegments(entries) {
+  const safeEntries = entries && entries.length ? entries : [];
 
-    return `<div style="flex: 1; height: 8px; background: ${background}; opacity: ${opacity}; box-shadow: ${shadow};"></div>`;
-  }).join('');
+  return `
+    <div class="tinder-progress">
+      <div class="tinder-progress-labels" aria-hidden="true">
+        ${safeEntries.map(entry => {
+          const stamp = progressStamp(entry.at);
+          const filled = entry.status === 'full' || entry.status === 'weak' || entry.status === 'partial';
+          return `
+            <span class="tinder-progress-label ${entry.status} ${filled && stamp ? 'is-filled' : ''}">
+              ${stamp ? `<span>${stamp.date}</span><span>${stamp.time}</span>` : ''}
+            </span>
+          `;
+        }).join('')}
+      </div>
+      <div class="tinder-progress-bars">
+        ${safeEntries.map(entry => `<span class="tinder-progress-segment ${entry.status}"></span>`).join('')}
+      </div>
+    </div>
+  `;
 }
 
 export function renderTinderView() {
@@ -521,7 +590,7 @@ export function renderTinderView() {
       ? `до ${formatShortDateTime(quotaState.deadline)}`
       : '';
     const lastCompletedAt = getLastCompletionAt(leaf);
-    const streak = getDisplayStreakSegments(leaf, Date.now());
+    const progressEntries = getProgressSegmentEntries(leaf, Date.now());
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
@@ -555,13 +624,13 @@ export function renderTinderView() {
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
     return {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, progressEntries, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, progressEntries, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -601,13 +670,13 @@ export function renderTinderView() {
 
             <!-- Полоса прогресса: серия циклов или квота за период -->
             ${isCyclic ? `
-              <div id="tinder-quota-label" style="display: ${isQuota ? 'flex' : 'none'}; position: absolute; bottom: 54px; left: 0; right: 0; justify-content: space-between; align-items: baseline; z-index: 3; pointer-events: none; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+              <div id="tinder-quota-label" style="display: ${isQuota ? 'flex' : 'none'}; position: absolute; bottom: 76px; left: 0; right: 0; justify-content: space-between; align-items: baseline; z-index: 3; pointer-events: none; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
                 <span>${quotaLabel}</span>
                 <span>${quotaPeriodLabel}</span>
               </div>
 
-              <div id="tinder-streak" style="position: absolute; bottom: 40px; left: 0; right: 0; display: flex; gap: 2px; z-index: 3;">
-                ${isQuota ? renderQuotaSegments(getQuotaBarSegments(quotaState)) : renderStreakSegments(streak)}
+              <div id="tinder-streak" style="position: absolute; bottom: 40px; left: 0; right: 0; z-index: 3;">
+                ${renderProgressSegments(progressEntries)}
               </div>
 
               <!-- Время восстановления / следующий приём — по центру картинки -->
@@ -1002,7 +1071,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, streak, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, progressEntries, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1379,7 +1448,7 @@ export function renderTinderView() {
 
       const streakEl = main.querySelector('#tinder-streak');
       if (streakEl) {
-        streakEl.innerHTML = renderStreakSegments(getDisplayStreakSegments(current, Date.now()));
+        streakEl.innerHTML = renderProgressSegments(getProgressSegmentEntries(current, Date.now()));
       }
     };
 

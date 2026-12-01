@@ -340,6 +340,55 @@ export function getQuotaBarSegments(state, max = 10) {
 }
 
 /**
+ * Выполнения внутри активной сессии квоты, по порядку.
+ */
+export function getQuotaSessionEntries(task, now = Date.now()) {
+  const state = getQuotaSessionState(task, now);
+  if (!state || !state.active || !state.startedAt || !state.deadline) return [];
+
+  return countHistoryEntries(task, state.startedAt, state.deadline)
+    .slice()
+    .sort((a, b) => Number(a.at) - Number(b.at));
+}
+
+/**
+ * Сегменты квоты вместе с датами выполнений.
+ * Для сегмента-корзины берём последнее выполнение внутри неё.
+ */
+export function getQuotaProgressSegmentEntries(task, now = Date.now()) {
+  const state = getQuotaSessionState(task, now);
+  if (!state) return [];
+
+  const statuses = getQuotaBarSegments(state);
+  if (!statuses.length) return [];
+
+  const entries = getQuotaSessionEntries(task, now);
+  const count = state.count;
+  const completed = Math.min(state.completed || 0, count);
+
+  return statuses.map((status, index) => {
+    if (status === 'empty') return { status, at: null };
+
+    let at = null;
+
+    if (count <= statuses.length) {
+      const entry = entries[index];
+      if (entry) at = Number(entry.at) || null;
+    } else {
+      const bucketStart = Math.floor((index * count) / statuses.length);
+      const bucketEnd = Math.floor(((index + 1) * count) / statuses.length);
+      const lastIndex = Math.min(completed, bucketEnd) - 1;
+
+      if (lastIndex >= bucketStart && entries[lastIndex]) {
+        at = Number(entries[lastIndex].at) || null;
+      }
+    }
+
+    return { status, at };
+  });
+}
+
+/**
  * Человекочитаемое описание расписания задачи.
  */
 export function getScheduleSummary(task) {

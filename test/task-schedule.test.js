@@ -8,6 +8,7 @@ import {
   getQuotaSessionState,
   ensureQuotaSession,
   getQuotaBarSegments,
+  getQuotaProgressSegmentEntries,
   getScheduleSummary,
   validateQuotaMinGap,
   getMaxMinGapMinutes
@@ -201,4 +202,19 @@ test('schedule summary describes quota and interval', () => {
     getScheduleSummary({ interval: { totalMinutes: 480 } }),
     'каждые 8 ч'
   );
+});
+
+
+test('quota progress entries expose completion timestamps', () => {
+  const task = makeQuotaTask(
+    { count: 3, period: 'day' },
+    [BASE, BASE + H, BASE + 2 * H]
+  );
+  task.quota.sessionStartedAt = BASE;
+  task.quota.sessionDeadline = BASE + 24 * H;
+
+  const entries = getQuotaProgressSegmentEntries(task, BASE + 3 * H);
+
+  assert.deepEqual(entries.map(entry => entry.status), ['full', 'full', 'full']);
+  assert.deepEqual(entries.map(entry => entry.at), [BASE, BASE + H, BASE + 2 * H]);
 });

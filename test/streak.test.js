@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   getStreakSegments,
   getDisplayStreakSegments,
+  getDisplayStreakSegmentEntries,
   STREAK_SEGMENTS
 } from '../src/logic/streak.js';
 
@@ -76,4 +77,17 @@ test('card display starts from the first filled segment', () => {
   assert.equal(display[0], 'full');
   assert.equal(display.filter(status => status === 'full').length, 9);
   assert.equal(display[9], 'empty');
+});
+
+
+test('detailed streak entries keep completion timestamps', () => {
+  const task = makeTask([0, 31]);
+  const entries = getDisplayStreakSegmentEntries(task, BASE + 31 * H);
+
+  assert.equal(entries[0].status, 'full');
+  assert.equal(entries[0].at, BASE);
+  assert.equal(entries[1].status, 'weak');
+  assert.equal(entries[1].at, BASE + 31 * H);
+  assert.equal(entries[2].status, 'empty');
+  assert.equal(entries[2].at, null);
 });

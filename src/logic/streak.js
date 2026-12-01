@@ -7,14 +7,14 @@ const STATUS_WEAK = 'weak';
 const STATUS_MISSED = 'missed';
 const STATUS_EMPTY = 'empty';
 
-function buildStatuses(task, now, includePending) {
+function buildEntries(task, now, includePending) {
   const intervalMinutes = getIntervalMinutes(task);
   const history = getCompletionHistory(task);
 
   if (!intervalMinutes || !history.length) return [];
 
   const intervalMs = intervalMinutes * 60000;
-  const statuses = [STATUS_FULL];
+  const entries = [{ status: STATUS_FULL, at: Number(history[0].at) || null }];
 
   for (let i = 1; i < history.length; i += 1) {
     const previousAt = Number(history[i - 1].at);
@@ -26,13 +26,13 @@ function buildStatuses(task, now, includePending) {
     if (ratio >= 2) {
       const missed = Math.max(0, Math.floor(ratio) - 1);
       for (let missedIndex = 0; missedIndex < missed; missedIndex += 1) {
-        statuses.push(STATUS_MISSED);
+        entries.push({ status: STATUS_MISSED, at: null });
       }
-      statuses.push(STATUS_FULL);
+      entries.push({ status: STATUS_FULL, at: completedAt });
     } else if (ratio >= 1.5) {
-      statuses.push(STATUS_WEAK);
+      entries.push({ status: STATUS_WEAK, at: completedAt });
     } else {
-      statuses.push(STATUS_FULL);
+      entries.push({ status: STATUS_FULL, at: completedAt });
     }
   }
 
@@ -46,17 +46,26 @@ function buildStatuses(task, now, includePending) {
       if (ratio >= 2) {
         const missed = Math.max(0, Math.floor(ratio) - 1);
         for (let missedIndex = 0; missedIndex < missed; missedIndex += 1) {
-          statuses.push(STATUS_MISSED);
+          entries.push({ status: STATUS_MISSED, at: null });
         }
       }
     }
   }
 
-  return statuses;
+  return entries;
 }
 
-function padSegments(statuses, count) {
-  return statuses.concat(Array(Math.max(0, count - statuses.length)).fill(STATUS_EMPTY));
+function buildStatuses(task, now, includePending) {
+  return buildEntries(task, now, includePending).map(entry => entry.status);
+}
+
+function padEntries(entries, count) {
+  return entries.concat(
+    Array(Math.max(0, count - entries.length)).fill(null).map(() => ({
+      status: STATUS_EMPTY,
+      at: null
+    }))
+  );
 }
 
 /**
@@ -70,19 +79,30 @@ export function getStreakSegments(task, now = Date.now(), count = STREAK_SEGMENT
 }
 
 /**
+ * Детализированная шкала для карточки: статус и время выполнения.
+ */
+export function getDisplayStreakSegmentEntries(task, now = Date.now(), count = STREAK_SEGMENTS) {
+  const entries = buildEntries(task, now, false);
+  const window = entries.slice(-count);
+  const firstFilled = window.findIndex(entry => (
+    entry.status === STATUS_FULL || entry.status === STATUS_WEAK
+  ));
+
+  if (firstFilled === -1) {
+    return padEntries([], count);
+  }
+
+  return padEntries(window.slice(firstFilled), count);
+}
+
+/**
  * Шкала для карточки: только завершённые циклы, без текущего ожидания.
  * Начинаем с первого закрашенного сегмента, чтобы длина серии была видна.
  */
 export function getDisplayStreakSegments(task, now = Date.now(), count = STREAK_SEGMENTS) {
-  const statuses = buildStatuses(task, now, false);
-  const window = statuses.slice(-count);
-  const firstFilled = window.findIndex(status => (
-    status === STATUS_FULL || status === STATUS_WEAK
-  ));
+  return getDisplayStreakSegmentEntries(task, now, count).map(entry => entry.status);
+}
 
-  if (firstFilled === -1) {
-    return padSegments([], count);
-  }
-
-  return padSegments(window.slice(firstFilled), count);
+function padSegments(statuses, count) {
+  return statuses.concat(Array(Math.max(0, count - statuses.length)).fill(STATUS_EMPTY));
 }

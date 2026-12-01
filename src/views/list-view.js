@@ -20,10 +20,9 @@ import {
 } from '../logic/list-sorting.js';
 import {
   getQuota,
-  getQuotaSessionState,
-  getQuotaBarSegments
+  getQuotaSessionState
 } from '../logic/task-schedule.js';
-import { getDisplayStreakSegments } from '../logic/streak.js';
+import { getProgressSegmentEntries } from '../logic/progress-segments.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
@@ -64,14 +63,14 @@ function escapeHtml(value) {
 function renderMiniProgress(task) {
   if (task.type !== 'cyclic') return '';
 
-  const quota = getQuota(task);
-  const states = quota
-    ? getQuotaBarSegments(getQuotaSessionState(task, Date.now()))
-    : getDisplayStreakSegments(task, Date.now());
+  const entries = getProgressSegmentEntries(task, Date.now());
 
   return `
     <div class="list-row-progress" aria-hidden="true">
-      ${states.map(state => `<span class="${state}"></span>`).join('')}
+      ${entries.map(entry => {
+        const stamp = entry.at ? formatShortDateTime(entry.at) : '';
+        return `<span class="${entry.status}"${stamp ? ` title="${escapeHtml(stamp)}"` : ''}></span>`;
+      }).join('')}
     </div>
   `;
 }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   buildTaskRating,
   summarizeTimeProfile,
-  sourceLabel
+  sourceLabel,
+  getRatingTimeScore
 } from '../src/logic/task-rating.js';
 import { renderRatingBreakdown } from '../src/views/task-rating-view.js';
 
@@ -149,4 +150,13 @@ test('rating breakdown shows formula, time and modifiers', () => {
   assert.equal(html.includes('эквалайзер'), false);
   assert.equal(html.includes('Кулдаун'), false);
   assert.equal(html.includes('rating-modal-overlay'), false);
+});
+
+
+test('rating time score matches Tinder sorting after calibration', () => {
+  assert.equal(getRatingTimeScore({ timeScore: 3, sortTimeScore: 8 }), 8);
+  assert.equal(getRatingTimeScore({ timeScore: 3, sortTimeScore: null }), 3);
+  assert.equal(getRatingTimeScore({ timeScore: 3 }), 3);
+  assert.equal(getRatingTimeScore({ sortTimeScore: 'bad', timeScore: 4 }), 4);
+  assert.equal(getRatingTimeScore(null), 5);
 });

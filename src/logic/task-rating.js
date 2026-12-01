@@ -34,6 +34,24 @@ export function sourceLabel(source) {
 }
 
 /**
+ * Ровно то же время, что использует сортировка Тиндера:
+ * калиброванная скорость важнее старой оценки.
+ */
+export function getRatingTimeScore(task) {
+  const calibrated = task && task.sortTimeScore;
+  if (calibrated !== null && calibrated !== undefined) {
+    const value = Number(calibrated);
+    if (Number.isFinite(value)) return value;
+  }
+
+  const raw = task && task.timeScore;
+  if (raw === null || raw === undefined || raw === '') return 5;
+
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : 5;
+}
+
+/**
  * Единый рейтинг карточки: те же веса, что и у сортировки Тиндера.
  * Кулдаун, бонус и таймер возвращаются отдельно, чтобы базовая цифра
  * не менялась от минутных пересчётов колоды.

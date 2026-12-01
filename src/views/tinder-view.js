@@ -13,7 +13,7 @@ import {
   getDifficultyBreakdown,
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
-import { buildTaskRating, summarizeTimeProfile } from '../logic/task-rating.js';
+import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -730,7 +730,10 @@ export function renderTinderView() {
   function buildTaskCardContext(leaf, index) {
     const path = leaf.path.slice(1, -1).join(' / ');
     const leafPriority = priorityResolver.resolve(leaf.id);
-    const leafTimeScore = Number.isFinite(leaf.timeScore) ? leaf.timeScore : 5;
+    const calibratedTimeScore = leaf.sortTimeScore !== null && leaf.sortTimeScore !== undefined
+      ? Number(leaf.sortTimeScore)
+      : null;
+    const leafTimeScore = getRatingTimeScore(leaf);
     const leafDifficulty = getEffectiveDifficulty(leaf);
     const isCyclic = leaf.type === 'cyclic';
     const quota = getQuota(leaf);
@@ -783,7 +786,8 @@ export function renderTinderView() {
     const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
     const canComplete = leaf.type === 'single' || (isCyclic && !isQuotaBlocked);
     const timeIsActual = getAverageActualMinutes(leaf) !== null;
-    const timeIsCalibrated = !!(leaf.duration && leaf.duration.calibrated);
+    const timeIsCalibrated = !!(leaf.duration && leaf.duration.calibrated)
+      || Number.isFinite(calibratedTimeScore);
     const timeSource = timeIsActual ? 'факт' : (timeIsCalibrated ? 'калибровка' : 'оценка');
     const timeSourceClass = timeIsActual ? 'is-fact' : (timeIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyIsActual = getDifficultyRatings(leaf).length > 0;
@@ -792,9 +796,11 @@ export function renderTinderView() {
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
     const timeSummary = summarizeTimeProfile(timeProfile);
+    // Бонус восстановления уже входит в cooldown.multiplier (1.25),
+    // поэтому в разборе отделяем его от самого множителя восстановления.
     const cooldownMultiplier = isQuota
       ? (isQuotaDone ? 0 : (isQuotaGap ? 0.5 : 1))
-      : (cooldown ? cooldown.multiplier : 1);
+      : (cooldown ? Math.min(1, cooldown.multiplier) : 1);
     const timerBoost = timerIsRunning ? 2000 : (timerIsPaused ? 1000 : 0);
     const importanceSource = priorityResolver.source
       ? priorityResolver.source(leaf.id)

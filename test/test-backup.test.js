@@ -131,28 +131,28 @@ test('Tinder order per mood is predictable', () => {
   assert.deepEqual(moodOrder(nav, moods.get('tired')), [
     'task-bonus',
     'task-streak-21',
-    'task-calibrated',
-    'task-streak-41',
     'task-streak-61',
-    'task-streak-31',
-    'task-single',
+    'task-streak-41',
     'task-no-bonus',
+    'task-streak-31',
+    'task-calibrated',
+    'task-single',
     'task-subjective',
     'task-cooldown-50',
     'task-cooldown-0'
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'task-hidden',
+    'task-single',
+    'task-no-bonus',
     'task-bonus',
     'task-streak-21',
-    'task-no-bonus',
-    'task-single',
     'task-streak-31',
+    'task-hidden',
+    'task-subjective',
     'task-streak-41',
     'task-streak-61',
     'task-calibrated',
-    'task-subjective',
     'task-cooldown-50',
     'task-cooldown-0'
   ]);

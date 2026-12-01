@@ -76,7 +76,7 @@ test('sorting summary explains preferences in plain words', () => {
   );
 });
 
-test('custom mood weights are kept while directions stay fixed', () => {
+test('custom mood weights and directions are kept', () => {
   const sorting = getMoodSorting({
     sorting: {
       weights: { importance: 1, time: 0, difficulty: 0 },
@@ -85,7 +85,7 @@ test('custom mood weights are kept while directions stay fixed', () => {
   });
 
   assert.equal(scoreTask({ importance: 7, timeScore: 10, difficulty: 10 }, sorting), 7);
-  assert.equal(sorting.directions.time, -1);
+  assert.equal(sorting.directions.time, 1);
   assert.equal(sorting.directions.importance, 1);
   assert.equal(sorting.directions.difficulty, -1);
 });

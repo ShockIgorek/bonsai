@@ -127,6 +127,7 @@ test('rating breakdown shows formula, time and modifiers', () => {
     taskName: 'Задача',
     taskPath: 'Дом / Дела',
     moodName: 'Норма',
+    tempoSummary: 'Сейчас выше: важное, короткое, простое.',
     rating,
     profile: baseProfile(),
     summary: summarizeTimeProfile(baseProfile()),
@@ -142,6 +143,10 @@ test('rating breakdown shows formula, time and modifiers', () => {
   assert.ok(html.includes('Почему такой рейтинг?'));
   assert.ok(html.includes('6.7'));
   assert.ok(html.includes('Что повлияло на цифру'));
+  assert.ok(html.includes('Сейчас выше: важное, короткое, простое.'));
+  assert.ok(html.includes('Это не универсальное правило'));
+  assert.ok(html.includes('Простое поднимает место'));
+  assert.equal(html.includes('Чем проще'), false);
   assert.ok(html.includes('Когда лучше делать'));
   assert.ok(html.includes('Что меняет порядок карточек'));
   assert.ok(html.includes('Положение в очереди'));
@@ -159,4 +164,36 @@ test('rating time score matches Tinder sorting after calibration', () => {
   assert.equal(getRatingTimeScore({ timeScore: 3 }), 3);
   assert.equal(getRatingTimeScore({ sortTimeScore: 'bad', timeScore: 4 }), 4);
   assert.equal(getRatingTimeScore(null), 5);
+});
+
+
+test('difficulty hint changes when hard-first tempo is learned', () => {
+  const base = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  }, {
+    weights: { importance: 0.6, time: 0.25, difficulty: 0.15 },
+    directions: { importance: 1, time: -1, difficulty: 1 }
+  });
+
+  const html = renderRatingBreakdown({
+    taskName: 'Задача',
+    taskPath: 'Дом',
+    moodName: 'Норма',
+    tempoSummary: 'Сейчас выше: важное, короткое, сложное.',
+    rating: base,
+    profile: baseProfile(),
+    summary: summarizeTimeProfile(baseProfile()),
+    criteriaMeta: {
+      importance: { source: 'mood' },
+      time: { source: 'fact', durationLabel: '30 мин' },
+      difficulty: { source: 'estimate' }
+    },
+    modifiers: {},
+    facts: []
+  });
+
+  assert.ok(html.includes('Сложное поднимает место'));
+  assert.equal(html.includes('Простое поднимает место'), false);
 });

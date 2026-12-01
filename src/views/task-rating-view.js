@@ -17,17 +17,32 @@ function formatContribution(value) {
 }
 
 const DIRECTION_HINTS = {
-  importance: 'Чем важнее, тем выше',
-  time: 'Чем короче, тем выше',
-  difficulty: 'Чем проще, тем выше'
+  importance: {
+    '1': 'Важное поднимает место',
+    '-1': 'Менее важное поднимает место'
+  },
+  time: {
+    '1': 'Длинное поднимает место',
+    '-1': 'Короткое поднимает место'
+  },
+  difficulty: {
+    '1': 'Сложное поднимает место',
+    '-1': 'Простое поднимает место'
+  }
 };
+
+function directionHint(criterion) {
+  const hints = DIRECTION_HINTS[criterion.key];
+  if (!hints) return 'Выше — значит важнее для колоды';
+  return hints[criterion.direction > 0 ? '1' : '-1'];
+}
 
 function renderCriterion(criterion, meta) {
   const source = meta && meta.source ? sourceLabel(meta.source) : '';
   const rawLabel = criterion.key === 'time'
     ? meta.durationLabel || criterion.raw.toFixed(1)
     : criterion.raw.toFixed(1);
-  const hint = DIRECTION_HINTS[criterion.key] || 'Чем выше, тем лучше';
+  const hint = directionHint(criterion);
 
   return `
     <div class="rating-criterion">
@@ -241,6 +256,17 @@ export function renderRatingBreakdown(data) {
 
         <div class="rating-section">
           <div class="rating-section-title">Что повлияло на цифру</div>
+          ${data.tempoSummary ? `
+            <div class="rating-tempo-note">
+              <strong>${escapeHtml(data.tempoSummary)}</strong>
+              <span>Это не универсальное правило — приложение подстраивается под ваши выборы.</span>
+              ${data.canResetTempo ? `
+                <button class="rating-tempo-reset" type="button" data-action="reset-tempo">
+                  Сбросить темп
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
           ${criteria}
         </div>
 
@@ -296,6 +322,17 @@ export function openTaskRatingModal(data) {
   overlay.querySelectorAll('[data-action="close"]').forEach(button => {
     button.addEventListener('click', close);
   });
+
+  overlay.querySelector('[data-action="reset-tempo"]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!window.confirm('Сбросить личный темп? Приложение снова начнёт учиться по новым выборам.')) {
+      return;
+    }
+    if (typeof data.onResetTempo === 'function') data.onResetTempo();
+    close();
+  });
+
   overlay.addEventListener('click', event => {
     if (event.target === overlay) close();
   });

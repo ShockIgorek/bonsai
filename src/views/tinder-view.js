@@ -14,6 +14,8 @@ import {
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
 import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
+import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
+import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -636,6 +638,43 @@ export function renderTinderView() {
     return result.sort((a, b) => score(b) - score(a));
   }
 
+  /**
+   * Личный темп: если пользователь ушёл глубже в колоду и выполнил
+   * задачу, которая сложнее/дольше верхних, это слабый сигнал в пользу
+   * «сначала сложное/длинное». И наоборот.
+   */
+  function recordTempoEvidence() {
+    try {
+      if (!activeMood || leaves.length < 2) return;
+
+      const completed = {
+        timeScore: getRatingTimeScore(leaves[currentIndex]),
+        difficulty: getEffectiveDifficulty(leaves[currentIndex])
+      };
+      const others = leaves
+        .filter((_, index) => index !== currentIndex)
+        .map(item => ({
+          timeScore: getRatingTimeScore(item),
+          difficulty: getEffectiveDifficulty(item)
+        }));
+      const evidence = buildTempoEvidence(completed, others, {
+        depth: currentIndex / Math.max(1, leaves.length - 1)
+      });
+      if (!evidence) return;
+
+      const next = applyTempoEvidence(sorting, evidence);
+      if (!next) return;
+
+      const saved = saveMoodSorting(activeMoodId, next);
+      if (saved) {
+        activeMood.sorting = saved;
+        sorting = getMoodSorting(activeMood);
+      }
+    } catch (err) {
+      console.warn('Не удалось обновить личный темп', err);
+    }
+  }
+
   let leaves = collectLeaves();
   let currentIndex = leaves.length ? 0 : -1;
 
@@ -819,6 +858,15 @@ export function renderTinderView() {
       taskName: leaf.name,
       taskPath: leaf.path.slice(1).join(' / '),
       moodName: activeMood ? activeMood.name : '',
+      tempoSummary: getTempoSummary(sorting.directions),
+      canResetTempo: !!(sorting.tempo && sorting.tempo.evidence > 0),
+      onResetTempo: () => {
+        const saved = resetMoodTempo(activeMoodId);
+        if (!saved) return;
+        activeMood.sorting = saved;
+        sorting = getMoodSorting(activeMood);
+        render();
+      },
       rating,
       profile: timeProfile,
       summary: timeSummary,
@@ -1482,6 +1530,7 @@ export function renderTinderView() {
 
       import('./completion-modal.js').then(({ openCompletionModal }) => {
         openCompletionModal(leaf, activeMoodId, () => {
+          recordTempoEvidence();
           advanceAfterCompletion(completedId, nextId);
           render();
         }, { forceQuotaRestart });
@@ -1508,6 +1557,7 @@ export function renderTinderView() {
       try {
         if (getTimerForTask(leaf.id)) stopTimer(leaf.id);
         await completeSingleTask(leaf, activeMoodId);
+        recordTempoEvidence();
         advanceAfterCompletion(completedId, nextId);
         render();
       } catch (err) {

@@ -1,6 +1,7 @@
 import { getMoods, saveMoods } from './moods-store.js';
 import { DEFAULT_SORTING } from '../logic/tinder-ranking.js';
 import { getDefaultPreset, getSortingPreset } from '../logic/sorting-presets.js';
+import { normalizeTempo, directionsFromTempo } from '../logic/tempo-profile.js';
 
 const CRITERIA = ['importance', 'time', 'difficulty'];
 
@@ -37,17 +38,32 @@ export function normalizeSortingConfig(config = {}) {
     normalizedWeights[criterion] = round(weights[criterion] / total);
   }
 
+  const tempo = normalizeTempo(config.tempo);
+  const sourceBase = config.baseDirections && typeof config.baseDirections === 'object'
+    ? config.baseDirections
+    : sourceDirections;
+  const baseDirections = {};
+  for (const criterion of CRITERIA) {
+    const raw = sourceBase[criterion];
+    baseDirections[criterion] = raw === undefined || raw === null || raw === ''
+      ? DEFAULT_SORTING.directions[criterion]
+      : (Number(raw) < 0 ? -1 : 1);
+  }
+
+  const learnedDirections = directionsFromTempo(tempo, baseDirections);
   const directions = {};
   for (const criterion of CRITERIA) {
     const raw = sourceDirections[criterion];
     directions[criterion] = raw === undefined || raw === null || raw === ''
-      ? DEFAULT_SORTING.directions[criterion]
+      ? learnedDirections[criterion]
       : (Number(raw) < 0 ? -1 : 1);
   }
 
   return {
     weights: normalizedWeights,
     directions,
+    baseDirections,
+    tempo,
     presetId: config.presetId || null
   };
 }
@@ -75,6 +91,33 @@ export function applySortingPreset(moodId, presetId) {
     directions: preset.directions,
     presetId: preset.id
   });
+}
+
+export function resetMoodTempo(moodId) {
+  const moods = getMoods();
+  const index = moods.findIndex(mood => mood.id === moodId);
+  if (index === -1) return null;
+
+  const mood = moods[index];
+  if (!mood.sorting || !mood.sorting.tempo || !mood.sorting.tempo.evidence) {
+    return null;
+  }
+
+  const base = mood.sorting.baseDirections
+    || mood.sorting.directions
+    || DEFAULT_SORTING.directions;
+
+  const normalized = normalizeSortingConfig({
+    weights: mood.sorting.weights,
+    directions: base,
+    baseDirections: base,
+    tempo: null,
+    presetId: mood.sorting.presetId || null
+  });
+
+  moods[index] = { ...mood, sorting: normalized };
+  saveMoods(moods);
+  return normalized;
 }
 
 export function resetMoodSorting(moodId) {

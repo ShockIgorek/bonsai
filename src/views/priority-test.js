@@ -184,6 +184,8 @@ export function openPriorityTest(mood, onDone) {
       const saved = saveMoodSorting(mood.id, {
         weights: nextWeights,
         directions: sorting.directions,
+        baseDirections: sorting.baseDirections,
+        tempo: sorting.tempo,
         presetId: null
       });
       if (saved) mood.sorting = saved;

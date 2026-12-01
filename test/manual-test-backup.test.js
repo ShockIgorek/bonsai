@@ -112,39 +112,39 @@ test('manual test backup order is stable and predictable', () => {
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('tired')), [
+    'test-nested-b',
+    'test-nested-a',
     'test-quick-easy',
+    'test-anchor-a',
     'test-cooldown',
     'test-streak',
-    'test-anchor-a',
-    'test-nested-a',
-    'test-timer',
-    'test-nested-b',
     'test-long-easy',
+    'test-unimportant',
+    'test-timer',
+    'test-single',
     'test-calibrated',
     'test-important',
-    'test-single',
-    'test-unimportant',
-    'test-quick-hard',
     'test-anchor-b',
+    'test-quick-hard',
     'test-long-hard'
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'test-hidden',
+    'test-long-hard',
     'test-important',
+    'test-anchor-b',
+    'test-quick-hard',
+    'test-single',
+    'test-hidden',
+    'test-long-easy',
+    'test-timer',
+    'test-calibrated',
     'test-cooldown',
     'test-streak',
-    'test-single',
-    'test-timer',
-    'test-long-easy',
     'test-anchor-a',
     'test-nested-a',
-    'test-quick-easy',
+    'test-unimportant',
     'test-nested-b',
-    'test-calibrated',
-    'test-quick-hard',
-    'test-anchor-b',
-    'test-long-hard',
-    'test-unimportant'
+    'test-quick-easy'
   ]);
 });

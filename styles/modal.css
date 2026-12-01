@@ -829,6 +829,48 @@
   color: var(--text-muted);
 }
 
+.rating-tempo-note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-main));
+}
+
+.rating-tempo-note strong {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.rating-tempo-note span {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.rating-tempo-reset {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rating-tempo-reset:hover {
+  border-color: var(--accent);
+  color: var(--text-main);
+}
+
 .rating-criterion {
   padding: 10px 12px;
   border: 1px solid var(--border);

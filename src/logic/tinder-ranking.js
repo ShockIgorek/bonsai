@@ -1,3 +1,5 @@
+import { normalizeTempo } from './tempo-profile.js';
+
 export const DEFAULT_SORTING = {
   weights: {
     importance: 0.6,
@@ -87,8 +89,10 @@ export function getMoodSorting(mood) {
 
   return {
     weights: normalizeWeights(custom.weights),
-    // Ручная настройка направлений убрана: важное, короткое, лёгкое.
-    directions: { ...DEFAULT_SORTING.directions }
+    // Направления могут быть заданы пресетом или выучены личным темпом.
+    directions: normalizeDirections(custom.directions),
+    baseDirections: normalizeDirections(custom.baseDirections || custom.directions),
+    tempo: normalizeTempo(custom.tempo)
   };
 }
 

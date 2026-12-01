@@ -828,22 +828,22 @@ export function renderTinderView() {
       },
       modifiers: {
         cooldownNote: isQuota
-          ? (isQuotaGap ? 'минимальный интервал между выполнениями' : 'квота не снижает приоритет')
-          : (isCooling ? 'задача ещё восстанавливается' : 'задача восстановлена')
+          ? (isQuotaGap ? 'Сейчас действует минимальный интервал между выполнениями.' : 'План на период не снижает приоритет.')
+          : (isCooling ? 'Пока задача восстанавливается, карточка идёт ниже.' : 'Задача уже восстановилась.')
       },
       facts: [
-        { label: 'Тип', value: leaf.type === 'cyclic' ? 'циклическая' : 'одноразовая' },
+        { label: 'Тип задачи', value: leaf.type === 'cyclic' ? 'циклическая' : 'одноразовая' },
         { label: 'Статус', value: taskStatusLabel },
         { label: 'Длительность', value: formatTaskDuration(leaf.duration) },
         {
           label: 'Сложность',
           value: difficultyBreakdown.objective === null
-            ? `${difficultyBreakdown.subjective.toFixed(1)} · оценка`
-            : `${difficultyBreakdown.subjective.toFixed(1)} + ${difficultyBreakdown.objective.toFixed(1)} → ${difficultyBreakdown.effective.toFixed(1)}`
+            ? `оценка ${difficultyBreakdown.subjective.toFixed(1)}`
+            : `оценка ${difficultyBreakdown.subjective.toFixed(1)} + факт ${difficultyBreakdown.objective.toFixed(1)} → ${difficultyBreakdown.effective.toFixed(1)}`
         },
         {
-          label: 'Точки времени',
-          value: `${timeSummary.actualCount} факт · ${timeSummary.subjectiveCount} субъект.`
+          label: 'Наблюдения времени',
+          value: `реальных: ${timeSummary.actualCount} · предположений: ${timeSummary.subjectiveCount}`
         },
         { label: 'Путь', value: leaf.path.slice(1, -1).join(' / ') || 'корень' }
       ],

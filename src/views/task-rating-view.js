@@ -16,12 +16,18 @@ function formatContribution(value) {
   return number.toFixed(2);
 }
 
+const DIRECTION_HINTS = {
+  importance: 'Чем важнее, тем выше',
+  time: 'Чем короче, тем выше',
+  difficulty: 'Чем проще, тем выше'
+};
+
 function renderCriterion(criterion, meta) {
   const source = meta && meta.source ? sourceLabel(meta.source) : '';
-  const direction = `${criterion.directionLabel} — лучше`;
   const rawLabel = criterion.key === 'time'
     ? meta.durationLabel || criterion.raw.toFixed(1)
     : criterion.raw.toFixed(1);
+  const hint = DIRECTION_HINTS[criterion.key] || 'Чем выше, тем лучше';
 
   return `
     <div class="rating-criterion">
@@ -30,21 +36,62 @@ function renderCriterion(criterion, meta) {
         <span class="rating-criterion-raw">${escapeHtml(rawLabel)}</span>
       </div>
       <div class="rating-bar" aria-hidden="true">
-        <span class="rating-bar-fill" style="width:${Math.max(2, Math.min(100, criterion.raw * 10))}%;"></span>
+        <span class="rating-bar-fill" style="width:${Math.max(2, Math.min(100, criterion.directed * 10))}%;"></span>
       </div>
       <div class="rating-criterion-foot">
-        <span>${escapeHtml(direction)}</span>
+        <span>${escapeHtml(hint)}</span>
         <span>вес ${criterion.sharePercent}%${source ? ` · ${escapeHtml(source)}` : ''}</span>
       </div>
       <div class="rating-criterion-formula">
-        ${criterion.direction > 0 ? '' : `10 − ${criterion.raw.toFixed(1)} = `}
-        <strong>${criterion.directed.toFixed(2)}</strong>
-        <span>× ${criterion.sharePercent}%</span>
-        <span class="rating-equals">=</span>
+        <span class="rating-formula-prefix">В рейтинг:</span>
+        <strong>${criterion.directed.toFixed(1)}</strong>
+        <span>× ${criterion.sharePercent}% =</span>
         <strong>${formatContribution(criterion.contribution)}</strong>
       </div>
     </div>
   `;
+}
+
+function queueState(rating) {
+  if (rating.quotaDone) {
+    return {
+      label: 'в конце',
+      note: 'План на период выполнен — карточка ждёт следующий период.'
+    };
+  }
+
+  if (rating.timerBoost >= 2000) {
+    return {
+      label: 'в начале',
+      note: 'Таймер идёт, поэтому задача стоит первой.'
+    };
+  }
+
+  if (rating.timerBoost >= 1000) {
+    return {
+      label: 'в начале',
+      note: 'Таймер на паузе, поэтому задача идёт сразу после активного таймера.'
+    };
+  }
+
+  if (rating.bonusActive) {
+    return {
+      label: 'выше обычного',
+      note: 'После восстановления действует бонус +25%.'
+    };
+  }
+
+  if (rating.cooldownMultiplier < 1) {
+    return {
+      label: 'ниже обычного',
+      note: 'Задача ещё восстанавливается, поэтому показывается реже.'
+    };
+  }
+
+  return {
+    label: 'обычное',
+    note: 'Сейчас ничего не меняет порядок карточек.'
+  };
 }
 
 function renderModifiers(rating, modifiers) {
@@ -52,33 +99,39 @@ function renderModifiers(rating, modifiers) {
 
   if (rating.cooldownMultiplier !== 1) {
     rows.push({
-      label: 'Кулдаун',
+      label: 'Восстановление',
       value: `× ${rating.cooldownMultiplier}`,
-      note: modifiers.cooldownNote || 'задача ещё восстанавливается'
+      note: modifiers.cooldownNote || 'Пока задача восстанавливается, карточка идёт ниже.'
     });
   } else {
-    rows.push({ label: 'Кулдаун', value: '× 1', note: 'не снижает приоритет' });
+    rows.push({
+      label: 'Восстановление',
+      value: 'не мешает',
+      note: 'Задача уже восстановилась.'
+    });
   }
 
   rows.push({
-    label: 'Бонус восстановления',
-    value: rating.bonusActive ? '× 1.25' : '× 1',
-    note: rating.bonusActive ? 'действует после восстановления' : 'сейчас не действует'
+    label: 'Бонус после восстановления',
+    value: rating.bonusActive ? '+25%' : 'нет',
+    note: rating.bonusActive
+      ? 'Поднимает карточку выше обычного.'
+      : 'Сейчас не действует.'
   });
 
   rows.push({
     label: 'Таймер',
-    value: rating.timerBoost > 0 ? `+ ${rating.timerBoost}` : '0',
+    value: rating.timerBoost > 0 ? 'в начале' : 'нет',
     note: rating.timerBoost > 0
-      ? 'поднимает в начало колоды'
-      : 'таймер не запущен'
+      ? 'Запущенный таймер поднимает задачу в начало колоды.'
+      : 'Таймер не запущен.'
   });
 
   if (rating.quotaDone) {
     rows.push({
-      label: 'Квота',
-      value: 'в конец',
-      note: 'квота на период закрыта'
+      label: 'План на период',
+      value: 'выполнен',
+      note: 'Карточка уходит в конец, пока не начнётся новый период.'
     });
   }
 
@@ -95,7 +148,7 @@ function renderTimeSection(profile, summary, eqOptions) {
   if (!summary.hasData) {
     return `
       <div class="rating-empty">
-        Пока нет точек времени. Выполни задачу или пройди калибровку — здесь появится кривая предпочтений.
+        Пока нет наблюдений за временем. Выполни задачу или пройди калибровку — здесь появится график удобного времени.
       </div>
     `;
   }
@@ -108,29 +161,34 @@ function renderTimeSection(profile, summary, eqOptions) {
       <div class="rating-time-item">
         <span class="rating-time-label">Сейчас</span>
         <span class="rating-time-value">${summary.currentLabel}</span>
-        <span class="rating-time-note">совпадение ${summary.currentFit}%</span>
+        <span class="rating-time-note">подходит на ${summary.currentFit}%</span>
       </div>
       <div class="rating-time-item">
-        <span class="rating-time-label">Лучшее время</span>
+        <span class="rating-time-label">Удобнее всего</span>
         <span class="rating-time-value">${summary.peakLabel}</span>
-        <span class="rating-time-note">пик кривой ${summary.peakFit}%</span>
+        <span class="rating-time-note">лучший момент дня</span>
       </div>
       <div class="rating-time-item">
-        <span class="rating-time-label">Точки</span>
-        <span class="rating-time-value">${summary.actualCount} + ${summary.subjectiveCount}</span>
-        <span class="rating-time-note">факт + субъективные</span>
+        <span class="rating-time-label">Реальные выполнения</span>
+        <span class="rating-time-value">${summary.actualCount}</span>
+        <span class="rating-time-note">по ним строится график</span>
       </div>
       <div class="rating-time-item">
-        <span class="rating-time-label">Профиль</span>
-        <span class="rating-time-value">${summary.useMoodOnly ? 'настроения' : 'общий'}</span>
-        <span class="rating-time-note">${summary.useMoodOnly ? 'достаточно фактов настроения' : 'с усилением активного настроения'}</span>
+        <span class="rating-time-label">Предположения</span>
+        <span class="rating-time-value">${summary.subjectiveCount}</span>
+        <span class="rating-time-note">из калибровки времени</span>
       </div>
+    </div>
+    <div class="rating-section-hint">
+      ${summary.useMoodOnly
+        ? 'Учтены реальные выполнения именно для этого настроения.'
+        : 'Учтены все реальные выполнения, а предположения активного настроения усилены.'}
     </div>
   `;
 }
 
 /**
- * Разбор рейтинга: формула, источники, время суток и поправки колоды.
+ * Разбор рейтинга: формула, источники, удобное время и влияние на очередь.
  * Чистая функция, чтобы её можно было проверять без DOM.
  */
 export function renderRatingBreakdown(data) {
@@ -142,6 +200,18 @@ export function renderRatingBreakdown(data) {
       : {};
     return renderCriterion(criterion, meta);
   }).join('');
+
+  const formulaOrder = ['importance', 'time', 'difficulty'];
+  const formulaCriteria = rating.criteria
+    .slice()
+    .sort((a, b) => formulaOrder.indexOf(a.key) - formulaOrder.indexOf(b.key));
+  const formula = formulaCriteria.map(criterion => `
+    <span class="rating-formula-part">
+      <strong>${formatContribution(criterion.contribution)}</strong>
+      ${escapeHtml(criterion.label.toLowerCase())}
+    </span>
+  `).join('<span class="rating-formula-plus"> + </span>');
+  const queue = queueState(rating);
 
   return `
     <div class="modal-card rating-modal-card">
@@ -158,43 +228,44 @@ export function renderRatingBreakdown(data) {
         <div class="rating-hero">
           <div class="rating-hero-value">${rating.base.toFixed(1)}</div>
           <div class="rating-hero-copy">
-            <div class="rating-hero-label">из 10 · базовый рейтинг</div>
+            <div class="rating-hero-label">из 10 · общий рейтинг</div>
             <div class="rating-hero-formula">
-              ${rating.criteria.map(criterion => formatContribution(criterion.contribution)).join(' + ')}
-              <span>= ${rating.baseExact.toFixed(2)}</span>
+              ${formula}
+              <span class="rating-formula-equals">= ${rating.baseExact.toFixed(2)}</span>
             </div>
             <div class="rating-hero-note">
-              ${escapeHtml(data.moodName ? `Веса настроения «${data.moodName}»` : 'Текущие веса сортировки')}
+              ${escapeHtml(data.moodName ? `Для настроения «${data.moodName}»` : 'Для текущего настроения')}
             </div>
           </div>
         </div>
 
         <div class="rating-section">
-          <div class="rating-section-title">Из чего складывается</div>
+          <div class="rating-section-title">Что повлияло на цифру</div>
           ${criteria}
         </div>
 
         <div class="rating-section">
-          <div class="rating-section-title">Время суток и эквалайзер</div>
+          <div class="rating-section-title">Когда лучше делать</div>
           ${renderTimeSection(data.profile, summary, data.eqOptions || { interactive: true })}
         </div>
 
         <div class="rating-section">
-          <div class="rating-section-title">Поправки колоды</div>
+          <div class="rating-section-title">Что меняет порядок карточек</div>
           <div class="rating-modifiers">
             ${renderModifiers(rating, data.modifiers || {})}
           </div>
           <div class="rating-deck-result">
-            <span>Итог для сортировки</span>
-            <strong>${rating.deckScore.toFixed(2)}</strong>
+            <span>Положение в очереди</span>
+            <strong>${escapeHtml(queue.label)}</strong>
           </div>
+          <div class="rating-section-hint">${escapeHtml(queue.note)}</div>
           <div class="rating-section-hint">
-            Базовая цифра на карточке не включает кулдаун, бонус и таймер — они меняются каждую минуту.
+            Цифра на карточке — базовая. Восстановление, бонус и таймер меняют только порядок карточек.
           </div>
         </div>
 
         <div class="rating-section">
-          <div class="rating-section-title">Полезное</div>
+          <div class="rating-section-title">Дополнительно</div>
           <div class="rating-facts">
             ${data.facts.map(fact => `
               <div class="rating-fact">

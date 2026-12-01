@@ -140,10 +140,13 @@ test('rating breakdown shows formula, time and modifiers', () => {
 
   assert.ok(html.includes('Почему такой рейтинг?'));
   assert.ok(html.includes('6.7'));
-  assert.ok(html.includes('Из чего складывается'));
-  assert.ok(html.includes('Время суток и эквалайзер'));
-  assert.ok(html.includes('Поправки колоды'));
+  assert.ok(html.includes('Что повлияло на цифру'));
+  assert.ok(html.includes('Когда лучше делать'));
+  assert.ok(html.includes('Что меняет порядок карточек'));
+  assert.ok(html.includes('Положение в очереди'));
   assert.ok(html.includes('30 мин'));
   assert.ok(html.includes('× 0.5'));
-  assert.ok(html.includes('rating-modal-overlay') === false);
+  assert.equal(html.includes('эквалайзер'), false);
+  assert.equal(html.includes('Кулдаун'), false);
+  assert.equal(html.includes('rating-modal-overlay'), false);
 });

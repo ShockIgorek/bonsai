@@ -789,8 +789,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rating-hero-formula span {
+.rating-hero-formula .rating-formula-part {
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.rating-hero-formula .rating-formula-part strong {
   color: var(--accent);
+}
+
+.rating-hero-formula .rating-formula-plus {
+  color: var(--text-muted);
+}
+
+.rating-hero-formula .rating-formula-equals {
+  color: var(--accent);
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .rating-hero-note {
@@ -1014,7 +1029,9 @@
 
 .rating-deck-result strong {
   color: var(--accent);
-  font-size: 18px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 

@@ -106,6 +106,7 @@ export function renderTimeEq(profile, options = {}) {
     const delay = animate ? `style="animation-delay:${0.12 + index * 0.025}s"` : '';
     return `
       <g class="time-eq-point ${subjective ? 'is-subjective' : 'is-objective'} ${animate ? 'is-animated' : ''}" ${delay}>
+        <line class="time-eq-drop" x1="${x.toFixed(2)}" y1="${(y + 2.6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${AXIS_Y}" />
         <line x1="${x.toFixed(2)}" y1="${(y - 2.6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(y + 2.6).toFixed(2)}" />
       </g>
     `;

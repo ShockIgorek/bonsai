@@ -67,7 +67,7 @@ function renderCriterion(criterion, meta) {
   `;
 }
 
-function queueState(rating) {
+function queueState(rating, modifiers = {}) {
   if (rating.quotaDone) {
     return {
       label: 'в конце',
@@ -86,6 +86,16 @@ function queueState(rating) {
     return {
       label: 'в начале',
       note: 'Таймер на паузе, поэтому задача идёт сразу после активного таймера.'
+    };
+  }
+
+  if (rating.connectionBonus > 0) {
+    const from = modifiers.connection && modifiers.connection.fromTaskName;
+    return {
+      label: 'выше обычного',
+      note: from
+        ? `После «${from}» сработал бонус серии.`
+        : 'Сработал бонус серии.'
     };
   }
 
@@ -141,6 +151,17 @@ function renderModifiers(rating, modifiers) {
       ? 'Запущенный таймер поднимает задачу в начало колоды.'
       : 'Таймер не запущен.'
   });
+
+  if (rating.connectionBonus > 0) {
+    const connection = modifiers.connection || {};
+    rows.push({
+      label: 'Связь',
+      value: `+${rating.connectionBonus.toFixed(1)}`,
+      note: connection.fromTaskName
+        ? `Часто идёт после «${connection.fromTaskName}». Паттерн повторялся ${connection.count} раз.`
+        : 'Сработал бонус серии.'
+    });
+  }
 
   if (rating.quotaDone) {
     rows.push({
@@ -226,7 +247,7 @@ export function renderRatingBreakdown(data) {
       ${escapeHtml(criterion.label.toLowerCase())}
     </span>
   `).join('<span class="rating-formula-plus"> + </span>');
-  const queue = queueState(rating);
+  const queue = queueState(rating, data.modifiers || {});
 
   return `
     <div class="modal-card rating-modal-card">

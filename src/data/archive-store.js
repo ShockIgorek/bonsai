@@ -1,6 +1,7 @@
 import { getTasksTree } from './tasks-store.js';
 import { saveTasksTreeWithRecovery } from '../utils/media-compaction.js';
 import { stripBase64Images } from '../utils/strip-images.js';
+import { refreshConnectionBoosts, clearConnectionBoosts } from './connection-store.js';
 import {
   findFolderByPath,
   removeNodeById,
@@ -189,18 +190,30 @@ export async function restoreArchivedTask(archiveId) {
  */
 export function logCompletion(task, moodId, extra = {}) {
   const log = getLog();
+  const completedAt = Date.now();
   log.push({
     taskId: task.id || null,
     taskName: task.name,
     taskType: task.type || 'single',
     moodId,
-    completedAt: Date.now(),
+    completedAt,
     parentPath: task.path ? task.path.slice(0, -1) : [],
     taskPath: task.path || [],
     difficulty: extra.difficulty ?? null,
     actualMinutes: extra.actualMinutes ?? null
   });
   saveLog(log);
+
+  try {
+    refreshConnectionBoosts(
+      { id: task.id, name: task.name },
+      log,
+      completedAt
+    );
+  } catch (err) {
+    // Связи не должны мешать сохранению выполнения.
+    console.warn('Не удалось обновить бонусы связей', err);
+  }
 }
 
 /**
@@ -247,4 +260,5 @@ export function saveLog(log) {
  */
 export function clearLog() {
   localStorage.removeItem(LOG_KEY);
+  clearConnectionBoosts();
 }

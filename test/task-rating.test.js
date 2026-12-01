@@ -197,3 +197,21 @@ test('difficulty hint changes when hard-first tempo is learned', () => {
   assert.ok(html.includes('Сложное поднимает место'));
   assert.equal(html.includes('Простое поднимает место'), false);
 });
+
+
+test('connection bonus is added to the deck score only', () => {
+  const rating = buildTaskRating({
+    importance: 3,
+    timeScore: 2,
+    difficulty: 2
+  }, undefined, {
+    cooldownMultiplier: 1,
+    bonusActive: false,
+    timerBoost: 0,
+    connectionBonus: 1.5
+  });
+
+  assert.equal(rating.base, 5);
+  assert.equal(rating.connectionBonus, 1.5);
+  assert.equal(rating.deckScore, 6.5);
+});

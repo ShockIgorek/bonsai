@@ -16,6 +16,7 @@ import {
 import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
+import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -351,6 +352,25 @@ style.textContent = `
   }
   .tinder-timer-btn.is-running { animation: tinderTimerRunPulse 1.4s ease-out infinite; }
   .tinder-timer-btn.is-paused { animation: tinderTimerPausePulse 2.2s ease-in-out infinite; }
+  .tinder-connection-badge {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 5px;
+    padding: 2px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+    border-radius: 7px;
+    color: var(--text-main);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tinder-connection-badge strong { color: var(--accent); }
   .tinder-bonus-badge {
     display: inline-block;
     max-width: 100%;
@@ -596,6 +616,7 @@ export function renderTinderView() {
   const isNormalMode = activeMoodId === 'default';
   let priorityResolver = createPriorityResolver(nav, activeMoodId);
   let sorting = getMoodSorting(activeMood);
+  let connectionBoosts = new Map();
 
   function collectLeaves() {
     const result = [];
@@ -608,6 +629,7 @@ export function renderTinderView() {
     // Активный таймер — первым, таймеры на паузе — сразу после него.
     const now = Date.now();
     const timerPriority = buildTimerPriority(getTimers());
+    connectionBoosts = getActiveConnectionBoosts(now);
 
     const score = task => {
       const base = scoreTask({
@@ -619,20 +641,32 @@ export function renderTinderView() {
       }, sorting);
 
       let value = 0;
+      let connectionEligible = true;
+
       if (isQuotaTask(task)) {
         const quotaState = getQuotaSessionState(task, now);
         if (quotaState && quotaState.isDone) {
           // Закрытая квота всегда уходит в самый конец колоды.
           value = -1;
+          connectionEligible = false;
         } else {
-          const multiplier = quotaState && quotaState.minGapRemainingMs > 0 ? 0.5 : 1;
+          const gap = !!(quotaState && quotaState.minGapRemainingMs > 0);
+          const multiplier = gap ? 0.5 : 1;
           value = base * multiplier;
+          if (gap) connectionEligible = false;
         }
       } else {
-        value = base * getCooldownState(task, now).multiplier;
+        const cooldown = getCooldownState(task, now);
+        value = base * cooldown.multiplier;
+        if (cooldown.isCooling) connectionEligible = false;
       }
 
-      return timerPriorityBoost(task.id, timerPriority) + value;
+      const connection = connectionBoosts.get(task.id);
+      const connectionBonus = connectionEligible && connection
+        ? Number(connection.bonus) || 0
+        : 0;
+
+      return timerPriorityBoost(task.id, timerPriority) + value + connectionBonus;
     };
 
     return result.sort((a, b) => score(b) - score(a));
@@ -817,6 +851,9 @@ export function renderTinderView() {
       : '';
     const lastCompletedAt = getLastCompletionAt(leaf);
     const timeProfile = getTimeProfile(leaf, { activeMoodId, now: Date.now() });
+    const connectionBoost = !isCooling && !isQuotaBlocked
+      ? (connectionBoosts.get(leaf.id) || null)
+      : null;
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
@@ -852,7 +889,8 @@ export function renderTinderView() {
       cooldownMultiplier,
       bonusActive: isBonus,
       timerBoost,
-      quotaDone: isQuotaDone
+      quotaDone: isQuotaDone,
+      connectionBonus: connectionBoost ? Number(connectionBoost.bonus) || 0 : 0
     });
     const ratingData = {
       taskName: leaf.name,
@@ -881,6 +919,7 @@ export function renderTinderView() {
         }
       },
       modifiers: {
+        connection: connectionBoost,
         cooldownNote: isQuota
           ? (isQuotaGap ? 'Сейчас действует минимальный интервал между выполнениями.' : 'План на период не снижает приоритет.')
           : (isCooling ? 'Пока задача восстанавливается, карточка идёт ниже.' : 'Задача уже восстановилась.')
@@ -921,14 +960,14 @@ export function renderTinderView() {
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
     return {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1057,6 +1096,7 @@ export function renderTinderView() {
 
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
+              ${connectionBoost ? `<div class="tinder-connection-badge" title="Связь: задача часто идёт после «${escapeHtml(connectionBoost.fromTaskName)}». Паттерн повторялся ${connectionBoost.count} раз.">после «${escapeHtml(connectionBoost.fromTaskName)}» · <strong>+${Number(connectionBoost.bonus).toFixed(1)}</strong></div>` : ''}
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
               <h2 id="tinder-title" class="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${escapeHtml(leaf.name)}</h2>
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
@@ -1374,7 +1414,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `

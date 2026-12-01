@@ -1,10 +1,12 @@
 import {
-  getConnectionTargets,
-  getConnectionBonus
+  buildConnectionActivation,
+  buildConnectionGraph,
+  decayConnectionActivation,
+  getConnectionMultiplier,
+  CONNECTION_BOOST_MIN_MULTIPLIER
 } from '../logic/connection-profile.js';
 
 const BOOST_KEY = 'bonsai-connection-boosts';
-const BOOST_DURATION_MS = 2 * 60 * 60 * 1000;
 
 function readRaw() {
   try {
@@ -19,30 +21,51 @@ function writeRaw(map) {
   localStorage.setItem(BOOST_KEY, JSON.stringify(map));
 }
 
-function isActive(entry, now) {
-  return entry
-    && Number(entry.expiresAt) > now
-    && Number(entry.bonus) > 0
-    && entry.fromTaskName;
+function decayedEntry(entry, now) {
+  const ageMs = Math.max(0, now - (Number(entry.createdAt) || now));
+  const activation = decayConnectionActivation(entry.activation, ageMs);
+  const multiplier = getConnectionMultiplier(activation);
+
+  if (multiplier < CONNECTION_BOOST_MIN_MULTIPLIER) return null;
+
+  return {
+    ...entry,
+    ageMs,
+    activation: Math.round(activation * 10000) / 10000,
+    multiplier
+  };
 }
 
 /**
- * Активные бонусы связей. Просроченные удаляются при чтении.
+ * Активные связи. Бонус не обрывается по таймеру:
+ * он плавно затухает, пока не станет пренебрежимо малым.
  */
 export function getActiveConnectionBoosts(now = Date.now()) {
   const raw = readRaw();
   const result = new Map();
+  const nextRaw = {};
   let changed = false;
 
   for (const [taskId, entry] of Object.entries(raw)) {
-    if (!isActive(entry, now)) {
+    const decayed = decayedEntry(entry, now);
+    if (!decayed) {
       changed = true;
       continue;
     }
-    result.set(taskId, entry);
+
+    result.set(taskId, decayed);
+    nextRaw[taskId] = {
+      taskId,
+      fromTaskId: entry.fromTaskId,
+      fromTaskName: entry.fromTaskName,
+      viaTaskName: entry.viaTaskName || '',
+      count: entry.count || 0,
+      activation: entry.activation,
+      createdAt: entry.createdAt
+    };
   }
 
-  if (changed) writeRaw(Object.fromEntries(result));
+  if (changed) writeRaw(nextRaw);
   return result;
 }
 
@@ -52,9 +75,9 @@ export function getConnectionBoost(taskId, now = Date.now()) {
 }
 
 /**
- * После выполнения задачи:
- *  1. убираем её собственный бонус;
- *  2. связанным задачам ставим бонус серии, если паттерн повторялся.
+ * После выполнения задачи строим граф и активируем связанные задачи.
+ * Никакого «минимум 2 раза» и «ровно 2 часа»: сила связи непрерывная,
+ * а бонус — множитель, который плавно затухает.
  */
 export function refreshConnectionBoosts(completedTask, log, now = Date.now()) {
   if (!completedTask || !completedTask.id) return getActiveConnectionBoosts(now);
@@ -63,33 +86,41 @@ export function refreshConnectionBoosts(completedTask, log, now = Date.now()) {
   const completedId = String(completedTask.id);
   boosts.delete(completedId);
 
-  const targets = getConnectionTargets(log, completedId, {
-    minCount: 2,
-    maxPerTask: 10,
-    lookback: 6
-  });
+  const graph = buildConnectionGraph(log, { now });
+  const activation = buildConnectionActivation(log, completedId, { graph, now });
 
-  for (const target of targets) {
-    const taskId = String(target.taskId);
+  for (const [taskId, item] of activation) {
     if (!taskId || taskId === completedId) continue;
 
-    const bonus = getConnectionBonus(target.count);
     const existing = boosts.get(taskId);
-    if (existing && Number(existing.bonus) >= bonus) continue;
+    if (existing && existing.multiplier >= item.multiplier) continue;
 
     boosts.set(taskId, {
       taskId,
       fromTaskId: completedId,
-      fromTaskName: completedTask.name || target.fromTaskName || 'Задача',
-      count: target.count,
-      bonus,
-      createdAt: now,
-      expiresAt: now + BOOST_DURATION_MS
+      fromTaskName: completedTask.name || item.fromTaskName || 'Задача',
+      viaTaskName: item.direct ? '' : item.viaTaskName,
+      count: item.count || 0,
+      activation: item.activation,
+      multiplier: item.multiplier,
+      createdAt: now
     });
   }
 
-  writeRaw(Object.fromEntries(boosts));
-  return boosts;
+  const raw = {};
+  for (const [taskId, entry] of boosts) {
+    raw[taskId] = {
+      taskId,
+      fromTaskId: entry.fromTaskId,
+      fromTaskName: entry.fromTaskName,
+      viaTaskName: entry.viaTaskName || '',
+      count: entry.count || 0,
+      activation: entry.activation,
+      createdAt: entry.createdAt
+    };
+  }
+  writeRaw(raw);
+  return getActiveConnectionBoosts(now);
 }
 
 export function clearConnectionBoosts() {

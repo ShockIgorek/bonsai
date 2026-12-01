@@ -89,13 +89,13 @@ function queueState(rating, modifiers = {}) {
     };
   }
 
-  if (rating.connectionBonus > 0) {
+  if (rating.connectionMultiplier > 1) {
     const from = modifiers.connection && modifiers.connection.fromTaskName;
     return {
       label: 'выше обычного',
       note: from
-        ? `После «${from}» сработал бонус серии.`
-        : 'Сработал бонус серии.'
+        ? `После «${from}» сработала связь ×${rating.connectionMultiplier.toFixed(2)}.`
+        : 'Сработала связь между задачами.'
     };
   }
 
@@ -152,14 +152,17 @@ function renderModifiers(rating, modifiers) {
       : 'Таймер не запущен.'
   });
 
-  if (rating.connectionBonus > 0) {
+  if (rating.connectionMultiplier > 1) {
     const connection = modifiers.connection || {};
+    const via = connection.viaTaskName
+      ? `через «${connection.viaTaskName}»`
+      : (connection.fromTaskName ? `после «${connection.fromTaskName}»` : '');
     rows.push({
       label: 'Связь',
-      value: `+${rating.connectionBonus.toFixed(1)}`,
-      note: connection.fromTaskName
-        ? `Часто идёт после «${connection.fromTaskName}». Паттерн повторялся ${connection.count} раз.`
-        : 'Сработал бонус серии.'
+      value: `× ${rating.connectionMultiplier.toFixed(2)}`,
+      note: via
+        ? `Связь ${via}. Наблюдений: ${connection.count || 0}.`
+        : 'Связь между задачами.'
     });
   }
 
@@ -178,6 +181,44 @@ function renderModifiers(rating, modifiers) {
       <span class="rating-modifier-note">${escapeHtml(row.note)}</span>
     </div>
   `).join('');
+}
+
+function renderConnectionRow(edge, name, direction) {
+  return `
+    <div class="rating-connection-row">
+      <span class="rating-connection-name">${escapeHtml(name)}</span>
+      <span class="rating-connection-multiplier">× ${Number(edge.multiplier || 1).toFixed(2)}</span>
+      <span class="rating-connection-count">${direction} · наблюдений: ${edge.observations || edge.count || 0}</span>
+    </div>
+  `;
+}
+
+function renderConnections(connections) {
+  const targets = connections && Array.isArray(connections.targets) ? connections.targets : [];
+  const sources = connections && Array.isArray(connections.sources) ? connections.sources : [];
+
+  if (!targets.length && !sources.length) {
+    return `
+      <div class="rating-empty">
+        Пока нет устойчивых связей. Они появятся, когда задачи начнут повторяться в одном порядке.
+      </div>
+    `;
+  }
+
+  return `
+    ${targets.length ? `
+      <div class="rating-connection-group">
+        <div class="rating-connection-title">После этой задачи чаще идут</div>
+        ${targets.map(edge => renderConnectionRow(edge, edge.toTaskName, 'следующая')).join('')}
+      </div>
+    ` : ''}
+    ${sources.length ? `
+      <div class="rating-connection-group">
+        <div class="rating-connection-title">Эта задача чаще идёт после</div>
+        ${sources.map(edge => renderConnectionRow(edge, edge.fromTaskName, 'предыдущая')).join('')}
+      </div>
+    ` : ''}
+  `;
 }
 
 function renderTimeSection(profile, summary, eqOptions) {
@@ -294,6 +335,11 @@ export function renderRatingBreakdown(data) {
         <div class="rating-section">
           <div class="rating-section-title">Когда лучше делать</div>
           ${renderTimeSection(data.profile, summary, data.eqOptions || { interactive: true })}
+        </div>
+
+        <div class="rating-section">
+          <div class="rating-section-title">Связи</div>
+          ${renderConnections(data.connections)}
         </div>
 
         <div class="rating-section">

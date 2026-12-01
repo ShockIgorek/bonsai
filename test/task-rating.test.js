@@ -136,6 +136,10 @@ test('rating breakdown shows formula, time and modifiers', () => {
       time: { source: 'fact', durationLabel: '30 мин' },
       difficulty: { source: 'estimate' }
     },
+    connections: {
+      targets: [{ toTaskName: 'Почистить зубы', multiplier: 1.4, count: 3 }],
+      sources: []
+    },
     modifiers: { cooldownNote: 'задача ещё восстанавливается' },
     facts: [{ label: 'Тип', value: 'циклическая' }]
   });
@@ -148,6 +152,9 @@ test('rating breakdown shows formula, time and modifiers', () => {
   assert.ok(html.includes('Простое поднимает место'));
   assert.equal(html.includes('Чем проще'), false);
   assert.ok(html.includes('Когда лучше делать'));
+  assert.ok(html.includes('Связи'));
+  assert.ok(html.includes('Почистить зубы'));
+  assert.ok(html.includes('× 1.40'));
   assert.ok(html.includes('Что меняет порядок карточек'));
   assert.ok(html.includes('Положение в очереди'));
   assert.ok(html.includes('30 мин'));
@@ -199,7 +206,7 @@ test('difficulty hint changes when hard-first tempo is learned', () => {
 });
 
 
-test('connection bonus is added to the deck score only', () => {
+test('connection multiplier multiplies the deck score only', () => {
   const rating = buildTaskRating({
     importance: 3,
     timeScore: 2,
@@ -208,10 +215,10 @@ test('connection bonus is added to the deck score only', () => {
     cooldownMultiplier: 1,
     bonusActive: false,
     timerBoost: 0,
-    connectionBonus: 1.5
+    connectionMultiplier: 1.5
   });
 
   assert.equal(rating.base, 5);
-  assert.equal(rating.connectionBonus, 1.5);
-  assert.equal(rating.deckScore, 6.5);
+  assert.equal(rating.connectionMultiplier, 1.5);
+  assert.equal(rating.deckScore, 7.5);
 });

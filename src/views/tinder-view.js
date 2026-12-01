@@ -17,6 +17,7 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
+import { buildConnectionGraph, getConnectionsForTask } from '../logic/connection-profile.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -34,7 +35,7 @@ import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
-import { completeSingleTask } from '../data/archive-store.js';
+import { completeSingleTask, getLog } from '../data/archive-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 
 // Стили для SVG внутри карточки
@@ -617,6 +618,7 @@ export function renderTinderView() {
   let priorityResolver = createPriorityResolver(nav, activeMoodId);
   let sorting = getMoodSorting(activeMood);
   let connectionBoosts = new Map();
+  let connectionGraph = buildConnectionGraph([], { now: Date.now() });
 
   function collectLeaves() {
     const result = [];
@@ -630,6 +632,7 @@ export function renderTinderView() {
     const now = Date.now();
     const timerPriority = buildTimerPriority(getTimers());
     connectionBoosts = getActiveConnectionBoosts(now);
+    connectionGraph = buildConnectionGraph(getLog(), { now });
 
     const score = task => {
       const base = scoreTask({
@@ -662,11 +665,11 @@ export function renderTinderView() {
       }
 
       const connection = connectionBoosts.get(task.id);
-      const connectionBonus = connectionEligible && connection
-        ? Number(connection.bonus) || 0
-        : 0;
+      const connectionMultiplier = connectionEligible && connection
+        ? Number(connection.multiplier) || 1
+        : 1;
 
-      return timerPriorityBoost(task.id, timerPriority) + value + connectionBonus;
+      return timerPriorityBoost(task.id, timerPriority) + value * connectionMultiplier;
     };
 
     return result.sort((a, b) => score(b) - score(a));
@@ -854,6 +857,10 @@ export function renderTinderView() {
     const connectionBoost = !isCooling && !isQuotaBlocked
       ? (connectionBoosts.get(leaf.id) || null)
       : null;
+    const connectionMultiplier = connectionBoost
+      ? Number(connectionBoost.multiplier) || 1
+      : 1;
+    const connections = getConnectionsForTask(connectionGraph, leaf.id);
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
@@ -890,7 +897,7 @@ export function renderTinderView() {
       bonusActive: isBonus,
       timerBoost,
       quotaDone: isQuotaDone,
-      connectionBonus: connectionBoost ? Number(connectionBoost.bonus) || 0 : 0
+      connectionMultiplier
     });
     const ratingData = {
       taskName: leaf.name,
@@ -918,6 +925,7 @@ export function renderTinderView() {
           source: difficultyIsActual ? 'fact' : (difficultyIsCalibrated ? 'calibration' : 'estimate')
         }
       },
+      connections,
       modifiers: {
         connection: connectionBoost,
         cooldownNote: isQuota
@@ -1096,7 +1104,7 @@ export function renderTinderView() {
 
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
-              ${connectionBoost ? `<div class="tinder-connection-badge" title="Связь: задача часто идёт после «${escapeHtml(connectionBoost.fromTaskName)}». Паттерн повторялся ${connectionBoost.count} раз.">после «${escapeHtml(connectionBoost.fromTaskName)}» · <strong>+${Number(connectionBoost.bonus).toFixed(1)}</strong></div>` : ''}
+              ${connectionBoost ? `<div class="tinder-connection-badge" title="Связь: задача часто идёт после «${escapeHtml(connectionBoost.fromTaskName)}». Наблюдений: ${connectionBoost.count}. Множитель ×${Number(connectionBoost.multiplier).toFixed(2)}.">${connectionBoost.viaTaskName ? `через «${escapeHtml(connectionBoost.viaTaskName)}»` : `после «${escapeHtml(connectionBoost.fromTaskName)}»`} · <strong>×${Number(connectionBoost.multiplier).toFixed(2)}</strong></div>` : ''}
               ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
               <h2 id="tinder-title" class="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${escapeHtml(leaf.name)}</h2>
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>

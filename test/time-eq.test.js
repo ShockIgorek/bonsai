@@ -20,6 +20,7 @@ function profile() {
 test('time eq draws 24 grid segments', () => {
   const html = renderTimeEq(profile(), { interactive: true });
   assert.equal((html.match(/time-eq-grid-line/g) || []).length, 25);
+  assert.equal((html.match(/time-eq-grid-line is-major/g) || []).length, 8);
 });
 
 test('time eq shows current time and point labels only in interactive mode', () => {

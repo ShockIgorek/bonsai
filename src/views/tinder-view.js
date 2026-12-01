@@ -114,6 +114,11 @@ style.textContent = `
     opacity: 0.18;
     vector-effect: non-scaling-stroke;
   }
+  .time-eq-grid-line.is-major {
+    stroke: var(--accent);
+    stroke-width: 0.7;
+    opacity: 0.24;
+  }
   .time-eq-area {
     fill: color-mix(in srgb, var(--accent) 14%, transparent);
   }

@@ -96,7 +96,8 @@ export function renderTimeEq(profile, options = {}) {
 
   const grid = Array.from({ length: 25 }, (_, index) => {
     const x = (index / 24) * VIEW_WIDTH;
-    return `<line class="time-eq-grid-line" x1="${x}" y1="${PLOT_TOP}" x2="${x}" y2="${AXIS_Y}" />`;
+    const major = index % 3 === 0 && index < 24;
+    return `<line class="time-eq-grid-line${major ? ' is-major' : ''}" x1="${x}" y1="${PLOT_TOP}" x2="${x}" y2="${AXIS_Y}" />`;
   }).join('');
 
   const pointMarks = points.map((point, index) => {

@@ -17,7 +17,7 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
-import { buildConnectionGraph, getConnectionsForTask } from '../logic/connection-profile.js';
+import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -287,6 +287,56 @@ style.textContent = `
   .tinder-metric-source.is-fact { color: var(--accent); }
   .tinder-metric-source.is-calibrated { color: var(--text-secondary); }
   .tinder-metric-source.is-estimate { color: var(--text-muted); }
+  .tinder-connection-links {
+    position: absolute;
+    top: 56px;
+    z-index: 11;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: 30%;
+    pointer-events: auto;
+  }
+  .tinder-connection-links.is-prev {
+    left: 16px;
+    align-items: flex-start;
+  }
+  .tinder-connection-links.is-next {
+    right: 16px;
+    align-items: flex-end;
+  }
+  .tinder-connection-link {
+    display: block;
+    max-width: 100%;
+    padding: 4px 7px;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text-main) 20%);
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--bg-main) 58%, transparent);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    opacity: 0.82;
+    backdrop-filter: blur(2px);
+    transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tinder-connection-links.is-next .tinder-connection-link {
+    text-align: right;
+  }
+  .tinder-connection-link:hover,
+  .tinder-connection-link:focus-visible {
+    opacity: 1;
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--bg-main) 78%, transparent);
+    outline: none;
+  }
   .tinder-rating {
     display: flex;
     flex-direction: column;
@@ -861,6 +911,9 @@ export function renderTinderView() {
       ? Number(connectionBoost.multiplier) || 1
       : 1;
     const connections = getConnectionsForTask(connectionGraph, leaf.id);
+    const availableIds = leaves.map(item => item.id);
+    const previousLinks = pickConnectionLinks(connections, availableIds, leaf.id, 'prev', 2);
+    const nextLinks = pickConnectionLinks(connections, availableIds, leaf.id, 'next', 2);
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
@@ -968,14 +1021,14 @@ export function renderTinderView() {
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
     return {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1074,6 +1127,23 @@ export function renderTinderView() {
           <div id="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; align-items: center; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
             ${currentIndex + 1}/${leaves.length}
           </div>
+
+          ${interactive && (previousLinks.length || nextLinks.length) ? `
+            <div class="tinder-connection-links is-prev" aria-label="Предыдущие по связи">
+              ${previousLinks.map(link => `
+                <button class="tinder-connection-link" type="button" data-connection-link="${escapeHtml(link.taskId)}" title="Обычно идёт перед этой задачей: «${escapeHtml(link.name)}» · ×${Number(link.multiplier || 1).toFixed(2)}">
+                  ${escapeHtml(link.name)}
+                </button>
+              `).join('')}
+            </div>
+            <div class="tinder-connection-links is-next" aria-label="Следующие по связи">
+              ${nextLinks.map(link => `
+                <button class="tinder-connection-link" type="button" data-connection-link="${escapeHtml(link.taskId)}" title="Обычно идёт после этой задачи: «${escapeHtml(link.name)}» · ×${Number(link.multiplier || 1).toFixed(2)}">
+                  ${escapeHtml(link.name)}
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
 
           <!-- Нижняя часть (текст) -->
           <div style="flex: 0 0 auto; display: flex; flex-direction: column; padding: 0 16px 16px; background: var(--bg-main); position: relative; z-index: 2;">
@@ -1422,7 +1492,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1702,6 +1772,20 @@ export function renderTinderView() {
         });
       });
     }
+
+    // Быстрый переход к связанной задаче в колоде.
+    main.querySelectorAll('[data-connection-link]').forEach(button => {
+      button.addEventListener('touchstart', e => e.stopPropagation());
+      button.addEventListener('mousedown', e => e.stopPropagation());
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = button.dataset.connectionLink;
+        const index = leaves.findIndex(item => String(item.id) === String(id));
+        if (index === -1) return;
+        currentIndex = index;
+        render();
+      });
+    });
 
     // ===== Живой кулдаун / квота =====
     // Таймер, прозрачность и полоса прогресса обновляются каждую секунду,

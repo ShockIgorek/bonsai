@@ -245,6 +245,41 @@ export function buildConnectionActivation(log, fromTaskId, options = {}) {
   return result;
 }
 
+/**
+ * Быстрые переходы для карточки Тиндера: только задачи, которые сейчас
+ * есть в колоде. Направление prev — «обычно идёт перед», next — «после».
+ */
+export function pickConnectionLinks(connections, availableIds, currentId, direction = 'next', limit = 2) {
+  const available = new Set((availableIds || []).map(id => String(id)));
+  const current = currentId ? String(currentId) : null;
+  const list = direction === 'prev'
+    ? (connections && connections.sources) || []
+    : (connections && connections.targets) || [];
+  const idKey = direction === 'prev' ? 'fromTaskId' : 'toTaskId';
+  const nameKey = direction === 'prev' ? 'fromTaskName' : 'toTaskName';
+  const result = [];
+  const seen = new Set();
+
+  for (const edge of list) {
+    const taskId = String(edge[idKey] || '');
+    if (!taskId || taskId === current) continue;
+    if (!available.has(taskId)) continue;
+    if (seen.has(taskId)) continue;
+
+    seen.add(taskId);
+    result.push({
+      taskId,
+      name: edge[nameKey] || 'Задача',
+      multiplier: edge.multiplier,
+      observations: edge.observations || edge.count || 1
+    });
+
+    if (result.length >= limit) break;
+  }
+
+  return result;
+}
+
 export function getConnectionTargets(log, fromTaskId, options = {}) {
   const graph = options.graph || buildConnectionGraph(log, options);
   return getConnectionsForTask(graph, fromTaskId, options).targets;

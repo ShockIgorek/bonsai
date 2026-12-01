@@ -6,7 +6,8 @@ import {
   getConnectionsForTask,
   getConnectionTargets,
   getConnectionMultiplier,
-  decayConnectionActivation
+  decayConnectionActivation,
+  pickConnectionLinks
 } from '../src/logic/connection-profile.js';
 import {
   getActiveConnectionBoosts,
@@ -194,4 +195,37 @@ test('logging a completion refreshes connection multipliers', () => {
   assert.ok(boost);
   assert.equal(boost.fromTaskName, 'Почистить зубы');
   assert.ok(boost.multiplier > 1);
+});
+
+
+test('quick links use only tasks that are currently in the deck', () => {
+  const connections = {
+    targets: [
+      { toTaskId: 'teeth', toTaskName: 'Почистить зубы', multiplier: 1.4, observations: 6 },
+      { toTaskId: 'hidden', toTaskName: 'Скрытая', multiplier: 1.3, observations: 4 },
+      { toTaskId: 'water', toTaskName: 'Выпить воды', multiplier: 1.2, observations: 3 }
+    ],
+    sources: [
+      { fromTaskId: 'bed', fromTaskName: 'Застелить постель', multiplier: 1.5, observations: 7 },
+      { fromTaskId: 'current', fromTaskName: 'Текущая', multiplier: 1.2, observations: 2 }
+    ]
+  };
+
+  const next = pickConnectionLinks(
+    connections,
+    ['teeth', 'water', 'current'],
+    'current',
+    'next',
+    2
+  );
+  const prev = pickConnectionLinks(
+    connections,
+    ['bed', 'current'],
+    'current',
+    'prev',
+    2
+  );
+
+  assert.deepEqual(next.map(item => item.taskId), ['teeth', 'water']);
+  assert.deepEqual(prev.map(item => item.taskId), ['bed']);
 });

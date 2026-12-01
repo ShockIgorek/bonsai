@@ -110,8 +110,8 @@ style.textContent = `
   }
   .time-eq-grid-line {
     stroke: var(--border);
-    stroke-width: 0.6;
-    opacity: 0.28;
+    stroke-width: 0.5;
+    opacity: 0.18;
     vector-effect: non-scaling-stroke;
   }
   .time-eq-area {
@@ -171,8 +171,26 @@ style.textContent = `
     height: 64.7%;
     width: 1px;
     background: var(--accent);
-    opacity: 0.7;
-    box-shadow: 0 0 5px color-mix(in srgb, var(--accent) 65%, transparent);
+    opacity: 0.85;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 75%, transparent);
+    pointer-events: none;
+  }
+  .time-eq-now-label {
+    position: absolute;
+    top: 0;
+    transform: translate(-50%, -2px);
+    z-index: 2;
+    padding: 1px 3px;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg-main) 74%, transparent);
+    color: var(--accent);
+    font-size: 5.5px;
+    line-height: 1.1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     pointer-events: none;
   }
   .time-eq-now::before {
@@ -1566,7 +1584,14 @@ export function renderTinderView() {
       if (nowMarker) {
         const nowDate = new Date();
         const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
-        nowMarker.style.left = `${(nowMinutes / 1440) * 100}%`;
+        const left = `${(nowMinutes / 1440) * 100}%`;
+        nowMarker.style.left = left;
+
+        const nowLabel = main.querySelector('#tinder-card .time-eq-now-label');
+        if (nowLabel) {
+          nowLabel.style.left = left;
+          nowLabel.textContent = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
+        }
       }
     };
 

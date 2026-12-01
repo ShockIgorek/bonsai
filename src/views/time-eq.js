@@ -94,8 +94,8 @@ export function renderTimeEq(profile, options = {}) {
   const points = profile && Array.isArray(profile.points) ? profile.points : [];
   const currentMinutes = profile ? profile.currentMinutes : 0;
 
-  const grid = Array.from({ length: 11 }, (_, index) => {
-    const x = (index / 10) * VIEW_WIDTH;
+  const grid = Array.from({ length: 25 }, (_, index) => {
+    const x = (index / 24) * VIEW_WIDTH;
     return `<line class="time-eq-grid-line" x1="${x}" y1="${PLOT_TOP}" x2="${x}" y2="${AXIS_Y}" />`;
   }).join('');
 
@@ -129,7 +129,10 @@ export function renderTimeEq(profile, options = {}) {
 
   const currentX = xForMinutes(currentMinutes);
   const currentMarker = interactive
-    ? `<span class="time-eq-now ${animate ? 'is-animated' : ''}" style="left:${(currentX / VIEW_WIDTH) * 100}%;"></span>`
+    ? `
+      <span class="time-eq-now ${animate ? 'is-animated' : ''}" style="left:${(currentX / VIEW_WIDTH) * 100}%;"></span>
+      <span class="time-eq-now-label" style="left:${(currentX / VIEW_WIDTH) * 100}%;">${formatPointTime(currentMinutes)}</span>
+    `
     : '';
 
   return `

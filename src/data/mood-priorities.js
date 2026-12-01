@@ -40,6 +40,7 @@ export function createPriorityResolver(nav, moodId) {
     .map(m => m.priorities);
 
   const cache = new Map();
+  const sourceCache = new Map();
 
   function readValue(raw) {
     if (raw === undefined || raw === null || raw === '') return null;
@@ -74,6 +75,12 @@ export function createPriorityResolver(nav, moodId) {
     return baseValue(task);
   }
 
+  function leafSource(task) {
+    if (readValue(own[task.id]) !== null) return 'mood';
+    if (!isDefault && inheritedValue(task.id) !== null) return 'inherited';
+    return 'base';
+  }
+
   function resolve(taskId) {
     if (cache.has(taskId)) return cache.get(taskId);
 
@@ -95,9 +102,28 @@ export function createPriorityResolver(nav, moodId) {
     return rounded;
   }
 
+  function source(taskId) {
+    if (sourceCache.has(taskId)) return sourceCache.get(taskId);
+
+    const task = nav.byId.get(taskId);
+    if (!task) return 'base';
+
+    let value;
+    if (task.isLeaf) {
+      value = leafSource(task);
+    } else {
+      const sources = task.childIds.map(id => source(id)).filter(item => item !== 'base');
+      value = sources.length ? 'children' : 'base';
+    }
+
+    sourceCache.set(taskId, value);
+    return value;
+  }
+
   return {
     mood,
     isDefault,
-    resolve
+    resolve,
+    source
   };
 }

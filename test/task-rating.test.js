@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildTaskRating,
+  summarizeTimeProfile,
+  sourceLabel
+} from '../src/logic/task-rating.js';
+import { renderRatingBreakdown } from '../src/views/task-rating-view.js';
+
+function baseProfile() {
+  return {
+    currentMinutes: 9 * 60,
+    useMoodOnly: false,
+    points: [
+      { minutes: 8 * 60, type: 'actual' },
+      { minutes: 10 * 60, type: 'actual' },
+      { minutes: 19 * 60, type: 'subjective' }
+    ],
+    curve: Array.from({ length: 145 }, (_, index) => {
+      const minutes = index * 10;
+      const value = minutes === 9 * 60 ? 0.5 : (minutes === 19 * 60 ? 1 : 0.2);
+      return { minutes, value };
+    })
+  };
+}
+
+test('rating equals the weighted Tinder score', () => {
+  const rating = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  });
+
+  // 8*0.6 + (10-6)*0.25 + (10-4)*0.15 = 6.7
+  assert.equal(rating.base, 6.7);
+  assert.equal(rating.baseExact, 6.7);
+  assert.equal(rating.criteria.length, 3);
+
+  const byKey = Object.fromEntries(rating.criteria.map(item => [item.key, item]));
+  assert.equal(byKey.importance.contribution, 4.8);
+  assert.equal(byKey.time.contribution, 1);
+  assert.equal(byKey.difficulty.contribution, 0.9);
+  assert.equal(byKey.time.direction, -1);
+  assert.equal(byKey.time.directed, 4);
+});
+
+test('rating follows mood sorting weights', () => {
+  const rating = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  }, {
+    weights: { importance: 0.2, time: 0.3, difficulty: 0.5 },
+    directions: { importance: 1, time: -1, difficulty: -1 }
+  });
+
+  // 8*0.2 + 4*0.3 + 6*0.5 = 5.8
+  assert.equal(rating.base, 5.8);
+  assert.deepEqual(
+    rating.criteria.map(item => item.sharePercent).sort((a, b) => a - b),
+    [20, 30, 50]
+  );
+});
+
+test('rating keeps deck modifiers outside the base value', () => {
+  const rating = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  }, undefined, {
+    cooldownMultiplier: 0.5,
+    bonusActive: true,
+    timerBoost: 1000
+  });
+
+  assert.equal(rating.base, 6.7);
+  assert.equal(rating.multiplier, 0.63);
+  assert.equal(rating.deckScore, 1004.19);
+});
+
+test('closed quota sends the deck score to the end', () => {
+  const rating = buildTaskRating({
+    importance: 5,
+    timeScore: 5,
+    difficulty: 5
+  }, undefined, { quotaDone: true });
+
+  assert.equal(rating.deckScore, -1);
+  assert.equal(rating.quotaDone, true);
+});
+
+test('time profile summary finds current match and peak', () => {
+  const summary = summarizeTimeProfile(baseProfile());
+
+  assert.equal(summary.hasData, true);
+  assert.equal(summary.currentLabel, '09:00');
+  assert.equal(summary.currentFit, 50);
+  assert.equal(summary.peakLabel, '19:00');
+  assert.equal(summary.peakFit, 100);
+  assert.equal(summary.actualCount, 2);
+  assert.equal(summary.subjectiveCount, 1);
+});
+
+test('empty time profile returns an empty summary', () => {
+  const summary = summarizeTimeProfile({ points: [], curve: [], currentMinutes: 0 });
+
+  assert.equal(summary.hasData, false);
+  assert.equal(summary.currentFit, 0);
+  assert.equal(summary.peakMinutes, null);
+});
+
+test('source labels are human readable', () => {
+  assert.equal(sourceLabel('fact'), 'факт');
+  assert.equal(sourceLabel('mood'), 'настроение');
+  assert.equal(sourceLabel('unknown'), 'оценка');
+});
+
+test('rating breakdown shows formula, time and modifiers', () => {
+  const rating = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  }, undefined, { cooldownMultiplier: 0.5, bonusActive: false, timerBoost: 0 });
+
+  const html = renderRatingBreakdown({
+    taskName: 'Задача',
+    taskPath: 'Дом / Дела',
+    moodName: 'Норма',
+    rating,
+    profile: baseProfile(),
+    summary: summarizeTimeProfile(baseProfile()),
+    criteriaMeta: {
+      importance: { source: 'mood' },
+      time: { source: 'fact', durationLabel: '30 мин' },
+      difficulty: { source: 'estimate' }
+    },
+    modifiers: { cooldownNote: 'задача ещё восстанавливается' },
+    facts: [{ label: 'Тип', value: 'циклическая' }]
+  });
+
+  assert.ok(html.includes('Почему такой рейтинг?'));
+  assert.ok(html.includes('6.7'));
+  assert.ok(html.includes('Из чего складывается'));
+  assert.ok(html.includes('Время суток и эквалайзер'));
+  assert.ok(html.includes('Поправки колоды'));
+  assert.ok(html.includes('30 мин'));
+  assert.ok(html.includes('× 0.5'));
+  assert.ok(html.includes('rating-modal-overlay') === false);
+});

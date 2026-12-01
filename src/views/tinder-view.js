@@ -10,8 +10,10 @@ import {
   getCooldownState,
   getLastCompletionAt,
   getDifficultyRatings,
+  getDifficultyBreakdown,
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
+import { buildTaskRating, summarizeTimeProfile } from '../logic/task-rating.js';
 import {
   getQuota,
   getQuotaSessionState,
@@ -281,6 +283,62 @@ style.textContent = `
   .tinder-metric-source.is-fact { color: var(--accent); }
   .tinder-metric-source.is-calibrated { color: var(--text-secondary); }
   .tinder-metric-source.is-estimate { color: var(--text-muted); }
+  .tinder-rating {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tinder-rating-value {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    color: var(--accent);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.3px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    transition: opacity 0.3s, text-shadow 0.3s;
+  }
+  .tinder-rating-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-main);
+  }
+  .tinder-rating-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    opacity: 0.72;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+  .tinder-rating-hint {
+    display: flex;
+    width: 12px;
+    height: 12px;
+    opacity: 0.62;
+    transition: opacity 0.2s;
+  }
+  .tinder-rating-hint svg {
+    width: 12px;
+    height: 12px;
+    stroke: var(--text-main);
+  }
+  .tinder-rating:hover .tinder-rating-hint,
+  .tinder-rating:focus-visible .tinder-rating-hint { opacity: 1; }
+  .tinder-rating:focus-visible { outline: none; }
   @keyframes tinderTimerRunPulse {
     0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
     50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
@@ -732,6 +790,65 @@ export function renderTinderView() {
     const difficultyIsCalibrated = !!leaf.difficultyCalibrated;
     const difficultySource = difficultyIsActual ? 'факт' : (difficultyIsCalibrated ? 'калибровка' : 'оценка');
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
+    const difficultyBreakdown = getDifficultyBreakdown(leaf);
+    const timeSummary = summarizeTimeProfile(timeProfile);
+    const cooldownMultiplier = isQuota
+      ? (isQuotaDone ? 0 : (isQuotaGap ? 0.5 : 1))
+      : (cooldown ? cooldown.multiplier : 1);
+    const timerBoost = timerIsRunning ? 2000 : (timerIsPaused ? 1000 : 0);
+    const importanceSource = priorityResolver.source
+      ? priorityResolver.source(leaf.id)
+      : 'base';
+    const rating = buildTaskRating({
+      importance: leafPriority,
+      timeScore: leafTimeScore,
+      difficulty: leafDifficulty
+    }, sorting, {
+      cooldownMultiplier,
+      bonusActive: isBonus,
+      timerBoost,
+      quotaDone: isQuotaDone
+    });
+    const ratingData = {
+      taskName: leaf.name,
+      taskPath: leaf.path.slice(1).join(' / '),
+      moodName: activeMood ? activeMood.name : '',
+      rating,
+      profile: timeProfile,
+      summary: timeSummary,
+      criteriaMeta: {
+        importance: { source: importanceSource },
+        time: {
+          source: timeIsActual ? 'fact' : (timeIsCalibrated ? 'calibration' : 'estimate'),
+          durationLabel: formatTaskDuration(leaf.duration)
+        },
+        difficulty: {
+          source: difficultyIsActual ? 'fact' : (difficultyIsCalibrated ? 'calibration' : 'estimate')
+        }
+      },
+      modifiers: {
+        cooldownNote: isQuota
+          ? (isQuotaGap ? 'минимальный интервал между выполнениями' : 'квота не снижает приоритет')
+          : (isCooling ? 'задача ещё восстанавливается' : 'задача восстановлена')
+      },
+      facts: [
+        { label: 'Тип', value: leaf.type === 'cyclic' ? 'циклическая' : 'одноразовая' },
+        { label: 'Статус', value: taskStatusLabel },
+        { label: 'Длительность', value: formatTaskDuration(leaf.duration) },
+        {
+          label: 'Сложность',
+          value: difficultyBreakdown.objective === null
+            ? `${difficultyBreakdown.subjective.toFixed(1)} · оценка`
+            : `${difficultyBreakdown.subjective.toFixed(1)} + ${difficultyBreakdown.objective.toFixed(1)} → ${difficultyBreakdown.effective.toFixed(1)}`
+        },
+        {
+          label: 'Точки времени',
+          value: `${timeSummary.actualCount} факт · ${timeSummary.subjectiveCount} субъект.`
+        },
+        { label: 'Путь', value: leaf.path.slice(1, -1).join(' / ') || 'корень' }
+      ],
+      eqOptions: { interactive: true, animate: false }
+    };
     const timerButtonBg = timerIsRunning
       ? 'var(--accent)'
       : 'var(--bg-panel)';
@@ -750,14 +867,14 @@ export function renderTinderView() {
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
     return {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -835,22 +952,15 @@ export function renderTinderView() {
             ` : ''}
           </div>
 
-          <!-- Метрики: время — важность — сложность -->
+          <!-- Единый рейтинг: по нажатию раскрывается формула -->
           <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
-            <div class="tinder-metric" style="display: ${isQuota ? 'none' : 'flex'}; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
-              <span id="tinder-time-value" class="tinder-metric-value">${formatTaskDuration(leaf.duration)}</span>
-              <span class="tinder-metric-label">время</span>
-              <span class="tinder-metric-source ${timeSourceClass}">${timeSource}</span>
-            </div>
-            <div class="tinder-metric" style="color: var(--accent);">
-              <span id="tinder-priority-value" class="tinder-metric-value">${leafPriority.toFixed(1)}</span>
-              <span class="tinder-metric-label">важность</span>
-            </div>
-            <div class="tinder-metric" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-secondary));">
-              <span id="tinder-difficulty-value" class="tinder-metric-value">${leafDifficulty.toFixed(1)}</span>
-              <span class="tinder-metric-label">сложность</span>
-              <span class="tinder-metric-source ${difficultySourceClass}">${difficultySource}</span>
-            </div>
+            <button id="tinder-rating" class="tinder-rating" type="button" title="Почему такой рейтинг?" aria-label="Рейтинг ${rating.base.toFixed(1)} из 10. Показать разбор">
+              <span id="tinder-rating-value" class="tinder-rating-value">${rating.base.toFixed(1)}</span>
+              <span class="tinder-rating-line">
+                <span class="tinder-rating-label">рейтинг</span>
+                <span class="tinder-rating-hint">${ICONS.help}</span>
+              </span>
+            </button>
           </div>
 
           <!-- Кнопки (справа) -->
@@ -1210,7 +1320,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1473,10 +1583,21 @@ export function renderTinderView() {
       });
     });
 
-    // Все три метрики визуально одинаковы: высота, прозрачность и свечение по величине.
-    applyMetricStyle(main.querySelector('#tinder-time-value'), leafTimeScore);
-    applyMetricStyle(main.querySelector('#tinder-priority-value'), leafPriority);
-    applyMetricStyle(main.querySelector('#tinder-difficulty-value'), leafDifficulty);
+    // Единый рейтинг: прозрачность и свечение растут вместе со значением.
+    applyMetricStyle(main.querySelector('#tinder-rating-value'), rating.base);
+
+    // Разбор рейтинга: почему получилась именно такая цифра.
+    const ratingButton = main.querySelector('#tinder-rating');
+    if (ratingButton) {
+      ratingButton.addEventListener('touchstart', e => e.stopPropagation());
+      ratingButton.addEventListener('mousedown', e => e.stopPropagation());
+      ratingButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        import('./task-rating-view.js').then(({ openTaskRatingModal }) => {
+          openTaskRatingModal(ratingData);
+        });
+      });
+    }
 
     // ===== Живой кулдаун / квота =====
     // Таймер, прозрачность и полоса прогресса обновляются каждую секунду,

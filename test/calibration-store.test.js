@@ -160,3 +160,21 @@ test('lifetime calibration counts accumulate by dimension', () => {
   // Старый числовой формат распределяется по трём измерениям.
   assert.deepEqual(dimensions.old, { importance: 1, time: 1, difficulty: 1, clock: 0 });
 });
+
+
+test('clock progress and last pair survive save and restore', () => {
+  installMemoryStorage();
+
+  const tasks = [task('a'), task('b')];
+  const session = createCalibrationSession(tasks);
+  applyCalibrationChoice(session, 'clock', 'a', 'b');
+  saveCalibrationSession('default', session);
+
+  const saved = loadCalibrationSession('default');
+  assert.equal(saved.dimensions.clock.comparisons, 1);
+  assert.deepEqual(saved.lastPairIds, ['a', 'b']);
+
+  const restored = restoreCalibrationSession(saved, tasks);
+  assert.equal(restored.dimensions.clock.comparisons, 1);
+  assert.deepEqual(restored.lastPairIds, ['a', 'b']);
+});

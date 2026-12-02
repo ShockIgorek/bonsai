@@ -145,7 +145,13 @@ style.textContent = `
   }
   .time-eq-point.is-subjective line {
     stroke: var(--text-muted);
-    opacity: 0.75;
+    opacity: 0.85;
+    stroke-dasharray: 1.2 1.2;
+  }
+  .time-eq-point.is-subjective circle {
+    fill: var(--text-muted);
+    stroke: none;
+    opacity: 0.9;
   }
   .time-eq-drop {
     stroke-width: 0.8;
@@ -159,6 +165,33 @@ style.textContent = `
     stroke-width: 1;
     opacity: 0.65;
     vector-effect: non-scaling-stroke;
+  }
+  .time-eq-legend {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 6px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-muted);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .time-eq-legend i {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: middle;
+  }
+  .time-eq-legend i.is-subjective {
+    background: var(--text-muted);
   }
   .time-eq-labels {
     position: absolute;
@@ -1001,7 +1034,7 @@ export function renderTinderView() {
         },
         { label: 'Путь', value: leaf.path.slice(1, -1).join(' / ') || 'корень' }
       ],
-      eqOptions: { interactive: true, animate: false }
+      eqOptions: { interactive: true, animate: false, legend: true }
     };
     const timerButtonBg = timerIsRunning
       ? 'var(--accent)'

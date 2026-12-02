@@ -109,6 +109,7 @@ export function renderTimeEq(profile, options = {}) {
       <g class="time-eq-point ${subjective ? 'is-subjective' : 'is-objective'} ${animate ? 'is-animated' : ''}" ${delay}>
         <line class="time-eq-drop" x1="${x.toFixed(2)}" y1="${(y + 2.6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${AXIS_Y}" />
         <line x1="${x.toFixed(2)}" y1="${(y - 2.6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${(y + 2.6).toFixed(2)}" />
+        ${subjective ? `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.7" />` : ''}
       </g>
     `;
   }).join('');
@@ -125,6 +126,15 @@ export function renderTimeEq(profile, options = {}) {
       ${placeLabels(points).map(label => `
         <span class="time-eq-time" style="left:${(label.x / VIEW_WIDTH) * 100}%; top:${(label.y / VIEW_HEIGHT) * 100}%;">${label.text}</span>
       `).join('')}
+    </div>
+  ` : '';
+
+  const subjectiveCount = points.filter(point => point.type === 'subjective').length;
+  const actualCount = points.filter(point => point.type === 'actual').length;
+  const legend = options.legend && points.length ? `
+    <div class="time-eq-legend">
+      <span><i class="is-objective"></i>факт ${actualCount}</span>
+      ${subjectiveCount ? `<span><i class="is-subjective"></i>предположение ${subjectiveCount}</span>` : ''}
     </div>
   ` : '';
 
@@ -147,6 +157,7 @@ export function renderTimeEq(profile, options = {}) {
       </svg>
       ${labelHtml}
       ${currentMarker}
+      ${legend}
     </div>
   `;
 }

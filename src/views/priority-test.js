@@ -11,10 +11,12 @@ import { getMoodPriorities, saveMoodPriorities } from '../data/mood-priorities.j
 import { getTasksTree } from '../data/tasks-store.js';
 import {
   loadCalibrationSession,
-  saveCalibrationSession
+  saveCalibrationSession,
+  clearCalibrationSession
 } from '../data/calibration-store.js';
 import { incrementCalibrationCounts } from '../data/calibration-stats.js';
-import { getMoodSorting } from '../logic/tinder-ranking.js';
+import { getMoodSorting, getSortingPreferences } from '../logic/tinder-ranking.js';
+import { getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting } from '../data/mood-sorting.js';
 import { tuneSortingWeights } from '../logic/calibration-weights.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
@@ -30,10 +32,53 @@ const QUESTION_HTML = {
   clock: 'Какую задачу выполнишь <strong>раньше</strong>?'
 };
 
-function renderChoice(task, dimension, side = '') {
+function formatClock(minutes) {
+  const value = ((Math.round(Number(minutes) || 0) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+}
+
+function metricImpactText(task, dimension) {
+  if (dimension === 'importance') {
+    const value = Number(task.values && task.values.importance);
+    return `Важность ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
+  }
+  if (dimension === 'time') {
+    const value = Number(task.timeScore);
+    return `Скорость ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
+  }
+  if (dimension === 'difficulty') {
+    const value = Number(task.difficulty);
+    return `Сложность ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
+  }
+  return `Время суток → ${formatClock(task.clockMinutes)}`;
+}
+
+function buildImpact(task, other, dimension, sorting) {
+  const current = getSortingPreferences(sorting);
+  const next = tuneSortingWeights(sorting, dimension, task, other);
+  const changes = [];
+
+  if (next) {
+    for (const preference of current) {
+      const before = Math.round(preference.share * 100);
+      const after = Math.round((Number(next[preference.key]) || 0) * 100);
+      if (before === after) continue;
+      changes.push(`${preference.label.toLowerCase()} ${before}→${after}%`);
+    }
+  }
+
+  return {
+    metric: metricImpactText(task, dimension),
+    weights: changes.length
+      ? `Веса: ${changes.join(' · ')}`
+      : 'Веса не изменятся'
+  };
+}
+
+function renderChoice(task, dimension, side = '', impact = null) {
   return `
     <button type="button" class="priority-choice ${side ? `side-${side}` : ''}" data-id="${escapeHtml(task.id)}">
-      ${renderPriorityTaskContent(task, { dimension })}
+      ${renderPriorityTaskContent(task, { dimension, impact })}
     </button>
   `;
 }
@@ -211,6 +256,7 @@ export function openPriorityTest(mood, onDone) {
         <span data-accuracy="3">высокая</span>
       </div>
       <div class="priority-progress-text"></div>
+      <div class="priority-weights" id="priority-weights"></div>
     </div>
     <div class="priority-pair"></div>
     <div class="priority-footer">
@@ -230,7 +276,26 @@ export function openPriorityTest(mood, onDone) {
   const pairEl = screen.querySelector('.priority-pair');
   const progressFill = screen.querySelector('.priority-progress-fill');
   const progressText = screen.querySelector('.priority-progress-text');
+  const weightsEl = screen.querySelector('#priority-weights');
   const finishBtn = screen.querySelector('[data-action="finish"]');
+
+  function renderWeights() {
+    const sorting = getMoodSorting(mood);
+    const preferences = getSortingPreferences(sorting);
+    weightsEl.innerHTML = `
+      <div class="priority-weights-title">Текущие веса</div>
+      <div class="priority-weights-grid">
+        ${preferences.map(preference => `
+          <div class="priority-weight">
+            <span class="priority-weight-label">${escapeHtml(preference.label)}</span>
+            <span class="priority-weight-share">${Math.round(preference.share * 100)}%</span>
+            <span class="priority-weight-bar"><i style="width:${Math.max(2, Math.round(preference.share * 100))}%;"></i></span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="priority-weights-tempo">${escapeHtml(getTempoSummary(sorting.directions))}</div>
+    `;
+  }
 
   function updateProgress() {
     const progress = getCalibrationProgress(session);
@@ -244,6 +309,7 @@ export function openPriorityTest(mood, onDone) {
       label.classList.toggle('is-current', progress.displayLevel === level);
     });
 
+    renderWeights();
     return progress;
   }
 
@@ -268,15 +334,16 @@ export function openPriorityTest(mood, onDone) {
 
     const { dimension, pair } = current;
     const [a, b] = pair;
+    const sorting = getMoodSorting(mood);
 
     pairEl.innerHTML = `
-      ${renderChoice(a, dimension, 'a')}
+      ${renderChoice(a, dimension, 'a', buildImpact(a, b, dimension, sorting))}
       <div class="priority-center">
         <div class="priority-question">${QUESTION_HTML[dimension]}</div>
         <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
         <div class="priority-key-hint">← → выбрать · = одинаково</div>
       </div>
-      ${renderChoice(b, dimension, 'b')}
+      ${renderChoice(b, dimension, 'b', buildImpact(b, a, dimension, sorting))}
     `;
 
     hydrateImages(pairEl);
@@ -363,8 +430,9 @@ export function openPriorityTest(mood, onDone) {
     try {
       const result = finalizeCalibrationSession(session);
       await saveCalibration(mood, result);
-      // Сессия и счётчики остаются: прогресс-бар не сбрасывается.
-      persistSession();
+      // Завершённая сессия больше не нужна: следующий запуск начнёт новый круг.
+      // Прогресс-бар опирается на накопленные счётчики, поэтому не сбрасывается.
+      clearCalibrationSession(mood.id);
       cleanup();
       if (typeof onDone === 'function') onDone();
     } catch (err) {

@@ -270,3 +270,30 @@ test('pair selection favors tasks with fewer comparisons in the same dimension',
   assert.equal(next.dimension, 'clock');
   assert.ok(next.pair.some(task => task.id === 'fresh'));
 });
+
+
+test('next question does not repeat the exact same pair', () => {
+  const session = createCalibrationSession([
+    baseTask('a'),
+    baseTask('b'),
+    baseTask('c'),
+    baseTask('d')
+  ]);
+
+  const first = pickNextPair(session);
+  assert.ok(first);
+  applyCalibrationChoice(
+    session,
+    first.dimension,
+    first.pair[0].id,
+    first.pair[1].id
+  );
+
+  const second = pickNextPair(session);
+  assert.ok(second);
+
+  const firstKey = first.pair.map(task => task.id).sort().join('|');
+  const secondKey = second.pair.map(task => task.id).sort().join('|');
+  assert.notEqual(secondKey, firstKey);
+  assert.deepEqual(session.lastPairIds.sort(), firstKey.split('|').sort());
+});

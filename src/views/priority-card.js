@@ -71,7 +71,7 @@ function renderMetric(task, dimension) {
  * Общая разметка карточки задачи для теста и диалога +/-:
  * картинка/заглушка + название, путь, описание и метрика текущего вопроса.
  */
-export function renderPriorityTaskContent(task, { dimension = null } = {}) {
+export function renderPriorityTaskContent(task, { dimension = null, impact = null } = {}) {
   return `
     <span class="priority-task-media">
       ${task.image
@@ -84,6 +84,12 @@ export function renderPriorityTaskContent(task, { dimension = null } = {}) {
       ${task.desc ? `<span class="priority-task-desc">${escapeHtml(task.desc)}</span>` : ''}
       <span class="priority-task-count">${comparisonsLabel(task.calibrationCount)}</span>
       ${renderMetric(task, dimension)}
+      ${impact ? `
+        <span class="priority-task-impact">
+          <span class="priority-task-impact-metric">${escapeHtml(impact.metric)}</span>
+          <span class="priority-task-impact-weights">${escapeHtml(impact.weights)}</span>
+        </span>
+      ` : ''}
     </span>
   `;
 }

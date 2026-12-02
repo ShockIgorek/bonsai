@@ -1,5 +1,5 @@
 const SESSIONS_KEY = 'bonsai-calibration-sessions';
-const DIMENSIONS = ['importance', 'time', 'difficulty'];
+const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
 
 function readAll() {
   try {
@@ -36,6 +36,10 @@ function serializeSession(session) {
     version: 1,
     dimensions,
     comparisons: Number(session.comparisons) || 0,
+    lastPairIds: Array.isArray(session.lastPairIds)
+      ? session.lastPairIds.map(String).slice(0, 2)
+      : [],
+    lastDimension: session.lastDimension || null,
     currentPair: session.currentPair
       ? {
         dimension: session.currentPair.dimension,

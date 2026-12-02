@@ -334,7 +334,7 @@ export function renderRatingBreakdown(data) {
 
         <div class="rating-section">
           <div class="rating-section-title">Когда лучше делать</div>
-          ${renderTimeSection(data.profile, summary, data.eqOptions || { interactive: true })}
+          ${renderTimeSection(data.profile, summary, data.eqOptions || { interactive: true, legend: true })}
         </div>
 
         <div class="rating-section">

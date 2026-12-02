@@ -220,7 +220,9 @@ export function createCalibrationSession(tasks) {
   return {
     tasks: sessionTasks,
     dimensions,
-    comparisons: 0
+    comparisons: 0,
+    lastPairIds: [],
+    lastDimension: null
   };
 }
 
@@ -295,6 +297,12 @@ export function restoreCalibrationSession(saved, tasks) {
 
   session.comparisons = Math.max(0, Number(saved.comparisons) || 0);
   session.currentPair = null;
+  session.lastPairIds = Array.isArray(saved.lastPairIds)
+    ? saved.lastPairIds.filter(id => taskIds.has(String(id))).map(String).slice(0, 2)
+    : [];
+  session.lastDimension = DIMENSIONS.includes(saved.lastDimension)
+    ? saved.lastDimension
+    : null;
 
   if (saved.currentPair) {
     const { dimension, aId, bId } = saved.currentPair;
@@ -334,6 +342,8 @@ export function applyCalibrationChoice(session, dimension, winnerId, loserId) {
   const key = pairKey(winnerId, loserId);
   state.lastPairKey = key;
   state.seenPairs.add(key);
+  session.lastPairIds = [String(winnerId), String(loserId)];
+  session.lastDimension = dimension;
   session.comparisons += 1;
   return true;
 }
@@ -360,6 +370,8 @@ export function applyCalibrationDraw(session, dimension, aId, bId) {
   const key = pairKey(aId, bId);
   state.lastPairKey = key;
   state.seenPairs.add(key);
+  session.lastPairIds = [String(aId), String(bId)];
+  session.lastDimension = dimension;
   session.comparisons += 1;
   return true;
 }
@@ -413,6 +425,7 @@ function pickPairForDimension(session, dimension) {
   const state = dimensionState(session, dimension);
   const nonAnchors = eligibleTasks(session, dimension);
   const anchors = anchorTasks(session, dimension);
+  const lastPair = new Set((session.lastPairIds || []).map(String));
 
   if (!nonAnchors.length) return null;
   if (nonAnchors.length < 2 && !anchors.length) return null;
@@ -428,22 +441,33 @@ function pickPairForDimension(session, dimension) {
   // Сначала даём каждой новой/давно не калиброванной задаче сравнение.
   if (zero.length) {
     const task = randomFrom(zero);
+    const possible = [];
 
     if (anchors.length) {
-      return [task, randomFrom(nearestAnchors(task, anchors, state))];
+      possible.push(...nearestAnchors(task, anchors, state));
     }
-
-    const sameParent = nonAnchors.filter(other => (
+    possible.push(...nonAnchors.filter(other => (
       other.id !== task.id && other.parentId === task.parentId
-    ));
-    if (sameParent.length) {
-      return [task, randomFrom(sameParent)];
+    )));
+    possible.push(...nonAnchors.filter(other => other.id !== task.id));
+
+    const unique = [];
+    const seen = new Set();
+    for (const other of possible) {
+      if (!other || other.id === task.id || seen.has(other.id)) continue;
+      if (isAnchor(task, dimension) && isAnchor(other, dimension)) continue;
+      if (state.seenPairs.has(pairKey(task.id, other.id))) continue;
+      seen.add(other.id);
+      unique.push(other);
     }
 
-    const others = nonAnchors.filter(other => other.id !== task.id);
-    if (others.length) {
-      return [task, randomFrom(others)];
-    }
+    const preferred = unique.filter(other => !lastPair.has(String(other.id)));
+    const fallback = unique.filter(other => !(
+      lastPair.has(String(task.id)) && lastPair.has(String(other.id))
+    ));
+
+    const choice = randomFrom(preferred.length ? preferred : fallback);
+    if (choice) return [task, choice];
   }
 
   const level = levelForCounts(fresh, state.counts);
@@ -475,6 +499,7 @@ function pickPairForDimension(session, dimension) {
 
     const key = pairKey(a.id, b.id);
     if (seenCandidateKeys.has(key)) return;
+    if (state.seenPairs.has(key)) return;
     seenCandidateKeys.add(key);
     candidates.push([a, b]);
   }
@@ -491,33 +516,35 @@ function pickPairForDimension(session, dimension) {
     }
   }
 
-  if (!candidates.length) {
-    const a = randomFrom(nonAnchors);
-    const b = randomFrom(session.tasks.filter(task => (
-      task.id !== a.id && isDimensionEligible(task, dimension)
-    )));
-    if (!b) return null;
-    if (isAnchor(a, dimension) && isAnchor(b, dimension)) return null;
-    return [a, b];
-  }
+  const preferred = candidates.filter(([a, b]) => (
+    !lastPair.has(String(a.id)) && !lastPair.has(String(b.id))
+  ));
+  const fallback = candidates.filter(([a, b]) => !(
+    lastPair.has(String(a.id)) && lastPair.has(String(b.id))
+  ));
+  const available = preferred.length ? preferred : fallback;
 
-  candidates.sort((left, right) => (
+  if (!available.length) return null;
+
+  available.sort((left, right) => (
     pairScore(right[0], right[1], dimension, state, level)
     - pairScore(left[0], left[1], dimension, state, level)
   ));
 
-  return candidates[0];
+  return available[0];
 }
 
 export function pickNextPair(session) {
   const ordered = DIMENSIONS
     .map(dimension => dimensionProgress(session, dimension))
     .filter(progress => !progress.done)
-    .sort((a, b) => (
-      a.score - b.score
-      || a.comparisons - b.comparisons
-      || DIMENSIONS.indexOf(a.dimension) - DIMENSIONS.indexOf(b.dimension)
-    ));
+    .sort((a, b) => {
+      const aScore = a.score + (a.dimension === session.lastDimension ? 0.75 : 0);
+      const bScore = b.score + (b.dimension === session.lastDimension ? 0.75 : 0);
+      return aScore - bScore
+        || a.comparisons - b.comparisons
+        || DIMENSIONS.indexOf(a.dimension) - DIMENSIONS.indexOf(b.dimension);
+    });
 
   for (const progress of ordered) {
     const pair = pickPairForDimension(session, progress.dimension);

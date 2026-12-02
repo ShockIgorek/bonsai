@@ -39,3 +39,13 @@ test('time eq draws a drop line for every point', () => {
   const html = renderTimeEq(profile(), { interactive: true });
   assert.equal((html.match(/time-eq-drop/g) || []).length, 3);
 });
+
+
+test('legend and subjective marker are visible when enabled', () => {
+  const html = renderTimeEq(profile(), { interactive: true, legend: true });
+
+  assert.ok(html.includes('time-eq-legend'));
+  assert.ok(html.includes('факт 2'));
+  assert.ok(html.includes('предположение 1'));
+  assert.equal((html.match(/time-eq-subjective-dot|is-subjective/g) || []).length > 0, true);
+});

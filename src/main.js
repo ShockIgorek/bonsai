@@ -1,6 +1,7 @@
 import { initRouter } from './router.js';
 import { initNetlifyCleanup } from './utils/netlify-cleanup.js';
 import { markActivity, checkWakeGap } from './data/wake-store.js';
+import { appendActivity } from './data/activity-store.js';
 import { registerSW } from 'virtual:pwa-register';
 
 initNetlifyCleanup();
@@ -20,6 +21,7 @@ if (screen.orientation && typeof screen.orientation.lock === 'function') {
 // иначе первый же тап сбросит разницу.
 checkWakeGap();
 markActivity();
+appendActivity('open');
 
 document.addEventListener('pointerdown', () => markActivity(), { passive: true });
 document.addEventListener('keydown', () => markActivity());
@@ -30,6 +32,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     checkWakeGap();
     markActivity();
+    appendActivity('open');
     import('./views/wake-modal.js').then(module => module.maybePromptWake());
   }
 });

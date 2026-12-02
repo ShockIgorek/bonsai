@@ -47,6 +47,9 @@ export function openBurgerMenu() {
       <button id="burger-archive" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Архив
       </button>
+      <button id="burger-day" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Граница нового дня
+      </button>
 
       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
         Полный бэкап
@@ -112,6 +115,13 @@ export function openBurgerMenu() {
         const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
         import('../router.js').then(router => router.showMainView(mode));
       }
+    }));
+  });
+
+  screen.querySelector('#burger-day').addEventListener('click', () => {
+    import('./day-settings-modal.js').then(module => module.openDaySettingsModal(() => {
+      const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+      import('../router.js').then(router => router.showMainView(mode));
     }));
   });
 

@@ -2,6 +2,7 @@ import { renderLayout } from './views/layout.js';
 import { renderThemesScreen } from './views/themes.js';
 import { renderMoodsScreen } from './views/moods.js';
 import { renderMainView } from './views/main-view.js';
+import { appendActivity } from './data/activity-store.js';
 
 export function initRouter() {
   const app = document.getElementById('app');
@@ -35,6 +36,7 @@ export function showMainView(mode = 'tinder') {
   document.documentElement.setAttribute('data-theme', savedTheme);
 
   renderLayout({ showHeader: true, showTabs: true });
+  appendActivity('screen', { mode });
   renderMainView(mode);
 
   import('./views/wake-modal.js').then(module => module.maybePromptWake());
@@ -45,6 +47,7 @@ export function showMoodsScreen() {
   if (!app) return;
 
   renderLayout({ showHeader: true, showTabs: true });
+  appendActivity('screen', { mode: 'moods' });
   renderMoodsScreen();
 }
 
@@ -53,5 +56,6 @@ export function showThemesScreen(options) {
   if (!app) return;
 
   renderLayout({ showHeader: true, showTabs: true });
+  appendActivity('screen', { mode: 'themes' });
   renderThemesScreen(options);
 }

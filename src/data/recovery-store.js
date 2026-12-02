@@ -1,0 +1,64 @@
+const MIGRATION_KEY = 'bonsai-recovery-migration';
+const FORCED_KEY = 'bonsai-recovery-forced';
+
+function readForced() {
+  try {
+    const value = JSON.parse(localStorage.getItem(FORCED_KEY) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+export function isRecoveryMigrationDone() {
+  try {
+    const value = JSON.parse(localStorage.getItem(MIGRATION_KEY) || 'null');
+    return !!(value && value.done);
+  } catch (err) {
+    return false;
+  }
+}
+
+export function getRecoveryMigrationState() {
+  try {
+    const value = JSON.parse(localStorage.getItem(MIGRATION_KEY) || 'null');
+    return value && typeof value === 'object' ? value : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+export function markRecoveryMigrationDone(extra = {}) {
+  const state = {
+    done: true,
+    completedAt: Date.now(),
+    ...extra
+  };
+  localStorage.setItem(MIGRATION_KEY, JSON.stringify(state));
+  return state;
+}
+
+export function getForcedReturn(taskId) {
+  if (!taskId) return 0;
+  return Number(readForced()[String(taskId)]) || 0;
+}
+
+export function forceRecoveryReturn(taskId, now = Date.now()) {
+  if (!taskId) return false;
+  const forced = readForced();
+  forced[String(taskId)] = now;
+  localStorage.setItem(FORCED_KEY, JSON.stringify(forced));
+  return true;
+}
+
+export function clearForcedReturn(taskId) {
+  if (!taskId) return false;
+  const forced = readForced();
+  delete forced[String(taskId)];
+  localStorage.setItem(FORCED_KEY, JSON.stringify(forced));
+  return true;
+}
+
+export function clearRecoveryOverrides() {
+  localStorage.removeItem(FORCED_KEY);
+}

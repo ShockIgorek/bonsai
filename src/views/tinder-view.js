@@ -17,6 +17,7 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
+import { appendActivity } from '../data/activity-store.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import {
   getQuota,
@@ -1522,6 +1523,8 @@ export function renderTinderView() {
       mountSwipe(main.querySelector('#tinder-card'), isUiBlocked);
       return;
     }
+
+    appendActivity('task-view', { id: leaf.id, moodId: activeMoodId });
 
     // Данные текущей карточки нужны обработчикам действий.
     const {

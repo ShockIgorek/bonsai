@@ -24,6 +24,7 @@ import {
 } from '../logic/task-schedule.js';
 import { getProgressSegmentEntries } from '../logic/progress-segments.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
+import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
@@ -100,6 +101,7 @@ function getTaskVisualState(task) {
     ? getCooldownState(task, Date.now())
     : null;
   const timer = getTimerForTask(task.id);
+  const recovery = getTaskRecoveryState(task);
   const isQuotaDone = !!(quotaState && quotaState.isDone);
   const isQuotaGap = !!(quotaState && quotaState.minGapRemainingMs > 0);
 
@@ -111,7 +113,9 @@ function getTaskVisualState(task) {
     timer,
     timerRunning: !!(timer && !timer.isPaused),
     timerPaused: !!(timer && timer.isPaused),
-    isCooling: !!(cooldown && cooldown.isCooling),
+    recovery,
+    isResting: !!(recovery && recovery.inRest),
+    isCooling: !!(cooldown && cooldown.isCooling && !recovery),
     isBonus: !!(cooldown && !cooldown.isCooling && cooldown.bonusActive),
     isQuotaDone,
     isQuotaGap,
@@ -219,7 +223,11 @@ export function renderListView() {
 
   function renderRow(task) {
     const visual = getTaskVisualState(task);
-    const status = getTaskStatus(task, { hidden: task.hidden, timer: visual.timer });
+    const status = getTaskStatus(task, {
+      hidden: task.hidden,
+      timer: visual.timer,
+      resting: visual.isResting
+    });
     const statusLabel = TASK_STATUS_LABELS[status];
     const tinderDisabled = task.hidden ? 'disabled' : '';
     const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);

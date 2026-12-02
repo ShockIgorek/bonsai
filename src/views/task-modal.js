@@ -5,6 +5,7 @@ import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compacti
 import { timeToScore } from '../logic/task-metrics.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
+import { normalizeRecoveryDraft, recoverySummary } from './recovery-settings-modal.js';
 import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
 import { DIFFICULTY_LEVELS } from '../logic/difficulty.js';
@@ -156,6 +157,10 @@ export function openAddTaskModal(folderName, onSaved) {
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
           Интервал, квота за период и минимальная частота — внутри.
         </div>
+        <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span id="task-recovery-summary">Отдых и восстановление</span>
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
 
       <!-- Поля для одноразовой -->
@@ -236,7 +241,21 @@ export function openAddTaskModal(folderName, onSaved) {
     intervalMinutes: 1440,
     quota: defaultQuotaDraft()
   };
+  let recoveryDraft = normalizeRecoveryDraft(null);
   const timeEditor = screen.querySelector('#task-time-editor');
+  const recoverySummaryEl = screen.querySelector('#task-recovery-summary');
+  const refreshRecoverySummary = () => {
+    if (recoverySummaryEl) recoverySummaryEl.textContent = recoverySummary(recoveryDraft);
+  };
+  refreshRecoverySummary();
+  screen.querySelector('#task-recovery-btn')?.addEventListener('click', () => {
+    import('./recovery-settings-modal.js').then(module => {
+      module.openRecoverySettingsModal(recoveryDraft, next => {
+        recoveryDraft = next;
+        refreshRecoverySummary();
+      });
+    });
+  });
 
   function refreshTimeVisibility() {
     if (!timeEditor) return;
@@ -471,7 +490,12 @@ export function openAddTaskModal(folderName, onSaved) {
             duration: { estimated: timeMinutes, actual: null }
           }),
         ...(type === 'cyclic'
-          ? scheduleFieldsForDraft(scheduleDraft, null)
+          ? {
+            ...scheduleFieldsForDraft(scheduleDraft, null),
+            minRestMinutes: recoveryDraft.minRestMinutes,
+            recoveryMinutes: recoveryDraft.recoveryMinutes,
+            refreshOnNextDay: recoveryDraft.refreshOnNextDay
+          }
           : { deadline: screen.querySelector('#task-deadline').value || null })
       };
 
@@ -573,6 +597,10 @@ export function openEditTaskModal(task, onSaved) {
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
           Интервал, квота за период и минимальная частота — внутри.
         </div>
+        <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span id="task-recovery-summary">Отдых и восстановление</span>
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
 
       <!-- Поля для одноразовой -->
@@ -714,7 +742,21 @@ export function openEditTaskModal(task, onSaved) {
   const singleFields = screen.querySelector('#task-single-fields');
 
   let scheduleDraft = scheduleDraftFromTask(task);
+  let recoveryDraft = normalizeRecoveryDraft(task);
   const timeEditor = screen.querySelector('#task-time-editor');
+  const recoverySummaryEl = screen.querySelector('#task-recovery-summary');
+  const refreshRecoverySummary = () => {
+    if (recoverySummaryEl) recoverySummaryEl.textContent = recoverySummary(recoveryDraft);
+  };
+  refreshRecoverySummary();
+  screen.querySelector('#task-recovery-btn')?.addEventListener('click', () => {
+    import('./recovery-settings-modal.js').then(module => {
+      module.openRecoverySettingsModal(recoveryDraft, next => {
+        recoveryDraft = next;
+        refreshRecoverySummary();
+      });
+    });
+  });
 
   function refreshTimeVisibility() {
     if (!timeEditor) return;
@@ -820,10 +862,16 @@ export function openEditTaskModal(task, onSaved) {
               delete node.quota;
             }
             delete node.deadline;
+            node.minRestMinutes = recoveryDraft.minRestMinutes;
+            node.recoveryMinutes = recoveryDraft.recoveryMinutes;
+            node.refreshOnNextDay = recoveryDraft.refreshOnNextDay;
           } else {
             node.deadline = screen.querySelector('#task-deadline').value || null;
             delete node.interval;
             delete node.quota;
+            delete node.minRestMinutes;
+            delete node.recoveryMinutes;
+            delete node.refreshOnNextDay;
           }
           return true;
         }

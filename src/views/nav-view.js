@@ -6,6 +6,7 @@ import { createPriorityResolver } from '../data/mood-priorities.js';
 import { metricOpacity, metricTextShadow } from '../utils/metric-style.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
+import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
@@ -316,7 +317,11 @@ export function renderNavView() {
             const opacity = hiddenForMood ? '0.6' : '1';
             const childCount = isFolder ? child.childIds.length : 0;
             const priority = priorityResolver.resolve(child.id);
-            const status = isFolder ? null : getTaskStatus(child, { hidden: hiddenForMood });
+            const recovery = isFolder ? null : getTaskRecoveryState(child);
+            const status = isFolder ? null : getTaskStatus(child, {
+              hidden: hiddenForMood,
+              resting: !!(recovery && recovery.inRest)
+            });
             const statusLabel = status ? TASK_STATUS_LABELS[status] : '';
             const priorityOpacity = metricOpacity(priority);
             const priorityGlow = metricTextShadow(priority, 'var(--accent)');

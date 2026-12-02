@@ -66,3 +66,11 @@ test('completed quota has done status', () => {
 test('active task has queued status', () => {
   assert.equal(resolveTaskStatus(intervalTask(), { now: NOW }), 'queued');
 });
+
+
+test('resting task has its own status instead of queued', () => {
+  assert.equal(
+    resolveTaskStatus(intervalTask(), { resting: true }),
+    'resting'
+  );
+});

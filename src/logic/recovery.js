@@ -4,7 +4,9 @@ import {
 } from './day-boundary.js';
 
 export const DEFAULT_MIN_REST_MINUTES = 24 * 60;
+export const DEFAULT_RECOVERY_MINUTES = 48 * 60;
 export const MIN_MIN_REST_MINUTES = 1;
+export const RECOVERY_START_MULTIPLIER = 0.35;
 export const RECOVERY_SAMPLE_SIZE = 10;
 
 function clamp(value, min, max) {
@@ -39,6 +41,28 @@ export function getMinRestMinutes(task) {
   }
 
   return DEFAULT_MIN_REST_MINUTES;
+}
+
+export function normalizeRecoveryMinutes(value, minRestMinutes = DEFAULT_MIN_REST_MINUTES) {
+  const minRest = normalizeMinRestMinutes(minRestMinutes);
+  const number = Number(value);
+  if (!Number.isFinite(number)) return Math.max(minRest, DEFAULT_RECOVERY_MINUTES);
+  return Math.max(minRest, Math.round(number));
+}
+
+export function getRecoveryMinutes(task) {
+  const minRest = getMinRestMinutes(task);
+  const own = Number(task && task.recoveryMinutes);
+  if (Number.isFinite(own) && own > 0) {
+    return Math.max(minRest, Math.round(own));
+  }
+
+  const legacy = Number(task && task.interval && task.interval.totalMinutes);
+  if (Number.isFinite(legacy) && legacy > 0) {
+    return Math.max(minRest, Math.round(legacy));
+  }
+
+  return Math.max(minRest, DEFAULT_RECOVERY_MINUTES);
 }
 
 export function getRefreshOnNextDay(task) {
@@ -92,6 +116,7 @@ export function getRecoveryState(task, options = {}) {
     ? Number(options.boundaryMinutes)
     : DEFAULT_DAY_BOUNDARY_MINUTES;
   const minRestMinutes = getMinRestMinutes(task);
+  const recoveryMinutes = getRecoveryMinutes(task);
   const refreshOnNextDay = getRefreshOnNextDay(task);
   const lastCompletionAt = getLastCompletionAt(task);
   const naturalGapMinutes = getNaturalGapMinutes(task);
@@ -100,6 +125,7 @@ export function getRecoveryState(task, options = {}) {
   if (lastCompletionAt === null) {
     return {
       minRestMinutes,
+      recoveryMinutes,
       refreshOnNextDay,
       lastCompletionAt: null,
       earliestAt: null,
@@ -110,7 +136,8 @@ export function getRecoveryState(task, options = {}) {
       readiness: 1,
       multiplier: 1,
       isDue: false,
-      elapsedMs: null
+      elapsedMs: null,
+      softProgress: 1
     };
   }
 
@@ -129,15 +156,17 @@ export function getRecoveryState(task, options = {}) {
 
   const inRest = returnAt > now;
   const elapsedMs = Math.max(0, now - lastCompletionAt);
-  const effectiveNaturalGap = naturalGapMinutes || minRestMinutes * 2;
-  const naturalMs = Math.max(1, effectiveNaturalGap * 60 * 1000);
-  const ratio = elapsedMs / naturalMs;
+  const softStartAt = returnAt;
+  const softMs = Math.max(1, (recoveryMinutes - minRestMinutes) * 60 * 1000);
+  const softElapsed = Math.max(0, now - softStartAt);
+  const softProgress = clamp(softElapsed / softMs, 0, 1);
   const readiness = inRest
     ? 0
-    : clamp(0.45 + 0.55 * ratio, 0.45, 1.25);
+    : RECOVERY_START_MULTIPLIER + (1 - RECOVERY_START_MULTIPLIER) * softProgress;
 
   return {
     minRestMinutes,
+    recoveryMinutes,
     refreshOnNextDay,
     lastCompletionAt,
     earliestAt,
@@ -147,7 +176,8 @@ export function getRecoveryState(task, options = {}) {
     naturalGapMinutes,
     readiness,
     multiplier: readiness,
-    isDue: !!naturalGapMinutes && elapsedMs >= naturalMs,
-    elapsedMs
+    isDue: elapsedMs >= recoveryMinutes * 60 * 1000,
+    elapsedMs,
+    softProgress
   };
 }

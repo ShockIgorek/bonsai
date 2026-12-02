@@ -62,3 +62,24 @@ export function clearForcedReturn(taskId) {
 export function clearRecoveryOverrides() {
   localStorage.removeItem(FORCED_KEY);
 }
+
+const DRAFT_KEY = 'bonsai-recovery-migration-draft';
+
+export function getRecoveryMigrationDraft() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    return value && typeof value === 'object' ? value : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+export function saveRecoveryMigrationDraft(draft) {
+  if (!draft) return null;
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  return draft;
+}
+
+export function clearRecoveryMigrationDraft() {
+  localStorage.removeItem(DRAFT_KEY);
+}

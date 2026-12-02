@@ -92,10 +92,11 @@ export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers =
   const bonusMultiplier = modifiers.bonusActive ? 1.25 : 1;
   const timerBoost = Number(modifiers.timerBoost) || 0;
   const connectionMultiplier = Number(modifiers.connectionMultiplier) || 1;
+  const recoveryMultiplier = Number(modifiers.recoveryMultiplier) || 1;
   const multiplier = cooldownMultiplier * bonusMultiplier;
   const deckScore = modifiers.quotaDone
     ? -1
-    : base * multiplier * connectionMultiplier + timerBoost;
+    : base * multiplier * recoveryMultiplier * connectionMultiplier + timerBoost;
 
   return {
     base: round(base, 1),
@@ -106,6 +107,7 @@ export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers =
     bonusMultiplier,
     timerBoost,
     connectionMultiplier: round(connectionMultiplier, 2),
+    recoveryMultiplier: round(recoveryMultiplier, 2),
     multiplier: round(multiplier, 2),
     deckScore: round(deckScore, 2),
     quotaDone: !!modifiers.quotaDone

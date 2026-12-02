@@ -89,6 +89,13 @@ function queueState(rating, modifiers = {}) {
     };
   }
 
+  if (rating.recoveryMultiplier < 1) {
+    return {
+      label: 'ниже обычного',
+      note: `Идёт восстановление: ×${rating.recoveryMultiplier.toFixed(2)}. Приоритет растёт постепенно.`
+    };
+  }
+
   if (rating.connectionMultiplier > 1) {
     const from = modifiers.connection && modifiers.connection.fromTaskName;
     return {
@@ -151,6 +158,17 @@ function renderModifiers(rating, modifiers) {
       ? 'Запущенный таймер поднимает задачу в начало колоды.'
       : 'Таймер не запущен.'
   });
+
+  if (rating.recoveryMultiplier < 1) {
+    const recovery = modifiers.recovery || {};
+    rows.push({
+      label: 'Восстановление',
+      value: `× ${rating.recoveryMultiplier.toFixed(2)}`,
+      note: recovery.recoveryMinutes
+        ? `Примерно ${Math.round(recovery.recoveryMinutes)} мин до обычного приоритета.`
+        : 'Приоритет растёт постепенно.'
+    });
+  }
 
   if (rating.connectionMultiplier > 1) {
     const connection = modifiers.connection || {};

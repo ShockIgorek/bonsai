@@ -26,6 +26,9 @@ const TRANSIENT_KEYS = new Set([
   'bonsai-tinder-last-path',
   'bonsai-tinder-restore-index',
   'bonsai-connection-boosts',
+  'bonsai-activity-log',
+  'bonsai-recovery-forced',
+  'bonsai-recovery-migration-draft',
   'bonsai-last-screen',
   'bonsai-yandex-token'
 ]);

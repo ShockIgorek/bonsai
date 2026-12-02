@@ -5,9 +5,19 @@ import {
   MIN_MIN_REST_MINUTES,
   getMinRestMinutes,
   getNaturalGapMinutes,
+  getRecoveryMinutes,
   getRecoveryState,
-  normalizeMinRestMinutes
+  normalizeMinRestMinutes,
+  normalizeRecoveryMinutes
 } from '../src/logic/recovery.js';
+import {
+  isRecoveryMigrationDone,
+  markRecoveryMigrationDone,
+  getRecoveryMigrationDraft,
+  saveRecoveryMigrationDraft,
+  clearRecoveryMigrationDraft
+} from '../src/data/recovery-store.js';
+import { installMemoryStorage } from './helpers/memory-storage.js';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -117,21 +127,67 @@ test('natural rhythm uses the median gap between completions', () => {
 
 test('readiness grows after rest and is zero during rest', () => {
   const completedAt = at(2026, 0, 5, 9, 0);
-  const resting = getRecoveryState(task(completedAt, {
+  const options = {
     refreshOnNextDay: false,
-    minRestMinutes: 2 * 60
-  }), {
+    minRestMinutes: 2 * 60,
+    recoveryMinutes: 8 * 60
+  };
+  const resting = getRecoveryState(task(completedAt, options), {
     now: completedAt + HOUR,
     boundaryMinutes: 4 * 60
   });
-  const ready = getRecoveryState(task(completedAt, {
-    refreshOnNextDay: false,
-    minRestMinutes: 2 * 60
-  }), {
+  const ready = getRecoveryState(task(completedAt, options), {
     now: completedAt + 6 * HOUR,
+    boundaryMinutes: 4 * 60
+  });
+  const due = getRecoveryState(task(completedAt, options), {
+    now: completedAt + 9 * HOUR,
     boundaryMinutes: 4 * 60
   });
 
   assert.equal(resting.readiness, 0);
   assert.ok(ready.readiness > 0.45);
+  assert.ok(due.readiness > ready.readiness);
+  assert.equal(due.multiplier, 1);
+});
+
+
+test('recovery cannot be shorter than minimum rest', () => {
+  assert.equal(normalizeRecoveryMinutes(60, 120), 120);
+  assert.equal(getRecoveryMinutes({ minRestMinutes: 120, recoveryMinutes: 60 }), 120);
+  assert.equal(getRecoveryMinutes({ interval: { totalMinutes: 180 } }), 180);
+  assert.equal(getRecoveryMinutes({}), 48 * 60);
+});
+
+test('soft recovery starts low only after the task returns', () => {
+  const completedAt = at(2026, 0, 5, 9, 0);
+  const state = getRecoveryState(task(completedAt, {
+    refreshOnNextDay: false,
+    minRestMinutes: 2 * 60,
+    recoveryMinutes: 8 * 60
+  }), {
+    now: at(2026, 0, 5, 11, 0),
+    boundaryMinutes: 4 * 60
+  });
+
+  assert.equal(state.returnAt, at(2026, 0, 5, 11, 0));
+  assert.ok(Math.abs(state.multiplier - 0.35) < 0.001);
+});
+
+
+test('recovery migration flag and draft survive reload', () => {
+  installMemoryStorage();
+  assert.equal(isRecoveryMigrationDone(), false);
+
+  saveRecoveryMigrationDraft({
+    index: 3,
+    values: { a: { minRestMinutes: 60, recoveryMinutes: 120, refreshOnNextDay: true } }
+  });
+  assert.equal(getRecoveryMigrationDraft().index, 3);
+
+  markRecoveryMigrationDone({ tasks: 5 });
+  assert.equal(isRecoveryMigrationDone(), true);
+
+  clearRecoveryMigrationDraft();
+  assert.equal(getRecoveryMigrationDraft(), null);
 });

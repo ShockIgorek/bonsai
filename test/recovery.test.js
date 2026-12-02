@@ -171,6 +171,7 @@ test('soft recovery starts low only after the task returns', () => {
   });
 
   assert.equal(state.returnAt, at(2026, 0, 5, 11, 0));
+  assert.equal(state.fullWeightAt, at(2026, 0, 5, 17, 0));
   assert.ok(Math.abs(state.multiplier - 0.35) < 0.001);
 });
 

@@ -131,6 +131,7 @@ export function getRecoveryState(task, options = {}) {
       earliestAt: null,
       returnAt: null,
       inRest: false,
+      fullWeightAt: null,
       remainingMs: 0,
       naturalGapMinutes,
       readiness: 1,
@@ -160,6 +161,7 @@ export function getRecoveryState(task, options = {}) {
   const softMs = Math.max(1, (recoveryMinutes - minRestMinutes) * 60 * 1000);
   const softElapsed = Math.max(0, now - softStartAt);
   const softProgress = clamp(softElapsed / softMs, 0, 1);
+  const fullWeightAt = returnAt + softMs;
   const readiness = inRest
     ? 0
     : RECOVERY_START_MULTIPLIER + (1 - RECOVERY_START_MULTIPLIER) * softProgress;
@@ -172,6 +174,7 @@ export function getRecoveryState(task, options = {}) {
     earliestAt,
     returnAt,
     inRest,
+    fullWeightAt,
     remainingMs: Math.max(0, returnAt - now),
     naturalGapMinutes,
     readiness,

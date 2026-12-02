@@ -41,7 +41,8 @@ import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
 import { completeSingleTask, getLog } from '../data/archive-store.js';
-import { isQuotaError } from '../utils/media-compaction.js';
+import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
+import { findNodeById } from '../data/task-tree-utils.js';
 
 // Стили для SVG внутри карточки
 const style = document.createElement('style');
@@ -886,6 +887,52 @@ export function renderTinderView() {
       // Выполненная была последней — начинаем колоду заново.
       currentIndex = 0;
     }
+  }
+
+  /**
+   * После выполнения показывает, когда задача вернётся и когда получит
+   * обычный вес. Отсюда же можно изменить отдых.
+   */
+  function showRecoveryResult(taskId) {
+    if (!recoveryEnabled || !taskId) return;
+
+    const tree = getTasksTree();
+    const node = findNodeById(tree, taskId);
+    if (!node) return;
+
+    const state = getRecoveryState(node, {
+      now: Date.now(),
+      boundaryMinutes: dayBoundaryMinutes,
+      forcedAt: getForcedReturn(taskId)
+    });
+    if (!state.lastCompletionAt) return;
+
+    import('./recovery-result-modal.js').then(({ openRecoveryResultModal }) => {
+      openRecoveryResultModal({
+        task: node,
+        state,
+        onEdit: () => {
+          import('./recovery-settings-modal.js').then(({ openRecoverySettingsModal }) => {
+            openRecoverySettingsModal(node, async next => {
+              try {
+                const freshTree = getTasksTree();
+                const freshNode = findNodeById(freshTree, taskId);
+                if (!freshNode) return;
+                freshNode.minRestMinutes = next.minRestMinutes;
+                freshNode.recoveryMinutes = next.recoveryMinutes;
+                freshNode.refreshOnNextDay = next.refreshOnNextDay;
+                await saveTasksTreeWithRecovery(freshTree);
+                render();
+                showRecoveryResult(taskId);
+              } catch (err) {
+                console.error('Не удалось изменить отдых', err);
+                alert('Не удалось сохранить настройки отдыха. Попробуй ещё раз.');
+              }
+            });
+          });
+        }
+      });
+    });
   }
 
   /**
@@ -1766,6 +1813,7 @@ export function renderTinderView() {
           recordTempoEvidence();
           advanceAfterCompletion(completedId, nextId);
           render();
+          showRecoveryResult(completedId);
         }, { forceQuotaRestart });
       });
     }

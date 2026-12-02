@@ -1436,3 +1436,32 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+.recovery-result-block {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-main);
+}
+
+.recovery-result-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.recovery-result-value {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.recovery-result-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}

@@ -109,6 +109,7 @@ export function openRecoveryMigration(onDone) {
   document.getElementById('app').appendChild(screen);
 
   if (!tasks.length) {
+    markRecoveryMigrationDone({ tasks: 0 });
     screen.innerHTML = `
       <div class="priority-header">
         <button class="back-btn" data-action="close" aria-label="Назад">←</button>

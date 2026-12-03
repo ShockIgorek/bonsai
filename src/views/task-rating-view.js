@@ -276,8 +276,8 @@ function renderTimeSection(profile, summary, eqOptions) {
     </div>
     <div class="rating-section-hint">
       ${summary.useMoodOnly
-        ? 'Учтены реальные выполнения именно для этого настроения.'
-        : 'Учтены все реальные выполнения, а предположения активного настроения усилены.'}
+        ? 'Учтены реальные выполнения именно для этого занятия.'
+        : 'Учтены все реальные выполнения, а предположения активного занятия усилены.'}
     </div>
   `;
 }
@@ -335,7 +335,7 @@ export function renderRatingBreakdown(data) {
             <div class="rating-hero-note">
               ${hasRecovery
                 ? `Базовый ${rating.base.toFixed(3)} · восстановление ×${Number(rating.recoveryMultiplier || 1).toFixed(2)}`
-                : escapeHtml(data.moodName ? `Для настроения «${data.moodName}»` : 'Для текущего настроения')}
+                : escapeHtml(data.moodName ? `Для занятия «${data.moodName}»` : 'Для текущего настроения')}
             </div>
           </div>
         </div>

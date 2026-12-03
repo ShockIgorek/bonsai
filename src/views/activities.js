@@ -1,0 +1,133 @@
+import {
+  getActivities,
+  getActiveActivity,
+  getActivityMood,
+  getActivityTheme,
+  setActiveActivity
+} from '../data/activities-store.js';
+import { getTasksTree } from '../data/tasks-store.js';
+import { buildNavIndex } from '../store.js';
+import { ICONS } from '../utils/icons.js';
+import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
+import { getMoodTopNodes } from '../logic/mood-summary.js';
+import { updateHeaderActivityName } from './layout.js';
+import { getThemeFilter } from '../utils/theme-filter.js';
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
+export function renderActivitiesScreen({ startup = false } = {}) {
+  const main = document.getElementById('main-content');
+  if (!main) return;
+
+  const activities = getActivities();
+  const active = getActiveActivity();
+  const activeId = active ? active.id : 'dela';
+  const nav = buildNavIndex(getTasksTree());
+
+  main.innerHTML = `
+    <div class="moods-screen">
+      <div class="moods-header">
+        <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
+        <h1 class="moods-title">Занятия</h1>
+        <span style="width:36px;"></span>
+      </div>
+
+      <div class="moods-grid">
+        ${activities.map(activity => {
+          const isActive = activity.id === activeId;
+          const theme = getActivityTheme(activity);
+          const filter = getThemeFilter(theme);
+          const mood = getActivityMood(activity);
+          const sortingSummary = mood ? getSortingSummary(getMoodSorting(mood)) : [];
+          const topNodes = mood ? getMoodTopNodes(nav, mood.id, 3) : [];
+
+          return `
+          <div class="mood-card ${isActive ? 'is-active' : ''}" data-activity="${escapeHtml(activity.id)}" data-theme="${theme}" role="button" tabindex="0">
+            <div class="mood-cover">
+              <div class="mood-cover-placeholder" style="filter: ${filter};">
+                ${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}
+              </div>
+            </div>
+
+            <div class="mood-info">
+              <span class="mood-name">${escapeHtml(activity.name)}</span>
+              ${activity.description ? `<span class="mood-desc">${escapeHtml(activity.description)}</span>` : ''}
+
+              ${activity.soon ? `
+                <div style="display:inline-flex; align-self:flex-start; padding:2px 7px; border:1px dashed var(--border); border-radius:999px; font-size:9px; font-weight:800; letter-spacing:0.3px; text-transform:uppercase; color:var(--text-muted);">
+                  скоро
+                </div>
+              ` : `
+                <div class="mood-sorting">
+                  <div class="mood-sorting-summary">
+                    <span class="mood-sorting-prefix">Сначала:</span>
+                    ${sortingSummary.map((item, index) => `
+                      <span class="mood-sorting-word ${index === 0 ? 'is-top' : ''}">${escapeHtml(item.word)}</span>${index < sortingSummary.length - 1 ? '<span class="mood-sorting-arrow">→</span>' : ''}
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="mood-top">
+                  <div class="mood-top-title">Сейчас в фокусе</div>
+                  <div class="mood-top-list">
+                    ${topNodes.length
+                      ? topNodes.map(node => escapeHtml(node.name)).join(' · ')
+                      : 'Пока нет задач'}
+                  </div>
+                </div>
+
+                <button class="mood-priority-btn" type="button" data-calibrate-activity="${escapeHtml(activity.id)}">
+                  Калибровка
+                </button>
+              `}
+            </div>
+
+            ${isActive ? `<div class="mood-active-badge">${ICONS.check}</div>` : ''}
+          </div>
+        `}).join('')}
+      </div>
+    </div>
+  `;
+
+  main.querySelectorAll('.mood-card[data-activity]').forEach(card => {
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('[data-calibrate-activity]')) return;
+      const activity = setActiveActivity(card.dataset.activity);
+      if (!activity) return;
+
+      updateHeaderActivityName();
+      if (startup) {
+        const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+        import('../router.js').then(module => module.showMainView(mode));
+      } else {
+        renderActivitiesScreen({ startup });
+      }
+    });
+  });
+
+  main.querySelectorAll('[data-calibrate-activity]').forEach(button => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const activity = activities.find(item => item.id === button.dataset.calibrateActivity);
+      const mood = getActivityMood(activity);
+      if (!mood) return;
+
+      import('./priority-test.js').then(module => {
+        module.openPriorityTest(mood, () => renderActivitiesScreen({ startup }));
+      });
+    });
+  });
+
+  main.querySelector('.back-btn')?.addEventListener('click', () => {
+    const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+    import('../router.js').then(module => module.showMainView(mode));
+  });
+}

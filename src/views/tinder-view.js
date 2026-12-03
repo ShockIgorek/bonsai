@@ -17,6 +17,7 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
+import { getActiveActivity } from '../data/activities-store.js';
 import { getRecoveryState, getNaturalGapMinutes, getRecoveryMinutes } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
@@ -720,6 +721,7 @@ export function renderTinderView() {
   const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
   const activeMood = moods.find(m => m.id === activeMoodId) || moods[0];
+  const activeActivity = getActiveActivity();
   const themeFilter = activeMood ? getThemeFilter(activeMood.theme) : 'none';
   const isNormalMode = activeMoodId === 'default';
   let priorityResolver = createPriorityResolver(nav, activeMoodId);
@@ -1120,7 +1122,7 @@ export function renderTinderView() {
     const ratingData = {
       taskName: leaf.name,
       taskPath: leaf.path.slice(1).join(' / '),
-      moodName: activeMood ? activeMood.name : '',
+      moodName: activeActivity ? activeActivity.name : (activeMood ? activeMood.name : ''),
       tempoSummary: getTempoSummary(sorting.directions),
       displayRating: rating.base * recoveryMultiplier,
       canResetTempo: !!(sorting.tempo && sorting.tempo.evidence > 0),

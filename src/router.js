@@ -1,6 +1,6 @@
 import { renderLayout } from './views/layout.js';
 import { renderThemesScreen } from './views/themes.js';
-import { renderMoodsScreen } from './views/moods.js';
+import { renderActivitiesScreen } from './views/activities.js';
 import { renderMainView } from './views/main-view.js';
 import { appendActivity } from './data/activity-store.js';
 
@@ -23,7 +23,7 @@ export function initRouter() {
   if (isDesktop) {
     renderMainView(localStorage.getItem('bonsai-current-mode') || 'tinder');
   } else {
-    renderMoodsScreen({ startup: true });
+    renderActivitiesScreen({ startup: true });
   }
 }
 
@@ -42,14 +42,17 @@ export function showMainView(mode = 'tinder') {
   import('./views/wake-modal.js').then(module => module.maybePromptWake());
 }
 
-export function showMoodsScreen() {
+export function showActivitiesScreen() {
   const app = document.getElementById('app');
   if (!app) return;
 
   renderLayout({ showHeader: true, showTabs: true });
-  appendActivity('screen', { mode: 'moods' });
-  renderMoodsScreen();
+  appendActivity('screen', { mode: 'activities' });
+  renderActivitiesScreen();
 }
+
+// Совместимость со старыми вызовами на время переезда.
+export const showMoodsScreen = showActivitiesScreen;
 
 export function showThemesScreen(options) {
   const app = document.getElementById('app');

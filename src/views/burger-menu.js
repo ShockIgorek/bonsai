@@ -308,7 +308,7 @@ export function openBurgerMenu() {
           `Дата: ${formatBackupDate(summary.exportedAt)}`,
           `Фото: ${summary.includesImages ? 'включены' : 'не включены'}`,
           `Задач: ${summary.tasks}`,
-          `Настроений: ${summary.moods}`,
+          `Старых настроений: ${summary.moods}`,
           `Архив: ${summary.archive}`,
           `Лог: ${summary.log}`,
           '',
@@ -318,7 +318,7 @@ export function openBurgerMenu() {
         if (!confirm(`Импортировать полный бэкап?\n\n${lines.join('\n')}`)) return;
 
         const restored = restoreFullBackup(backup);
-        alert(`Импорт завершён.\nЗадач: ${restored.tasks}, настроений: ${restored.moods}.`);
+        alert(`Импорт завершён.\nЗадач: ${restored.tasks}, старых настроений: ${restored.moods}.`);
         close();
         location.reload();
       } catch (err) {

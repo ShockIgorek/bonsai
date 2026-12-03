@@ -21,7 +21,6 @@ import { getRecoveryState, getNaturalGapMinutes, getRecoveryMinutes } from '../l
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
-  getDeferralState,
   setTimeDeferral,
   setTaskDeferral
 } from '../data/deferral-store.js';
@@ -409,6 +408,18 @@ style.textContent = `
     font-variant-numeric: tabular-nums;
     text-shadow: 0 2px 4px rgba(0,0,0,0.5);
     transition: opacity 0.3s, text-shadow 0.3s;
+  }
+  .tinder-rating-recovery {
+    min-height: 9px;
+    font-size: 8px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--text-secondary);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
   .tinder-rating-line {
     display: flex;
@@ -903,28 +914,6 @@ export function renderTinderView() {
     };
   }
 
-  function showDeferralResult(taskId, deferral) {
-    const node = findNodeById(getTasksTree(), taskId);
-    if (!node || !deferral) return;
-
-    const state = getRecoveryState(node, { now: Date.now() });
-    import('./recovery-result-modal.js').then(({ openRecoveryResultModal }) => {
-      openRecoveryResultModal({
-        task: node,
-        state,
-        deferral,
-        onEdit: () => {
-          openHorizonForTask(taskId, {
-            reason: deferral.reason,
-            mode: deferral.mode,
-            defaultMinutes: deferral.minutes || undefined,
-            defaultTasks: deferral.targetTasks || undefined
-          });
-        }
-      });
-    });
-  }
-
   function openHorizonForTask(taskId, options = {}) {
     const node = findNodeById(getTasksTree(), taskId);
     if (!node) return;
@@ -956,7 +945,6 @@ export function renderTinderView() {
             reason: choice.reason
           });
           render();
-          showDeferralResult(taskId, getDeferralState(deferral));
         }
       });
     });
@@ -1103,6 +1091,13 @@ export function renderTinderView() {
     const importanceSource = priorityResolver.source
       ? priorityResolver.source(leaf.id)
       : 'base';
+    const weightLabel = deferral
+      ? (deferral.mode === 'tasks'
+        ? `вес после ${deferral.remainingTasks} задач`
+        : `вес через ${formatCountdown(deferral.remainingMs)}`)
+      : (recovery && recovery.multiplier < 1
+        ? `вес через ${formatCountdown(Math.max(0, recovery.fullWeightAt - Date.now()))}`
+        : '');
     const rating = buildTaskRating({
       importance: leafPriority,
       timeScore: leafTimeScore,
@@ -1198,14 +1193,14 @@ export function renderTinderView() {
           ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
           : 'Таймер'));
     return {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1284,7 +1279,7 @@ export function renderTinderView() {
           </div>
 
           <!-- Единый рейтинг: по нажатию раскрывается формула -->
-          <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
+          <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
             <button id="tinder-rating" class="tinder-rating" type="button" title="Почему такой рейтинг?" aria-label="Рейтинг ${(rating.base * recoveryMultiplier).toFixed(3)} из 10. Показать разбор">
               <span id="tinder-rating-value" class="tinder-rating-value">${(rating.base * recoveryMultiplier).toFixed(3)}</span>
               <span class="tinder-rating-line">
@@ -1292,6 +1287,7 @@ export function renderTinderView() {
                 <span class="tinder-rating-hint">${ICONS.help}</span>
               </span>
             </button>
+            <span id="tinder-rating-recovery" class="tinder-rating-recovery">${weightLabel}</span>
           </div>
 
           <!-- Кнопки (справа) -->
@@ -1675,7 +1671,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -2011,8 +2007,9 @@ export function renderTinderView() {
       const current = leaves[currentIndex];
       if (!current) return;
 
+      const now = Date.now();
       const deferral = getDeferral(current.id);
-      const recovery = getRecoveryState(current, { now: Date.now() });
+      const recovery = getRecoveryState(current, { now });
       const multiplier = deferral ? deferral.multiplier : recovery.multiplier;
       const opacity = multiplier < 1
         ? 0.3 + 0.7 * Math.pow(multiplier, 1.4)
@@ -2043,6 +2040,19 @@ export function renderTinderView() {
         const button = ratingEl.closest('.tinder-rating');
         if (button) {
           button.setAttribute('aria-label', `Рейтинг ${effective.toFixed(3)} из 10. Показать разбор`);
+        }
+      }
+
+      const weightEl = main.querySelector('#tinder-rating-recovery');
+      if (weightEl) {
+        if (deferral) {
+          weightEl.textContent = deferral.mode === 'tasks'
+            ? `вес после ${deferral.remainingTasks} задач`
+            : `вес через ${formatCountdown(Math.max(0, deferral.remainingMs))}`;
+        } else if (recovery.multiplier < 1) {
+          weightEl.textContent = `вес через ${formatCountdown(Math.max(0, recovery.fullWeightAt - now))}`;
+        } else {
+          weightEl.textContent = '';
         }
       }
     };

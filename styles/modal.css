@@ -1383,89 +1383,6 @@
   transform: scale(0.97);
 }
 
-/* Отбой: задачи на отдыхе */
-.recovery-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-main);
-}
-
-.recovery-row-main {
-  min-width: 0;
-  flex: 1;
-}
-
-.recovery-row-name {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--text-main);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recovery-row-path {
-  margin-top: 1px;
-  font-size: 10px;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recovery-row-meta {
-  margin-top: 4px;
-  font-size: 10.5px;
-  line-height: 1.3;
-  color: var(--text-secondary);
-}
-
-.recovery-return {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg-panel));
-  color: var(--accent);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.recovery-result-block {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-main);
-}
-
-.recovery-result-label {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.recovery-result-value {
-  margin-top: 3px;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
-}
-
-.recovery-result-note {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
 /* Горизонт показа задачи */
 .deferral-average {
   padding: 8px 10px;
@@ -1726,4 +1643,56 @@
   font-size: 12px;
   color: var(--text-muted);
   text-align: center;
+}
+
+.deferral-input-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.deferral-input-row .input-field:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.deferral-input-row .input-field:last-child {
+  width: 108px;
+  flex-shrink: 0;
+}
+
+.deferral-input-suffix {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-main);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.deferral-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-main));
+}
+
+.deferral-preview strong {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.deferral-preview span {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
 }

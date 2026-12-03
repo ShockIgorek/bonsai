@@ -1,5 +1,8 @@
-import { formatInterval } from '../utils/format-time.js';
+import { formatCountdown, formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { getNextDayBoundary, formatBoundaryMinutes } from '../logic/day-boundary.js';
+
+const DAY_MINUTES = 24 * 60;
+const MONTH_MINUTES = 30 * DAY_MINUTES;
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -15,9 +18,21 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function formatMinutes(minutes) {
+function splitMinutes(minutes) {
   const value = Math.max(1, Math.round(Number(minutes) || 1));
-  return formatInterval(value);
+  if (value % MONTH_MINUTES === 0) return { value: value / MONTH_MINUTES, unit: 'months' };
+  if (value % DAY_MINUTES === 0) return { value: value / DAY_MINUTES, unit: 'days' };
+  if (value % 60 === 0) return { value: value / 60, unit: 'hours' };
+  return { value, unit: 'minutes' };
+}
+
+function toMinutes(value, unit) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return 0;
+  if (unit === 'months') return Math.round(number * MONTH_MINUTES);
+  if (unit === 'days') return Math.round(number * DAY_MINUTES);
+  if (unit === 'hours') return Math.round(number * 60);
+  return Math.round(number);
 }
 
 function minutesUntilDayBoundary(now, boundaryMinutes, offsetDays = 0) {
@@ -40,19 +55,23 @@ export function openDeferralModal(options = {}) {
     ? Number(options.dayBoundaryMinutes)
     : 4 * 60;
   const boundaryLabel = formatBoundaryMinutes(boundaryMinutes);
+  const timeParts = splitMinutes(minutes);
   const dayPresets = [
     { label: '2 часа', value: 120 },
     { label: '6 часов', value: 360 },
     { label: `Завтра · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 0) },
     { label: `Через 2 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 1) },
     { label: `Через 3 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 2) },
-    { label: `Через неделю · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6) }
+    { label: `Неделя · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6) },
+    { label: '1 месяц', value: 30 * DAY_MINUTES },
+    { label: '3 месяца', value: 90 * DAY_MINUTES },
+    { label: '6 месяцев', value: 180 * DAY_MINUTES }
   ];
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
   overlay.innerHTML = `
-    <div class="modal-card" style="max-width: 460px;">
+    <div class="modal-card" style="max-width: 480px;">
       <div class="modal-header">
         <div style="min-width:0; flex:1;">
           <h2 class="modal-title">Когда показать снова?</h2>
@@ -64,9 +83,7 @@ export function openDeferralModal(options = {}) {
       </div>
 
       <div class="modal-body">
-        <div class="deferral-average">
-          ${options.averageText ? escapeHtml(options.averageText) : ''}
-        </div>
+        ${options.averageText ? `<div class="deferral-average">${escapeHtml(options.averageText)}</div>` : ''}
 
         <div class="deferral-mode-row">
           <button class="deferral-mode ${mode === 'time' ? 'is-active' : ''}" type="button" data-mode="time">По времени</button>
@@ -76,7 +93,15 @@ export function openDeferralModal(options = {}) {
         <div id="deferral-time-block" style="display:${mode === 'time' ? 'flex' : 'none'}; flex-direction:column; gap:8px;">
           <div class="deferral-stepper">
             <button type="button" data-step-time="-1">−</button>
-            <div class="deferral-value" id="deferral-time-value">${formatMinutes(minutes)}</div>
+            <div class="deferral-input-row">
+              <input class="input-field" id="deferral-time-number" type="number" min="1" step="1" value="${timeParts.value}" />
+              <select class="input-field" id="deferral-time-unit">
+                <option value="minutes" ${timeParts.unit === 'minutes' ? 'selected' : ''}>минут</option>
+                <option value="hours" ${timeParts.unit === 'hours' ? 'selected' : ''}>часов</option>
+                <option value="days" ${timeParts.unit === 'days' ? 'selected' : ''}>дней</option>
+                <option value="months" ${timeParts.unit === 'months' ? 'selected' : ''}>месяцев</option>
+              </select>
+            </div>
             <button type="button" data-step-time="1">+</button>
           </div>
           <div class="deferral-presets">
@@ -89,13 +114,18 @@ export function openDeferralModal(options = {}) {
         <div id="deferral-task-block" style="display:${mode === 'tasks' ? 'flex' : 'none'}; flex-direction:column; gap:8px;">
           <div class="deferral-stepper">
             <button type="button" data-step-tasks="-1">−</button>
-            <div class="deferral-value" id="deferral-task-value">${tasks} задач</div>
+            <div class="deferral-input-row">
+              <input class="input-field" id="deferral-task-number" type="number" min="1" step="1" value="${tasks}" />
+              <span class="deferral-input-suffix">задач</span>
+            </div>
             <button type="button" data-step-tasks="1">+</button>
           </div>
           <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
             Считаем только выполненные задачи. Это удобно, когда день непредсказуем по времени.
           </div>
         </div>
+
+        <div class="deferral-preview" id="deferral-preview"></div>
 
         ${reason === 'too_long' || reason === 'too_hard' ? `
           <div class="deferral-hint">
@@ -115,19 +145,47 @@ export function openDeferralModal(options = {}) {
   document.getElementById('app').appendChild(overlay);
 
   const close = () => overlay.remove();
-  const timeValue = overlay.querySelector('#deferral-time-value');
-  const taskValue = overlay.querySelector('#deferral-task-value');
   const timeBlock = overlay.querySelector('#deferral-time-block');
   const taskBlock = overlay.querySelector('#deferral-task-block');
+  const timeNumber = overlay.querySelector('#deferral-time-number');
+  const timeUnit = overlay.querySelector('#deferral-time-unit');
+  const taskNumber = overlay.querySelector('#deferral-task-number');
+  const preview = overlay.querySelector('#deferral-preview');
+
+  function readTimeFromInputs() {
+    const value = toMinutes(timeNumber.value, timeUnit.value);
+    if (value >= 1) minutes = value;
+  }
+
+  function syncTimeInputs() {
+    const parts = splitMinutes(minutes);
+    timeNumber.value = String(parts.value);
+    timeUnit.value = parts.unit;
+  }
 
   function refresh() {
-    timeValue.textContent = formatMinutes(minutes);
-    taskValue.textContent = `${tasks} задач`;
     timeBlock.style.display = mode === 'time' ? 'flex' : 'none';
     taskBlock.style.display = mode === 'tasks' ? 'flex' : 'none';
     overlay.querySelectorAll('[data-mode]').forEach(button => {
       button.classList.toggle('is-active', button.dataset.mode === mode);
     });
+
+    if (mode === 'tasks') {
+      const value = Math.max(1, Math.round(Number(taskNumber.value) || tasks));
+      tasks = value;
+      preview.innerHTML = `
+        <strong>Исходный вес: после ${tasks} выполненных задач</strong>
+        <span>Рейтинг растёт линейно по мере выполнений.</span>
+      `;
+      return;
+    }
+
+    readTimeFromInputs();
+    const until = now + minutes * 60 * 1000;
+    preview.innerHTML = `
+      <strong>Исходный вес: ${formatShortDateTime(until)}</strong>
+      <span>через ${formatCountdown(minutes * 60 * 1000)} · ${formatInterval(minutes)}</span>
+    `;
   }
 
   overlay.querySelectorAll('[data-mode]').forEach(button => {
@@ -137,18 +195,27 @@ export function openDeferralModal(options = {}) {
     });
   });
 
+  timeNumber.addEventListener('input', refresh);
+  timeUnit.addEventListener('change', () => {
+    syncTimeInputs();
+    refresh();
+  });
+  taskNumber.addEventListener('input', refresh);
+
   overlay.querySelectorAll('[data-step-time]').forEach(button => {
     button.addEventListener('click', () => {
-      const step = minutes < 120 ? 15 : (minutes < 1440 ? 30 : 60);
-      minutes = clamp(minutes + Number(button.dataset.stepTime) * step, 1, 365 * 1440);
+      const step = minutes < 120 ? 15 : (minutes < 1440 ? 30 : (minutes < MONTH_MINUTES ? 60 : 1440));
+      minutes = clamp(minutes + Number(button.dataset.stepTime) * step, 1, 3650 * DAY_MINUTES);
+      syncTimeInputs();
       refresh();
     });
   });
 
   overlay.querySelectorAll('[data-time-preset]').forEach(button => {
     button.addEventListener('click', () => {
-      minutes = Number(button.dataset.timePreset) || defaultMinutes;
+      minutes = Math.max(1, Number(button.dataset.timePreset) || defaultMinutes);
       mode = 'time';
+      syncTimeInputs();
       refresh();
     });
   });
@@ -156,6 +223,7 @@ export function openDeferralModal(options = {}) {
   overlay.querySelectorAll('[data-step-tasks]').forEach(button => {
     button.addEventListener('click', () => {
       tasks = clamp(tasks + Number(button.dataset.stepTasks), 1, 500);
+      taskNumber.value = String(tasks);
       refresh();
     });
   });
@@ -168,6 +236,8 @@ export function openDeferralModal(options = {}) {
   });
 
   overlay.querySelector('[data-action="save"]').addEventListener('click', () => {
+    if (mode === 'time') readTimeFromInputs();
+    if (mode === 'tasks') tasks = Math.max(1, Math.round(Number(taskNumber.value) || tasks));
     close();
     if (typeof onSave === 'function') {
       onSave({ mode, minutes, tasks, reason });

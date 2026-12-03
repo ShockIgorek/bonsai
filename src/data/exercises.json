@@ -1,1 +1,591 @@
-[]
+[
+  {
+    "id": "kettlebell-deep-push-up",
+    "name": "Глубокие отжимания с гирей",
+    "aliases": [
+      "Отжимания с гирями на глубину",
+      "Отжимания с дефицитом"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Перед началом проверь, не качается ли каждая гиря. Если одна опрокидывается под давлением рук, выполняй обычные отжимания от пола.",
+    "steps": [
+      "Поставь две устойчивые гири чуть шире плеч на нескользкий пол.",
+      "Возьмись за обе рукоятки ладонями внутрь, удерживая запястья прямыми.",
+      "Отшагни стопами назад на носки, выстрой тело в прямую линию от головы до пяток.",
+      "Согни оба локтя и опусти грудь ниже уровня рук настолько, насколько комфортно.",
+      "Выдохни и надави на обе рукоятки, одновременно выпрямляя руки.",
+      "Повторяй, удерживая таз на одном уровне и не позволяя гирям двигаться."
+    ],
+    "mistakes": [
+      {
+        "text": "Локти расходятся в стороны",
+        "fix": "Направляй их по диагонали назад, а не прямо в стороны."
+      },
+      {
+        "text": "Поясница прогибается",
+        "fix": "Напряги пресс и ягодицы перед каждым опусканием."
+      }
+    ],
+    "cues": [
+      "Грудь между рукоятками",
+      "Локти назад по диагонали",
+      "Оттолкнись всем телом"
+    ],
+    "muscles": {
+      "chest": 1,
+      "shoulders": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "chest": 60,
+      "shoulders": 20,
+      "triceps": 20
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-deep-push-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F20970b809a972a07297f27e95079d17bd1d0a1a9c5bdeac37914e19d348a31cb.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-deep-push-up",
+    "personal": {
+      "role": "finisher",
+      "current": null,
+      "target": null,
+      "goal": "Добивка и растяжка грудных",
+      "note": "По уровню наравне с обычными отжиманиями"
+    }
+  },
+  {
+    "id": "kettlebell-one-arm-floor-press",
+    "name": "Жим гирей одной рукой лежа на полу",
+    "aliases": [
+      "Жим гири одной рукой на полу",
+      "Одноручный жим гири лёжа",
+      "Жим гири лёжа на полу"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Расположи рукоять по диагонали поперёк ладони, чтобы гиря опиралась на внешнюю сторону предплечья. Так кисть останется ровной и не будет перегибаться назад.",
+    "steps": [
+      "Ляг на спину на полу, выпрями ноги и слегка разведи их.",
+      "Возьми гирю обеими руками и размести рядом с грудью, направив ладонь внутрь.",
+      "Поставь свободную ладонь на пол, удерживая рабочее предплечье вертикально.",
+      "На выдохе выжми гирю над рабочим плечом до полного выпрямления руки.",
+      "Медленно опускай гирю, пока плечо мягко не коснётся пола.",
+      "Выполни нужное число повторений одной рукой, затем столько же другой."
+    ],
+    "mistakes": [
+      {
+        "text": "Локоть уходит в сторону плеча",
+        "fix": "При опускании держи его ближе к рёбрам."
+      },
+      {
+        "text": "Корпус вращается во время жима",
+        "fix": "Прижми к полу оба плеча и таз."
+      }
+    ],
+    "cues": [
+      "Кисть над локтем",
+      "Жми над плечом",
+      "Мягко коснись пола"
+    ],
+    "muscles": {
+      "chest": 1,
+      "shoulders": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "chest": 55,
+      "shoulders": 20,
+      "triceps": 25
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-one-arm-floor-press.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F60d6322f14704231f76f33eafa5ec3e48ef66a8a6873612b7af6edcbebf8a3f4.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-one-arm-floor-press",
+    "personal": {
+      "role": "finisher",
+      "current": "~10",
+      "target": null,
+      "goal": "Добивка",
+      "note": "Без цели по повторениям"
+    }
+  },
+  {
+    "id": "push-up",
+    "name": "Отжимание",
+    "aliases": [
+      "Отжимания на полу"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Позволяй лопаткам естественно двигаться по рёбрам при опускании и подъёме. Если всё время сводить их вместе, нормальная подвижность ограничивается.",
+    "steps": [
+      "Поставь ладони на полу немного шире плеч, направив пальцы вперёд.",
+      "Вытяни ноги назад и поставь стопы на ширину таза, образуя прямую линию от головы до пяток.",
+      "На вдохе согни оба локтя и опусти грудь почти до пола.",
+      "На выдохе оттолкнись обеими ладонями и одновременно выпрями руки.",
+      "Сделай нужное число повторений, двигая грудь и таз вместе."
+    ],
+    "mistakes": [
+      {
+        "text": "Локти расходятся строго в стороны",
+        "fix": "Направляй их немного к тазу."
+      },
+      {
+        "text": "Поясница провисает",
+        "fix": "Напряги пресс и ягодицы, чтобы таз оставался ровным."
+      }
+    ],
+    "cues": [
+      "Грудь и таз вместе",
+      "Локти назад",
+      "Оттолкни пол"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "chest": 1,
+      "shoulders": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "chest": 55,
+      "shoulders": 15,
+      "triceps": 25,
+      "abs": 5
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps",
+      "abs"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/push-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9d13ee414163519f7157fb385644f76f57a695577fae6ac6265ea892b809371d.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/push-up",
+    "personal": {
+      "role": "base",
+      "current": "12–15",
+      "target": "30 в 2 подхода",
+      "goal": "Для закрепления",
+      "note": "База, включать как можно чаще"
+    }
+  },
+  {
+    "id": "chest-dip",
+    "name": "Отжимания на брусьях (грудные)",
+    "aliases": [
+      "Отжимания на брусьях с наклоном",
+      "Отжимания на брусьях на грудь"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnyy-grif",
+    "equipmentLabel": "Брусья",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Сохраняй наклон груди вперёд и при подъёме. Если выпрямиться, больше нагрузки перейдёт на трицепс.",
+    "steps": [
+      "Возьмись за рукояти брусьев ладонями друг к другу.",
+      "Выйди в упор на прямых руках, согни колени и удерживай стопы позади в воздухе.",
+      "Наклони корпус вперёд и на вдохе одновременно согни оба локтя.",
+      "Опускайся, пока плечи не приблизятся к параллели с полом, и остановись раньше при дискомфорте.",
+      "На выдохе надави на рукояти вниз и выпрями руки.",
+      "Повторяй, подконтрольно опускаясь и не касаясь стопами пола на протяжении подхода."
+    ],
+    "mistakes": [
+      {
+        "text": "Плечи поднимаются к ушам",
+        "fix": "Дави на рукояти вниз и сохраняй шею длинной."
+      },
+      {
+        "text": "Ноги помогают подняться рывком",
+        "fix": "Не двигай согнутыми коленями и контролируй каждое повторение."
+      }
+    ],
+    "cues": [
+      "Грудь наклонена вперёд",
+      "Шею держи длинной",
+      "Дави на рукояти"
+    ],
+    "muscles": {
+      "chest": 1,
+      "lats": 0.5,
+      "shoulders": 0.5,
+      "traps": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "chest": 50,
+      "shoulders": 15,
+      "lats": 5,
+      "traps": 5,
+      "triceps": 25
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "lats",
+      "traps",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/chest-dip.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fbfcc04b37f61048749eb2b457b44c69982becc9cc6ee8715285453ffdc080073.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/chest-dip",
+    "personal": {
+      "role": "base",
+      "current": "7–9",
+      "target": "20",
+      "goal": "База + трицепс",
+      "note": "Хочу дойти до 20"
+    }
+  },
+  {
+    "id": "decline-push-up",
+    "name": "Отжимания с ногами на возвышении",
+    "aliases": [
+      "Отжимания с ногами на скамье",
+      "Отжимания с высокой постановкой ног"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Позволь лопаткам двигаться по рёбрам во время подъёма. Если всё время сводить их вместе, естественное движение в Отжиманиях с ногами на возвышении будет ограничено.",
+    "steps": [
+      "Поставь стопы на плоскую скамью или устойчивую ступеньку, лестницу либо невысокую тумбу.",
+      "Поставь обе ладони на пол немного шире плеч, направь пальцы вперёд.",
+      "Выпрями ноги и выстрой голову, таз и пятки в одну линию.",
+      "Согни руки в локтях и опусти грудь к полу на комфортную глубину.",
+      "Оттолкнись обеими ладонями и одновременно выпрями руки, затем повтори заданное количество раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз провисает или поднимается",
+        "fix": "Напряги пресс и ягодицы, чтобы удерживать тело прямым."
+      },
+      {
+        "text": "Локти расходятся в стороны",
+        "fix": "Направляй их назад, а не строго в стороны от плеч."
+      }
+    ],
+    "cues": [
+      "Держи тело прямо",
+      "Локти назад",
+      "Оттолкни пол"
+    ],
+    "muscles": {
+      "chest": 1,
+      "shoulders": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "chest": 55,
+      "shoulders": 25,
+      "triceps": 20
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/decline-push-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F71b0d0b8893f95941e4f842cb698247b2504b03c3ca0f5a0e0a795848820fbf0.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/decline-push-up",
+    "personal": {
+      "role": "harder",
+      "current": null,
+      "target": null,
+      "goal": "Усложнённая вариация",
+      "note": "Пока без цели по повторениям"
+    }
+  },
+  {
+    "id": "alternating-leg-downward-dog",
+    "name": "Поза 'собака мордой вниз' с чередованием ног",
+    "aliases": [
+      "Педалирование в собаке мордой вниз",
+      "Собака мордой вниз с попеременной работой ног"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Пятки не обязаны касаться пола. Если при попытке опустить их спина округляется, слегка согни оба колена и делай движения пятками меньшей амплитуды.",
+    "steps": [
+      "Встань на четвереньки, поставив руки на ширине плеч.",
+      "Подверни носки и подними таз, удерживая стопы на ширине таза.",
+      "Выпрями руки и удлини спину, формируя перевёрнутую букву V.",
+      "Согни правое колено, одновременно выпрямляя левую ногу и опуская левую пятку.",
+      "Поменяй стороны, не отрывая ладони и основания пальцев обеих стоп от пола.",
+      "Мягко чередуй движения заданное время, дыши спокойно и не пружинь."
+    ],
+    "mistakes": [
+      {
+        "text": "Давление собирается в запястьях",
+        "fix": "Растопыри пальцы и дави всей ладонью."
+      },
+      {
+        "text": "Шея вытягивается вверх",
+        "fix": "Расслабь голову между руками и смотри в сторону стоп."
+      }
+    ],
+    "cues": [
+      "Таз вверх и назад",
+      "Мягко опускай пятку",
+      "Сохраняй спину длинной"
+    ],
+    "muscles": {
+      "abs": 1,
+      "calves": 0.5,
+      "chest": 1,
+      "glutes": 1,
+      "hamstrings": 1,
+      "lats": 0.5,
+      "quads": 0.5,
+      "shoulders": 1
+    },
+    "shares": {
+      "shoulders": 10,
+      "glutes": 10,
+      "hamstrings": 30,
+      "chest": 5,
+      "abs": 5,
+      "calves": 25,
+      "lats": 10,
+      "quads": 5
+    },
+    "primary": [
+      "shoulders",
+      "glutes",
+      "hamstrings",
+      "chest",
+      "abs"
+    ],
+    "secondary": [
+      "calves",
+      "lats",
+      "quads"
+    ],
+    "volume": {
+      "novice": "2 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "3 x 45s"
+    },
+    "image": "/exercises/alternating-leg-downward-dog.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F0db1ed6cc88f19d64c2fd54346c3120d8d0e4a1800e0ed2934fb39aa2c151c72.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/alternating-leg-downward-dog",
+    "personal": {
+      "role": "stretch",
+      "current": null,
+      "target": null,
+      "goal": "Растяжка",
+      "note": "Растяжка 1"
+    }
+  },
+  {
+    "id": "corner-wall-chest-stretch",
+    "name": "Растяжка грудных мышц в углу стены",
+    "aliases": [
+      "Растяжка грудных мышц в углу",
+      "Растяжка груди стоя в углу"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Если чувствуешь давление спереди плеч, а не в груди, опусти руки немного ниже.",
+    "steps": [
+      "Встань лицом к углу стены, поставив стопы на удобной ширине.",
+      "Положи по одной руке на каждую стену примерно на уровне плеч, почти полностью выпрямив локти.",
+      "Плавно подай грудь к углу, пока не почувствуешь лёгкое растяжение грудных мышц.",
+      "Удерживай положение заданное время, медленно дыша и не усиливая растяжение.",
+      "Отведи корпус назад, чтобы ослабить растяжение, и только потом убери руки со стен."
+    ],
+    "mistakes": [
+      {
+        "text": "Прогиб в пояснице",
+        "fix": "Держи рёбра над тазом."
+      },
+      {
+        "text": "Плечи поднимаются",
+        "fix": "Опусти их подальше от ушей."
+      }
+    ],
+    "cues": [
+      "Мягко подай грудь вперёд",
+      "Локти слегка расслаблены",
+      "Плечи дальше от ушей"
+    ],
+    "muscles": {
+      "chest": 1
+    },
+    "shares": {
+      "chest": 100
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "2 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "3 x 45s"
+    },
+    "image": "/exercises/corner-wall-chest-stretch.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F1b59b13a222ee144c4ada74334b84a537d90038c85c829e8ef026d7aeaef2684.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/corner-wall-chest-stretch",
+    "personal": {
+      "role": "stretch",
+      "current": null,
+      "target": null,
+      "goal": "Растяжка",
+      "note": "Растяжка 3"
+    }
+  },
+  {
+    "id": "seated-shoulder-flexor-depresor-retractor-stretch-bent-knee",
+    "name": "Растяжка сгибателей, депрессоров и ретракторов плеча сидя с согнутым коленом",
+    "aliases": [],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Переноси большую часть веса на таз и стопы, а не на ладони. Так растяжку плеч будет легче контролировать.",
+    "steps": [
+      "Сядь на пол, согни колени и поставь обе стопы на пол.",
+      "Поставь обе ладони за корпусом, выпрямив руки.",
+      "Отклони корпус назад к ладоням, удерживая таз на полу.",
+      "Мягко подай таз вперёд, пока не почувствуешь растяжение в передней части обоих плеч.",
+      "Удерживай положение заданное время, дыши спокойно и ровно.",
+      "Медленно подай таз назад к ладоням, чтобы выйти из растяжки."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается",
+        "fix": "Не выпячивай рёбра, когда подаёшь таз вперёд."
+      },
+      {
+        "text": "Плечи тянутся к ушам",
+        "fix": "Расслабь шею и не опускай плечи силой."
+      }
+    ],
+    "cues": [
+      "Таз остаётся на полу",
+      "Мягко скользи вперёд",
+      "Расслабь шею"
+    ],
+    "muscles": {
+      "biceps": 1,
+      "chest": 1,
+      "forearms": 1,
+      "shoulders": 1
+    },
+    "shares": {
+      "biceps": 25,
+      "forearms": 10,
+      "shoulders": 35,
+      "chest": 30
+    },
+    "primary": [
+      "biceps",
+      "forearms",
+      "shoulders",
+      "chest"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "2 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "3 x 45s"
+    },
+    "image": "/exercises/seated-shoulder-flexor-depresor-retractor-stretch-bent-knee.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8013adc9368e7c5cb927db5f5047d3b8f2ba8df4e949988a9b45c84450955b99.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/seated-shoulder-flexor-depresor-retractor-stretch-bent-knee",
+    "personal": {
+      "role": "stretch",
+      "current": null,
+      "target": null,
+      "goal": "Растяжка",
+      "note": "Растяжка 2"
+    }
+  }
+]

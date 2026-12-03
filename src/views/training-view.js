@@ -1,12 +1,12 @@
 import { getActiveActivity, setActiveActivity } from '../data/activities-store.js';
 import { getTrainingCheckin, saveTrainingCheckin } from '../data/training-store.js';
 import { renderMuscleMap, muscleLabel } from './muscle-map.js';
+import { renderExercisesView } from './exercises-view.js';
 
 const PLANNED_MUSCLES = {
-  lats: 3,
-  biceps: 2,
-  traps: 2,
-  forearms: 1
+  chest: 3,
+  triceps: 2,
+  shoulders: 1
 };
 
 const SLEEP_CHOICES = [6, 7, 7.5, 8, 9];
@@ -104,7 +104,10 @@ export function renderCheckinMarkup(state) {
           <h1 class="training-title">Чек-ин</h1>
           <div class="training-subtitle">Шаг ${step} из 3 · ${STEP_TITLES[step - 1]}</div>
         </div>
-        <button class="training-back" type="button" id="training-back">В Дела</button>
+        <div class="training-header-actions">
+          <button class="training-back" type="button" id="training-exercises">Упражнения</button>
+          <button class="training-back" type="button" id="training-back">В Дела</button>
+        </div>
       </div>
 
       ${stepDots(step)}
@@ -113,8 +116,8 @@ export function renderCheckinMarkup(state) {
         <div class="training-plan-card">
           <div class="training-plan-copy">
             <div class="training-plan-label">План на сегодня</div>
-            <div class="training-plan-title">Спина + бицепс</div>
-            <div class="training-plan-note">Подтягивания · тяга · бицепс</div>
+            <div class="training-plan-title">Грудь</div>
+            <div class="training-plan-note">Отжимания · брусья · гиря</div>
           </div>
           <div class="training-plan-maps">
             ${renderMuscleMap({ side: 'front', intensities: PLANNED_MUSCLES, tone: 'planned', interactive: false })}
@@ -280,6 +283,7 @@ export function renderTrainingView() {
   const activity = getActiveActivity();
   const saved = getTrainingCheckin();
   let step = 1;
+  let screen = 'checkin';
   let zoneMode = 'soreness';
   let zoneSide = 'front';
   let zoneOpen = false;
@@ -303,6 +307,15 @@ export function renderTrainingView() {
   }
 
   function render() {
+    if (screen === 'exercises') {
+      renderExercisesView({
+        onBack: () => {
+          screen = 'checkin';
+          render();
+        }
+      });
+      return;
+    }
     const scroller = main.querySelector('.training-view');
     const scrollTop = scroller ? scroller.scrollTop : 0;
     main.innerHTML = renderCheckinMarkup({
@@ -514,6 +527,11 @@ export function renderTrainingView() {
       persist();
       const note = main.querySelector('#training-note');
       if (note) note.textContent = 'Чек-ин сохранён. Разминка и сессия — следующий шаг.';
+    });
+
+    main.querySelector('#training-exercises')?.addEventListener('click', () => {
+      screen = 'exercises';
+      render();
     });
 
     main.querySelector('#training-back')?.addEventListener('click', () => {

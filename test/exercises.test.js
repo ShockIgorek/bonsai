@@ -44,6 +44,18 @@ test('exercise muscles use the map keys', () => {
   }
 });
 
+test('personal notes have a known role', () => {
+  const roles = new Set(['base', 'harder', 'finisher', 'stretch']);
+  for (const exercise of EXERCISES) {
+    if (!exercise.personal) continue;
+    assert.ok(roles.has(exercise.personal.role), `${exercise.id} has unknown role ${exercise.personal.role}`);
+    for (const key of ['current', 'target', 'goal', 'note']) {
+      const value = exercise.personal[key];
+      assert.ok(value === null || typeof value === 'string', `${exercise.id} ${key} must be a string`);
+    }
+  }
+});
+
 test('exercise covers exist on disk', () => {
   for (const exercise of EXERCISES) {
     const file = path.join(ROOT, 'public', exercise.image);

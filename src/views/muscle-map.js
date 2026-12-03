@@ -111,7 +111,7 @@ function renderLabels(side, intensities, center) {
   return layout.map(([muscle, align, anchor]) => {
     const name = MUSCLE_LABELS[muscle] || muscle;
     const intensity = intensityValue(intensities, muscle);
-    const text = intensity > 0 ? `${name} ${intensity}` : name;
+    const text = intensity > 1 ? `${name} ${intensity}` : name;
     const isRight = align === 'right';
     const x = isRight ? rightX : leftX;
     const textX = x;
@@ -145,7 +145,7 @@ export function renderMuscleMap(options = {}) {
   const side = options.side === 'back' ? 'back' : 'front';
   const center = MUSCLE_ZONE_CENTERS[side];
   const intensities = options.intensities || {};
-  const tone = options.tone === 'planned' ? 'planned' : 'soreness';
+  const tone = options.tone === 'planned' ? 'planned' : options.tone === 'injury' ? 'injury' : 'soreness';
   const interactive = options.interactive !== false;
   const label = side === 'back' ? 'Сзади' : 'Спереди';
   const filterId = `anatomyTone${++anatomyFilterCounter}`;

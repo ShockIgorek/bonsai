@@ -1,30 +1,204 @@
-import { ICONS } from '../utils/icons.js';
-import { setActiveActivity } from '../data/activities-store.js';
+import { getActiveActivity, setActiveActivity } from '../data/activities-store.js';
+import { getTrainingCheckin, saveTrainingCheckin } from '../data/training-store.js';
+import { renderMuscleMap, muscleLabel } from './muscle-map.js';
+
+const PLANNED_MUSCLES = {
+  lats: 3,
+  biceps: 2,
+  traps: 2,
+  forearms: 1
+};
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
+function sorenessSummary(soreness) {
+  const items = Object.entries(soreness || {})
+    .filter(([, value]) => Number(value) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]));
+
+  if (!items.length) return 'Пока ничего не отмечено.';
+  return items.map(([muscle, value]) => `${muscleLabel(muscle)} ${value}/3`).join(' · ');
+}
 
 export function renderTrainingView() {
   const main = document.getElementById('main-content');
   if (!main) return;
 
-  main.innerHTML = `
-    <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; text-align:center; gap:16px;">
-      <div style="width:96px; height:96px; border-radius:50%; border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, var(--bg-main));">
-        ${ICONS.cyclic}
-      </div>
-      <h1 style="margin:0; font-size:28px; font-weight:800; color:var(--text-main);">Тренировка</h1>
-      <p style="max-width:380px; margin:0; font-size:14px; line-height:1.5; color:var(--text-secondary);">
-        Здесь будут разминка, упражнения, подходы, отдых и растяжка.
-        Пока занятие готовится — можно вернуться к делам.
-      </p>
-      <button id="training-back" type="button" style="margin-top:8px; padding:12px 20px; border:none; border-radius:12px; background:var(--accent); color:var(--bg-main); font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;">
-        Вернуться в Дела
-      </button>
-    </div>
-  `;
+  const activity = getActiveActivity();
+  const saved = getTrainingCheckin();
+  let side = 'front';
+  let checkin = {
+    sleep: saved ? saved.sleep : 3,
+    readiness: saved ? saved.readiness : 3,
+    soreness: saved && saved.soreness ? { ...saved.soreness } : {}
+  };
 
-  main.querySelector('#training-back')?.addEventListener('click', () => {
-    setActiveActivity('dela');
-    import('../router.js').then(module => module.showMainView(
-      localStorage.getItem('bonsai-current-mode') || 'tinder'
-    ));
-  });
+  function persist() {
+    checkin = saveTrainingCheckin(checkin);
+  }
+
+  function scale(selected, key) {
+    return `
+      <div class="training-scale" data-scale="${key}">
+        ${[1, 2, 3, 4, 5].map(value => `
+          <button type="button" class="${value === selected ? 'is-selected' : ''}" data-scale-value="${value}" aria-label="${value} из 5">${value}</button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function render() {
+    main.innerHTML = `
+      <div class="training-view">
+        <div class="training-header">
+          <div>
+            <div class="training-kicker">${escapeHtml(activity ? activity.name : 'Тренировка')}</div>
+            <h1 class="training-title">Чек-ин</h1>
+            <div class="training-subtitle">Сегодня: спина + бицепс</div>
+          </div>
+          <button class="training-back" type="button" id="training-back">В Дела</button>
+        </div>
+
+        <div class="training-plan-card">
+          <div class="training-plan-copy">
+            <div class="training-plan-label">План на сегодня</div>
+            <div class="training-plan-title">Спина + бицепс</div>
+            <div class="training-plan-note">Подтягивания · тяга · бицепс</div>
+          </div>
+          <div class="training-plan-maps">
+            ${renderMuscleMap({ side: 'front', intensities: PLANNED_MUSCLES, tone: 'planned', interactive: false })}
+            ${renderMuscleMap({ side: 'back', intensities: PLANNED_MUSCLES, tone: 'planned', interactive: false })}
+          </div>
+        </div>
+
+        <div class="training-checkin-card">
+          <div class="training-section-head">
+            <div>
+              <div class="training-plan-label">Как ты себя чувствуешь?</div>
+              <div class="training-section-title">Перед тренировкой</div>
+            </div>
+            <div class="training-checkin-state">${saved ? 'сохранено' : 'не сохранено'}</div>
+          </div>
+
+          <div class="training-field">
+            <div class="training-field-head">
+              <span>Сон</span>
+              <strong>${checkin.sleep}/5</strong>
+            </div>
+            ${scale(checkin.sleep, 'sleep')}
+          </div>
+
+          <div class="training-field">
+            <div class="training-field-head">
+              <span>Самочувствие</span>
+              <strong>${checkin.readiness}/5</strong>
+            </div>
+            ${scale(checkin.readiness, 'readiness')}
+          </div>
+
+          <div class="training-field">
+            <div class="training-field-head">
+              <span>Что ноет?</span>
+              <strong>нажми на мышцу</strong>
+            </div>
+            <div class="muscle-toggle" role="group" aria-label="Сторона тела">
+              <button type="button" class="${side === 'front' ? 'is-active' : ''}" data-muscle-side="front">Спереди</button>
+              <button type="button" class="${side === 'back' ? 'is-active' : ''}" data-muscle-side="back">Сзади</button>
+            </div>
+            <div class="training-muscle-map" id="training-muscle-map">
+              ${renderMuscleMap({ side, intensities: checkin.soreness, tone: 'soreness', interactive: true })}
+            </div>
+            <div class="muscle-legend">
+              <span><i data-level="0"></i>нет</span>
+              <span><i data-level="1"></i>слабо</span>
+              <span><i data-level="2"></i>средне</span>
+              <span><i data-level="3"></i>сильно</span>
+            </div>
+            <div class="training-soreness-summary" id="training-soreness-summary">
+              ${escapeHtml(sorenessSummary(checkin.soreness))}
+            </div>
+          </div>
+
+          <div class="training-actions">
+            <button class="training-start" type="button" id="training-start">Начать тренировку</button>
+            <button class="training-reset" type="button" id="training-reset">Сбросить чек-ин</button>
+          </div>
+          <div class="training-note" id="training-note">
+            Дальше будет разминка, упражнения и отдых. Пока это чек-ин.
+          </div>
+        </div>
+      </div>
+    `;
+
+    bind();
+  }
+
+  function bind() {
+    main.querySelectorAll('[data-scale]').forEach(group => {
+      group.querySelectorAll('[data-scale-value]').forEach(button => {
+        button.addEventListener('click', () => {
+          const key = group.dataset.scale;
+          checkin[key] = Number(button.dataset.scaleValue) || 3;
+          persist();
+          render();
+        });
+      });
+    });
+
+    main.querySelectorAll('[data-muscle-side]').forEach(button => {
+      button.addEventListener('click', () => {
+        side = button.dataset.muscleSide === 'back' ? 'back' : 'front';
+        render();
+      });
+    });
+
+    const map = main.querySelector('#training-muscle-map');
+    map?.querySelectorAll('.muscle-segment').forEach(segment => {
+      const change = () => {
+        const muscle = segment.dataset.muscle;
+        if (!muscle) return;
+        const next = ((Number(checkin.soreness[muscle]) || 0) + 1) % 4;
+        if (next === 0) delete checkin.soreness[muscle];
+        else checkin.soreness[muscle] = next;
+        persist();
+        render();
+      };
+      segment.addEventListener('click', change);
+      segment.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          change();
+        }
+      });
+    });
+
+    main.querySelector('#training-start')?.addEventListener('click', () => {
+      persist();
+      const note = main.querySelector('#training-note');
+      if (note) note.textContent = 'Чек-ин сохранён. Разминка и сессия — следующий шаг.';
+    });
+
+    main.querySelector('#training-reset')?.addEventListener('click', () => {
+      checkin = { sleep: 3, readiness: 3, soreness: {} };
+      persist();
+      render();
+    });
+
+    main.querySelector('#training-back')?.addEventListener('click', () => {
+      setActiveActivity('dela');
+      import('../router.js').then(module => module.showMainView(
+        localStorage.getItem('bonsai-current-mode') || 'tinder'
+      ));
+    });
+  }
+
+  render();
 }

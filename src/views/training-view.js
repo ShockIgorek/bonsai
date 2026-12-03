@@ -152,6 +152,9 @@ export function renderTrainingView() {
           <div class="training-note" id="training-note">
             Дальше будет разминка, упражнения и отдых. Пока это чек-ин.
           </div>
+          <div class="training-attribution">
+            Анатомическая база: OpenStax · T. Kebert · umimeto.org · CC BY-SA 4.0
+          </div>
         </div>
       </div>
     `;

@@ -6,6 +6,7 @@ test('muscle map renders front and back segments', () => {
   const front = renderMuscleMap({ side: 'front', intensities: { chest: 2 } });
   const back = renderMuscleMap({ side: 'back', intensities: { lats: 3 } });
 
+  assert.ok(front.includes('/assets/muscles.svg'));
   assert.ok(front.includes('data-muscle="chest"'));
   assert.ok(front.includes('data-muscle="abs"'));
   assert.ok(front.includes('data-intensity="2"'));

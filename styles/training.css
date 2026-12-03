@@ -239,21 +239,21 @@
   overflow: visible;
 }
 
-.muscle-base path,
-.muscle-base circle {
+.muscle-anatomy-image {
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.muscle-head-cover path {
   fill: var(--bg-panel);
   stroke: var(--border);
   stroke-width: 1;
 }
 
-.muscle-base path {
-  stroke-linejoin: round;
-}
-
 .muscle-segment {
-  fill: var(--bg-card);
-  stroke: var(--border);
-  stroke-width: 0.8;
+  fill: transparent;
+  stroke: color-mix(in srgb, var(--text-main) 16%, transparent);
+  stroke-width: 0.7;
   stroke-linejoin: round;
   transition: fill 0.18s, stroke 0.18s, filter 0.18s;
 }
@@ -270,15 +270,18 @@
 }
 
 .muscle-segment[data-intensity="1"] {
-  fill: color-mix(in srgb, var(--muscle-tone) 28%, var(--bg-card));
+  fill: color-mix(in srgb, var(--muscle-tone) 34%, transparent);
+  stroke: color-mix(in srgb, var(--muscle-tone) 55%, transparent);
 }
 
 .muscle-segment[data-intensity="2"] {
-  fill: color-mix(in srgb, var(--muscle-tone) 55%, var(--bg-card));
+  fill: color-mix(in srgb, var(--muscle-tone) 56%, transparent);
+  stroke: color-mix(in srgb, var(--muscle-tone) 75%, transparent);
 }
 
 .muscle-segment[data-intensity="3"] {
-  fill: color-mix(in srgb, var(--muscle-tone) 82%, var(--bg-card));
+  fill: color-mix(in srgb, var(--muscle-tone) 78%, transparent);
+  stroke: var(--muscle-tone);
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--muscle-tone) 45%, transparent));
 }
 
@@ -366,6 +369,14 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.training-attribution {
+  margin-top: 10px;
+  font-size: 9px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .training-note {

@@ -86,7 +86,7 @@
   justify-content: center;
   border-radius: 12px;
   overflow: hidden;
-  background: #f2f4f6;
+  background: var(--bg-panel);
 }
 
 .exercise-cover img {
@@ -193,7 +193,7 @@
   margin-bottom: 12px;
   border-radius: 16px;
   overflow: hidden;
-  background: #f2f4f6;
+  background: var(--bg-panel);
 }
 
 .exercise-detail-cover img {

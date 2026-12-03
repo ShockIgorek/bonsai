@@ -40,6 +40,7 @@
 - `npm run exercises:add <url>` — импорт с fitaiapp: шаги, ошибки, подсказки, мышцы и доли, инвентарь, обложка.
 - `npm run exercises:list` — список: id, роль, группа, приоритет, вес.
 - `npm run exercises:remove <id>` — удалить запись и обложку.
+- `npm run exercises:covers` — привести обложки к теме: обрезка белого, фон панели, акцент на мышцах.
 - После импорта дописывай `personal`: `role` (warmup/base/harder/finisher/stretch), `load`, `current`, `target`, `goal`, `note`, `priority` 1–10, `group`, `featured`.
 - FitAI не различает косые, поясницу и шею — проставляй вручную (`obliques`, `lowerBack`) и правь доли вовлечённости.
 - Обложки — 400×400 PNG с белым фоном, показываем в светлой рамке.

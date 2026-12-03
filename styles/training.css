@@ -1106,7 +1106,7 @@
   position: relative;
   flex: 0 0 54%;
   min-height: 0;
-  background: #fff;
+  background: var(--bg-panel);
 }
 
 .deck-cover::after {

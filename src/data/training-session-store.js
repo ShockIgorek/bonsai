@@ -103,6 +103,11 @@ export function updateLastSet(session, exerciseIndex, patch) {
   writeJSON(ACTIVE_KEY, session);
 }
 
+export function setSessionActive(session, active) {
+  session.active = Boolean(active);
+  writeJSON(ACTIVE_KEY, session);
+}
+
 export function setRestTime(session, exerciseIndex, restMs) {
   const entry = session.exercises[exerciseIndex];
   if (!entry || !entry.sets.length) return;

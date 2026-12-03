@@ -8,6 +8,7 @@ import {
   logSet,
   updateLastSet,
   setRestTime,
+  setSessionActive,
   finishSession,
   cancelSession,
   getSessionHistory,
@@ -61,17 +62,17 @@ export function renderTrainingSession(options = {}) {
   const onExit = typeof options.onExit === 'function' ? options.onExit : null;
 
   let session = getActiveSession();
+  let overlay = Boolean(session && session.active && session.exercises.length);
   let phase = 'idle';
   let workStartedAt = 0;
   let restStartedAt = 0;
   let inputs = { reps: '', weight: '' };
   let confirmFinish = false;
-  let picking = false;
   let deckIndex = 0;
   let summary = null;
   let ticker = null;
 
-  if (session && session.exercises.length) {
+  if (overlay && session && session.exercises.length) {
     const last = session.exercises[session.exercises.length - 1];
     const lastSet = last.sets[last.sets.length - 1];
     if (lastSet) {
@@ -107,42 +108,44 @@ export function renderTrainingSession(options = {}) {
       stopTicker();
       return;
     }
-    const work = root.querySelector('#session-work-timer');
-    if (work && phase === 'work') work.textContent = formatTime(Date.now() - workStartedAt);
+    const timer = root.querySelector('#set-timer');
+    if (!timer) return;
+    const limit = mode();
 
-    const rest = root.querySelector('#session-rest-timer');
-    if (rest && phase === 'rest') {
-      const elapsed = Date.now() - restStartedAt;
-      rest.textContent = formatTime(elapsed);
-      const limit = mode();
-      const primary = root.querySelector('#session-next-set');
-      if (primary) {
-        const ready = elapsed >= limit.restMin * 1000;
-        primary.disabled = !ready;
-        primary.textContent = ready ? 'Начать подход' : `Отдых ${formatTime(limit.restMin * 1000 - elapsed)}`;
-      }
-      const nextExercise = root.querySelector('#session-next-exercise');
-      if (nextExercise) nextExercise.disabled = elapsed < limit.restMin * 1000;
-      const hint = root.querySelector('#session-rest-hint');
-      if (hint) {
-        hint.textContent = elapsed >= limit.restMax * 1000
-          ? 'Пора начинать'
-          : `Минимум ${formatTime(limit.restMin * 1000)} · максимум ${formatTime(limit.restMax * 1000)}`;
-      }
+    if (phase === 'work') {
+      timer.textContent = formatTime(Date.now() - workStartedAt);
+      return;
     }
-  }
 
-  function persistentInputs() {
-    return `
-      <div class="session-inputs">
-        <label>Повторы
-          <input type="number" inputmode="numeric" min="0" data-session-input="reps" value="${escapeHtml(inputs.reps)}" placeholder="—">
-        </label>
-        <label>Вес, кг
-          <input type="number" inputmode="decimal" min="0" step="0.5" data-session-input="weight" value="${escapeHtml(inputs.weight)}" placeholder="—">
-        </label>
-      </div>
-    `;
+    if (phase !== 'rest') return;
+
+    const elapsed = Date.now() - restStartedAt;
+    const min = limit.restMin * 1000;
+    const max = limit.restMax * 1000;
+    const hint = root.querySelector('#set-hint');
+
+    if (elapsed < min) {
+      timer.textContent = formatTime(min - elapsed);
+      timer.className = 'set-timer is-mandatory';
+      if (hint) hint.textContent = 'Обязательный отдых';
+    } else if (elapsed < max) {
+      timer.textContent = formatTime(max - elapsed);
+      timer.className = 'set-timer is-ready';
+      if (hint) hint.textContent = 'Можно начинать';
+    } else {
+      timer.textContent = formatTime(elapsed - max);
+      timer.className = 'set-timer is-over';
+      if (hint) hint.textContent = 'Пора начинать';
+    }
+
+    const primary = root.querySelector('#session-next-set');
+    if (primary) {
+      const ready = elapsed >= min;
+      primary.disabled = !ready;
+      primary.textContent = ready ? 'Начать подход' : `Отдых ${formatTime(min - elapsed)}`;
+    }
+    const next = root.querySelector('#session-next-exercise');
+    if (next) next.disabled = elapsed < min;
   }
 
   function stepDots(step) {
@@ -310,62 +313,63 @@ export function renderTrainingSession(options = {}) {
             </button>
           </div>
           <div class="deck-hint">Свайп — листать · «Начать» — выбрать</div>
+          ${overlay && currentExercise() ? renderSetOverlay() : ''}
         </div>
       </div>
     `;
   }
 
-  function renderSet() {
+  function stepper(key, value, step, label) {
+    const shown = value === '' || value == null ? '—' : String(value);
+    return `
+      <div class="stepper">
+        <button type="button" data-stepper="${key}" data-delta="-${step}" aria-label="Меньше">−</button>
+        <div class="stepper-value"><span data-stepper-value="${key}">${shown}</span><small>${label}</small></div>
+        <button type="button" data-stepper="${key}" data-delta="${step}" aria-label="Больше">+</button>
+      </div>
+    `;
+  }
+
+  function renderSetOverlay() {
     const entry = currentExercise();
-    if (!entry) {
-      renderPick();
-      return;
-    }
+    if (!entry) return '';
     const limit = mode();
     const count = entry.sets.length;
-    const canAdd = count < limit.maxSets;
     const canSwitch = count >= limit.requiredSets;
-    const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
-    const personal = (exercise && exercise.personal) || {};
-    const meta = [
-      personal.load,
-      exercise ? (exercise.primary || []).map(muscleLabel).join(' · ') : '',
-      personal.target ? `цель: ${personal.target}` : ''
-    ].filter(Boolean).join(' · ');
+    const setNumber = Math.min(count + 1, limit.maxSets);
+    return `
+      <div class="set-overlay">
+        <div class="set-sheet">
+          <div class="set-head">
+            <div>
+              <div class="set-name">${escapeHtml(entry.name)}</div>
+              <div class="set-sub">${limit.label} · подход ${setNumber} · готово ${count}</div>
+            </div>
+            <div class="set-count">${count} / ${limit.maxSets}</div>
+          </div>
 
-    main.innerHTML = `
-      <div class="session-view">
-        ${header(entry.name, `${limit.label} · подход ${count + 1} из ${limit.requiredSets} обязательных`, 3)}
-
-        ${meta ? `<div class="session-exercise-meta-line">${escapeHtml(meta)}</div>` : ''}
-
-        <div class="session-card">
           ${phase === 'idle' ? `
-            <div class="session-ready">Готов начать первый подход</div>
-            <button type="button" class="session-primary" id="session-start-set">Начать подход</button>
+            <div class="set-timer is-idle">0:00</div>
+            <div class="set-hint">Готов начать</div>
+            <button type="button" class="set-primary" id="session-start-set">Начать подход</button>
           ` : ''}
 
           ${phase === 'work' ? `
-            <div class="session-timer-label">Подход идёт</div>
-            <div class="session-timer" id="session-work-timer">0:00</div>
-            <button type="button" class="session-primary is-stop" id="session-end-set">Закончить подход</button>
+            <div class="set-timer is-work" id="set-timer">0:00</div>
+            <div class="set-hint" id="set-hint">Подход идёт</div>
+            <button type="button" class="set-primary is-stop" id="session-end-set">Закончить подход</button>
           ` : ''}
 
           ${phase === 'rest' ? `
-            <div class="session-timer-label">Отдых</div>
-            <div class="session-timer" id="session-rest-timer">0:00</div>
-            <div class="session-rest-hint" id="session-rest-hint">Минимум ${formatTime(limit.restMin * 1000)} · максимум ${formatTime(limit.restMax * 1000)}</div>
-            ${persistentInputs()}
-            <button type="button" class="session-primary" id="session-next-set" disabled>Отдых ${formatTime(limit.restMin * 1000)}</button>
-            ${canSwitch ? `<button type="button" class="session-secondary" id="session-next-exercise" disabled>Следующее упражнение</button>` : ''}
-            ${!canAdd ? '<div class="training-note">Лимит подходов на упражнение: 5.</div>' : ''}
+            <div class="set-timer is-mandatory" id="set-timer">${formatTime(limit.restMin * 1000)}</div>
+            <div class="set-hint" id="set-hint">Обязательный отдых</div>
+            <div class="set-steppers">
+              ${stepper('reps', inputs.reps, 1, 'повторы')}
+              ${stepper('weight', inputs.weight, 2.5, 'кг')}
+            </div>
+            <button type="button" class="set-primary" id="session-next-set" disabled>Отдых ${formatTime(limit.restMin * 1000)}</button>
+            ${canSwitch ? '<button type="button" class="set-secondary" id="session-next-exercise" disabled>Следующее упражнение</button>' : ''}
           ` : ''}
-        </div>
-
-        <div class="session-summary">
-          <span>Подходов: ${count}</span>
-          <span>Повторов: ${entry.sets.reduce((sum, set) => sum + (set.reps || 0), 0)}</span>
-          <span>Макс: ${limit.maxSets}</span>
         </div>
       </div>
     `;
@@ -417,12 +421,10 @@ export function renderTrainingSession(options = {}) {
       renderSummary(summary);
     } else if (!session) {
       renderMode();
-    } else if (!session.exercises.length || picking) {
-      renderPick();
     } else if (confirmFinish) {
       renderFinishConfirm();
     } else {
-      renderSet();
+      renderPick();
     }
     bind();
     if (phase === 'work' || phase === 'rest') startTicker();
@@ -432,9 +434,10 @@ export function renderTrainingSession(options = {}) {
     const exercise = EXERCISES.find(item => item.id === exerciseId);
     if (!exercise) return;
     addExercise(session, exercise);
+    setSessionActive(session, true);
     inputs = { reps: '', weight: String(parseLoad(exercise.personal?.load) || '') };
     phase = 'idle';
-    picking = false;
+    overlay = true;
     render();
   }
 
@@ -472,8 +475,9 @@ export function renderTrainingSession(options = {}) {
       const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
       if (exercise) markExerciseDone(exercise);
     }
+    setSessionActive(session, false);
     phase = 'idle';
-    picking = true;
+    overlay = false;
     deckIndex = 0;
     render();
   }
@@ -497,7 +501,7 @@ export function renderTrainingSession(options = {}) {
     summary = finishSession(session, now);
     session = null;
     phase = 'idle';
-    picking = false;
+    overlay = false;
     render();
   }
 
@@ -580,16 +584,21 @@ export function renderTrainingSession(options = {}) {
     main.querySelector('#session-next-set')?.addEventListener('click', startSet);
     main.querySelector('#session-next-exercise')?.addEventListener('click', nextExercise);
 
-    main.querySelectorAll('[data-session-input]').forEach(input => {
-      input.addEventListener('input', () => {
-        inputs[input.dataset.sessionInput] = input.value;
+    main.querySelectorAll('[data-stepper]').forEach(button => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.stepper;
+        const delta = Number(button.dataset.delta) || 0;
+        const current = Number(inputs[key]) || 0;
+        let next = current + delta;
+        if (key === 'reps') next = Math.max(0, Math.round(next));
+        else next = Math.max(0, Math.round(next * 10) / 10);
+        inputs[key] = String(next);
+        const display = main.querySelector(`[data-stepper-value="${key}"]`);
+        if (display) display.textContent = next === 0 ? '—' : String(next);
         const entry = currentExercise();
-        if (!entry || !entry.sets.length) return;
-        const patch = {};
-        patch[input.dataset.sessionInput] = input.dataset.sessionInput === 'weight'
-          ? Number(input.value) || 0
-          : Number(input.value) || 0;
-        updateLastSet(session, session.exercises.length - 1, patch);
+        if (entry && entry.sets.length) {
+          updateLastSet(session, session.exercises.length - 1, { [key]: next });
+        }
       });
     });
 

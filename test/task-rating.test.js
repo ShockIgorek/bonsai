@@ -222,3 +222,31 @@ test('connection multiplier multiplies the deck score only', () => {
   assert.equal(rating.connectionMultiplier, 1.5);
   assert.equal(rating.deckScore, 7.5);
 });
+
+
+test('rating modal shows current weight and base weight during recovery', () => {
+  const rating = buildTaskRating({
+    importance: 8,
+    timeScore: 6,
+    difficulty: 4
+  }, undefined, {
+    recoveryMultiplier: 0.5
+  });
+
+  const html = renderRatingBreakdown({
+    taskName: 'Задача',
+    taskPath: 'Дом',
+    moodName: 'Норма',
+    displayRating: 3.35,
+    rating,
+    profile: baseProfile(),
+    summary: summarizeTimeProfile(baseProfile()),
+    criteriaMeta: {},
+    modifiers: { recovery: { recoveryMinutes: 120 } },
+    facts: []
+  });
+
+  assert.ok(html.includes('3.4'));
+  assert.ok(html.includes('Базовый 6.7'));
+  assert.ok(html.includes('восстановление ×0.50'));
+});

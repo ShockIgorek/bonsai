@@ -289,6 +289,10 @@ function renderTimeSection(profile, summary, eqOptions) {
 export function renderRatingBreakdown(data) {
   const rating = data.rating;
   const summary = data.summary;
+  const displayRating = Number.isFinite(Number(data.displayRating))
+    ? Number(data.displayRating)
+    : rating.base;
+  const hasRecovery = displayRating < rating.base - 0.05;
   const criteria = rating.criteria.map((criterion) => {
     const meta = data.criteriaMeta && data.criteriaMeta[criterion.key]
       ? data.criteriaMeta[criterion.key]
@@ -321,15 +325,17 @@ export function renderRatingBreakdown(data) {
 
       <div class="modal-body rating-body">
         <div class="rating-hero">
-          <div class="rating-hero-value">${rating.base.toFixed(1)}</div>
+          <div class="rating-hero-value">${displayRating.toFixed(1)}</div>
           <div class="rating-hero-copy">
-            <div class="rating-hero-label">из 10 · общий рейтинг</div>
+            <div class="rating-hero-label">${hasRecovery ? 'из 10 · текущий рейтинг' : 'из 10 · общий рейтинг'}</div>
             <div class="rating-hero-formula">
               ${formula}
               <span class="rating-formula-equals">= ${rating.baseExact.toFixed(2)}</span>
             </div>
             <div class="rating-hero-note">
-              ${escapeHtml(data.moodName ? `Для настроения «${data.moodName}»` : 'Для текущего настроения')}
+              ${hasRecovery
+                ? `Базовый ${rating.base.toFixed(1)} · восстановление ×${Number(rating.recoveryMultiplier || 1).toFixed(2)}`
+                : escapeHtml(data.moodName ? `Для настроения «${data.moodName}»` : 'Для текущего настроения')}
             </div>
           </div>
         </div>

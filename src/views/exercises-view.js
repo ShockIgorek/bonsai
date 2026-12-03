@@ -65,6 +65,7 @@ function goalLine(exercise) {
 function renderCard(exercise) {
   const personal = exercise.personal || {};
   const goal = goalLine(exercise);
+  const meta = [exercise.equipmentLabel, personal.load].filter(Boolean).join(' · ');
   return `
     <article class="exercise-card" data-exercise="${exercise.id}" tabindex="0" role="button">
       <div class="exercise-cover">
@@ -73,7 +74,8 @@ function renderCard(exercise) {
       <div class="exercise-card-body">
         <div class="exercise-card-top">
           ${roleBadge(exercise)}
-          <span class="exercise-equipment">${escapeHtml(exercise.equipmentLabel)}</span>
+          ${personal.featured ? '<span class="exercise-priority">Приоритет</span>' : ''}
+          <span class="exercise-equipment">${escapeHtml(meta)}</span>
         </div>
         <div class="exercise-card-title">${escapeHtml(exercise.name)}</div>
         <div class="exercise-card-muscles">${(exercise.primary || []).map(muscleLabel).join(' · ')}</div>
@@ -110,10 +112,12 @@ function renderMusclePanel(exercise) {
 function renderPersonalPanel(exercise) {
   const personal = exercise.personal || {};
   const rows = [
+    ['Снаряд', personal.load],
     ['Сейчас', personal.current],
     ['Цель', personal.target],
     ['Задача', personal.goal],
-    ['Заметка', personal.note]
+    ['Заметка', personal.note],
+    ['Важность', personal.priority ? `${personal.priority}/10` : null]
   ].filter(([, value]) => value);
   if (!rows.length) return '';
   return `

@@ -77,6 +77,78 @@
     }
   },
   {
+    "id": "dumbbell-standing-lateral-raise",
+    "name": "Боковой подъем гантелей стоя",
+    "aliases": [
+      "Подъём гантелей в стороны стоя",
+      "Разведение гантелей в стороны стоя"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Веди движение локтями, а не кистями. Так нагрузка останется в плечах, а движение не превратится в сгибание рук.",
+    "steps": [
+      "Встань, поставив стопы на ширину таза, и держи по гантели возле бёдер.",
+      "Поверни ладони к бёдрам и слегка согни руки в локтях.",
+      "Одновременно подними руки через стороны примерно до уровня плеч.",
+      "Медленно опусти обе гантели вдоль тела, сохраняя тот же угол в локтях.",
+      "Выполни заданное число повторений, удерживая корпус вертикально и неподвижно."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус раскачивается",
+        "fix": "Возьми гантели легче и не двигай телом."
+      },
+      {
+        "text": "Плечи поднимаются к ушам",
+        "fix": "Вытягивай шею, когда поднимаешь руки."
+      }
+    ],
+    "cues": [
+      "Поднимай руки широко",
+      "Локти слегка согнуты",
+      "Вытягивай шею"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "shoulders": 1
+    },
+    "shares": {
+      "shoulders": 90,
+      "abs": 10
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "abs"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-standing-lateral-raise.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fd9e6f153101cf8c5ea3d210224ed5c614169b5dc5222d9e230640ca36a1dd908.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-standing-lateral-raise",
+    "personal": {
+      "role": "finisher",
+      "load": "6–8 кг",
+      "current": null,
+      "target": null,
+      "goal": "Средние дельты",
+      "note": "Приоритетное упражнение",
+      "priority": 7,
+      "group": "shoulders",
+      "featured": true
+    }
+  },
+  {
     "id": "extension-of-arms-in-vertical-stretch",
     "name": "Вертикальная растяжка с вытягиванием рук вверх",
     "aliases": [
@@ -352,6 +424,161 @@
     }
   },
   {
+    "id": "seated-dumbbell-arnold-press",
+    "name": "Жим Арнольда с гантелями сидя",
+    "aliases": [
+      "Жим Арнольда сидя",
+      "Арнольд-пресс",
+      "Жим Арнольда"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Плавно соединяй вращение с жимом, не поворачивай руки заранее перед жимом. Возьми меньший вес, если не можешь выполнить переход без рывка.",
+    "steps": [
+      "Сядь на вертикальное сиденье или стул со спинкой, поставь стопы на пол.",
+      "Прижми спину к спинке и держи обе гантели перед плечами.",
+      "Поверни ладони к себе, согнув локти и расположив их под гантелями.",
+      "Одновременно выжми обе гантели вверх, разводя локти и поворачивая ладони вперёд.",
+      "Медленно опусти обе гантели, выполняя вращение в обратную сторону, пока ладони снова не окажутся обращены к тебе на уровне плеч.",
+      "Выполни заданное количество повторений, всё время сохраняя спину прижатой к опоре."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается во время жима",
+        "fix": "Держи рёбра над тазом."
+      },
+      {
+        "text": "Запястья заламываются назад",
+        "fix": "Выстрой костяшки пальцев на одной линии с предплечьями."
+      }
+    ],
+    "cues": [
+      "Жми и поворачивай вместе",
+      "Рёбра вниз",
+      "Опускай подконтрольно"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "shoulders": 1,
+      "triceps": 0.5
+    },
+    "shares": {
+      "shoulders": 70,
+      "abs": 5,
+      "triceps": 25
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/seated-dumbbell-arnold-press.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fb14d28eb624cfa6eebd992238e70af2d17664b29d3ed8d6f0b5493c20a84d625.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/seated-dumbbell-arnold-press",
+    "personal": {
+      "role": "harder",
+      "load": "10 кг",
+      "current": "12",
+      "target": "30",
+      "goal": "Вариация жима",
+      "note": "Показатели как у жима сидя",
+      "priority": 8,
+      "group": "shoulders",
+      "featured": false
+    }
+  },
+  {
+    "id": "dumbbell-seated-shoulder-press",
+    "name": "Жим гантелей сидя на скамье",
+    "aliases": [
+      "Жим гантелей сидя над головой",
+      "Сидячий жим гантелей"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Гантелям необязательно соприкасаться над головой. Заверши движение, расположив каждый вес над своим плечом, а не сводя их вместе.",
+    "steps": [
+      "Сядь на вертикальную скамью или стул со спинкой, поставь стопы на пол.",
+      "Прижми спину к опоре и подними обе гантели к плечам ладонями вперёд.",
+      "Выведи локти немного вперёд относительно корпуса, удерживая предплечья вертикально.",
+      "На выдохе одновременно выжми обе гантели над головой, комфортно выпрямляя руки.",
+      "Под контролем опусти обе гантели до уровня плеч и повтори нужное количество раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница чрезмерно прогибается",
+        "fix": "Опусти рёбра и уменьши вес."
+      },
+      {
+        "text": "Кисти загибаются назад",
+        "fix": "Держи гантели над предплечьями, сохраняя кисти прямыми."
+      }
+    ],
+    "cues": [
+      "Жми обеими руками",
+      "Рёбра опущены",
+      "Кисти над локтями"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "chest": 0.5,
+      "shoulders": 1,
+      "triceps": 0.5
+    },
+    "shares": {
+      "shoulders": 60,
+      "chest": 10,
+      "abs": 5,
+      "triceps": 25
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "chest",
+      "abs",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/dumbbell-seated-shoulder-press.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F658ba333d719c1f0aa9951ccf4dda4cc0113be00990e1237004dcaae7cbe9978.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-seated-shoulder-press",
+    "personal": {
+      "role": "base",
+      "load": "10 кг",
+      "current": "12",
+      "target": "30",
+      "goal": "База",
+      "note": "Гантель 10 кг",
+      "priority": 9,
+      "group": "shoulders",
+      "featured": false
+    }
+  },
+  {
     "id": "kettlebell-one-arm-floor-press",
     "name": "Жим гирей одной рукой лежа на полу",
     "aliases": [
@@ -425,6 +652,82 @@
     }
   },
   {
+    "id": "kettlebell-alternating-press",
+    "name": "Жим гири с чередованием рук",
+    "aliases": [
+      "Попеременный жим гири на плечи",
+      "Попеременный жим гири над головой"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Расположи каждую рукоять по диагонали ладони, а не поперёк пальцев. Так гиря надёжнее удерживается у плеча и не тянет кисть назад.",
+    "steps": [
+      "Встань, поставив стопы на ширине таза, и держи по гире у каждого плеча.",
+      "Разверни ладони внутрь, держи локти близко к корпусу, а гири опирай на предплечья.",
+      "Сделай выдох и выжми правую гирю над головой до выпрямления локтя, удерживая левую гирю у плеча.",
+      "Опусти правую гирю обратно в исходное положение у плеча.",
+      "Выжми левую гирю над головой, удерживая правую у плеча.",
+      "Верни левую гирю к плечу и продолжай чередовать руки, не двигая ногами."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается во время жима",
+        "fix": "Напряги ягодицы и держи рёбра над тазом."
+      },
+      {
+        "text": "Плечо остаётся прижатым вниз",
+        "fix": "Позволь лопатке вращаться вверх вместе с поднимающейся рукой."
+      }
+    ],
+    "cues": [
+      "Одна вверх, другая у плеча",
+      "Рёбра над тазом",
+      "Ноги неподвижны"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "shoulders": 1,
+      "triceps": 0.5
+    },
+    "shares": {
+      "shoulders": 65,
+      "abs": 10,
+      "triceps": 25
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-alternating-press.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8c5b7dd2d943c3884430bba27b045cb0868f93fb06d3d2ea4b5f1c2121a99cec.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-alternating-press",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": "8",
+      "target": "20",
+      "goal": "База, чередование рук",
+      "note": "Чередую руки после каждого повтора",
+      "priority": 9,
+      "group": "shoulders",
+      "featured": false
+    }
+  },
+  {
     "id": "push-up",
     "name": "Отжимание",
     "aliases": [
@@ -495,6 +798,84 @@
       "target": "30 в 2 подхода",
       "goal": "Для закрепления",
       "note": "База, включать как можно чаще"
+    }
+  },
+  {
+    "id": "pike-push-up",
+    "name": "Отжимания 'Щука'",
+    "aliases": [
+      "Отжимания уголком",
+      "Пайк-пресс"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Голова ни в коем случае не должна становиться опорой. Если не можешь плавно развернуть движение, сократи амплитуду опускания, пока не сможешь снова выжать себя вверх без опоры на голову.",
+    "steps": [
+      "Поставь ладони на ширине плеч, а передние части стоп на ширине таза.",
+      "Высоко подними таз, оставляя ноги почти прямыми, а пятки приподнятыми.",
+      "Одновременно согни локти и опускай голову к полу немного перед ладонями.",
+      "На выдохе оттолкнись обеими ладонями и выпрями руки.",
+      "Повторяй движение, удерживая таз высоко и не касаясь головой пола."
+    ],
+    "mistakes": [
+      {
+        "text": "Локти расходятся в стороны",
+        "fix": "Направляй их назад во время опускания."
+      },
+      {
+        "text": "Поясница прогибается",
+        "fix": "Подтяни рёбра к тазу и контролируй корпус."
+      }
+    ],
+    "cues": [
+      "Таз высоко",
+      "Локти направляй назад",
+      "Оттолкни пол"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "chest": 1,
+      "shoulders": 1,
+      "triceps": 0.5
+    },
+    "shares": {
+      "shoulders": 55,
+      "chest": 25,
+      "abs": 5,
+      "triceps": 15
+    },
+    "primary": [
+      "shoulders",
+      "chest"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/pike-push-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F07ad927b9702e767a5b0ced669279289c4bd7cf1febe6d3a05c662997691f068.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/pike-push-up",
+    "personal": {
+      "role": "base",
+      "load": null,
+      "current": "6–8",
+      "target": "15",
+      "goal": "База без инвентаря",
+      "note": "Если нет инвентаря или добить грудь",
+      "priority": 8,
+      "group": "shoulders",
+      "featured": false
     }
   },
   {
@@ -885,6 +1266,81 @@
     }
   },
   {
+    "id": "dumbbell-front-raise",
+    "name": "Подъем гантелей перед собой",
+    "aliases": [
+      "Фронтальный подъём гантелей стоя",
+      "Подъём гантелей перед собой"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Не обязательно насильно разворачивать ладони вниз. Если так неудобно, слегка разверни руки наружу, чтобы большие пальцы были немного выше мизинцев.",
+    "steps": [
+      "Встаньте прямо, поставив стопы на ширине таза, и возьмите по гантели в каждую руку.",
+      "Держите гантели перед бёдрами, направив ладони внутрь и слегка согнув локти.",
+      "Поднимайте обе руки вперёд одновременно, пока кисти не окажутся примерно на уровне плеч.",
+      "Медленно опускайте обе гантели к бёдрам, сохраняя тот же небольшой сгиб в локтях.",
+      "Выполните заданное количество повторений, удерживая корпус вертикально."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус отклоняется назад",
+        "fix": "Возьми гантели легче, чтобы плечи поднимали вес без инерции."
+      },
+      {
+        "text": "Локти сильнее сгибаются во время подъёма",
+        "fix": "Сохраняй небольшой и одинаковый сгиб на каждом повторении."
+      }
+    ],
+    "cues": [
+      "Обе руки вместе",
+      "Рёбра над тазом",
+      "Остановись на уровне плеч"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "chest": 0.5,
+      "shoulders": 1
+    },
+    "shares": {
+      "shoulders": 80,
+      "chest": 15,
+      "abs": 5
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "chest",
+      "abs"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-front-raise.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F5cf6d135a17c7f206453174c19506ffd5d44d11ecbad9a776c0274c1f4605ea5.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-front-raise",
+    "personal": {
+      "role": "finisher",
+      "load": "6–8 кг",
+      "current": null,
+      "target": null,
+      "goal": "Передние дельты",
+      "note": "Добивка",
+      "priority": 5,
+      "group": "shoulders",
+      "featured": false
+    }
+  },
+  {
     "id": "alternating-leg-downward-dog",
     "name": "Поза 'собака мордой вниз' с чередованием ног",
     "aliases": [
@@ -1044,6 +1500,79 @@
       "target": null,
       "goal": "Тяга для спины и груди",
       "note": "Гиря 12 кг; можно в день груди"
+    }
+  },
+  {
+    "id": "dumbbell-rear-lateral-raise",
+    "name": "Разведение гантелей через стороны в наклоне",
+    "aliases": [
+      "Обратное разведение гантелей в наклоне",
+      "Разведение гантелей на заднюю дельту в наклоне",
+      "Разведение гантелей в наклоне"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Представь, что тянешься руками в стороны, а не изо всех сил сводишь лопатки. Двигай лопатками естественно, а подъём выполняй задними дельтами.",
+    "steps": [
+      "Встань, поставив стопы на ширине таза, и возьми по гантели в каждую руку.",
+      "Слегка согни колени и наклонись вперёд, сохраняя спину нейтральной, а корпус почти горизонтальным.",
+      "Опусти обе гантели под грудь, развернув ладони друг к другу и слегка согнув локти.",
+      "Одновременно разведи руки в стороны, пока плечи не окажутся примерно на одной линии с корпусом.",
+      "Подконтрольно опусти обе гантели под грудь и повтори нужное количество раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус поднимается вверх",
+        "fix": "Возьми гантели легче и сохраняй наклон в тазобедренных суставах."
+      },
+      {
+        "text": "Плечи тянутся к ушам",
+        "fix": "Вытягивай шею, пока поднимаешь руки."
+      }
+    ],
+    "cues": [
+      "Разводи руки в стороны",
+      "Не двигай корпусом",
+      "Локти слегка согнуты"
+    ],
+    "muscles": {
+      "shoulders": 1,
+      "traps": 0.5
+    },
+    "shares": {
+      "shoulders": 75,
+      "traps": 25
+    },
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "traps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/dumbbell-rear-lateral-raise.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F4dc79e1bb54ddff119e4a3e6dd238d8ebe598536ba6732a5874da72c48941d68.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-rear-lateral-raise",
+    "personal": {
+      "role": "finisher",
+      "load": "6–8 кг",
+      "current": null,
+      "target": null,
+      "goal": "Задние дельты",
+      "note": "Единственное на задние дельты — не забывать",
+      "priority": 7,
+      "group": "shoulders",
+      "featured": true
     }
   },
   {

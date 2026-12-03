@@ -49,10 +49,13 @@ test('personal notes have a known role', () => {
   for (const exercise of EXERCISES) {
     if (!exercise.personal) continue;
     assert.ok(roles.has(exercise.personal.role), `${exercise.id} has unknown role ${exercise.personal.role}`);
-    for (const key of ['current', 'target', 'goal', 'note']) {
+    for (const key of ['load', 'current', 'target', 'goal', 'note', 'group']) {
       const value = exercise.personal[key];
-      assert.ok(value === null || typeof value === 'string', `${exercise.id} ${key} must be a string`);
+      assert.ok(value === null || value === undefined || typeof value === 'string', `${exercise.id} ${key} must be a string`);
     }
+    const priority = exercise.personal.priority;
+    assert.ok(priority === null || priority === undefined || (Number.isFinite(priority) && priority >= 1 && priority <= 10), `${exercise.id} priority must be 1..10`);
+    assert.ok(exercise.personal.featured === undefined || typeof exercise.personal.featured === 'boolean', `${exercise.id} featured must be boolean`);
   }
 });
 

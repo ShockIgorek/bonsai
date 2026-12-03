@@ -143,6 +143,18 @@
   color: var(--text-secondary);
 }
 
+.exercise-priority {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.exercise-card:has(.exercise-priority) {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
 .exercise-equipment {
   font-size: 9px;
   font-weight: 700;

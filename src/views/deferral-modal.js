@@ -1,8 +1,6 @@
 import { formatCountdown, formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { getNextDayBoundary, formatBoundaryMinutes } from '../logic/day-boundary.js';
-
-const DAY_MINUTES = 24 * 60;
-const MONTH_MINUTES = 30 * DAY_MINUTES;
+import { MINUTES_PER_DAY, durationToMinutes, splitDuration } from '../logic/time-units.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -18,26 +16,8 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function roundUnit(value) {
-  return Math.round(value * 10) / 10;
-}
-
-function splitMinutes(minutes) {
-  const value = Math.max(1, Math.round(Number(minutes) || 1));
-  if (value >= MONTH_MINUTES) return { value: roundUnit(value / MONTH_MINUTES), unit: 'months' };
-  if (value >= DAY_MINUTES) return { value: roundUnit(value / DAY_MINUTES), unit: 'days' };
-  if (value >= 60) return { value: roundUnit(value / 60), unit: 'hours' };
-  return { value, unit: 'minutes' };
-}
-
-function toMinutes(value, unit) {
-  const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return 0;
-  if (unit === 'months') return Math.round(number * MONTH_MINUTES);
-  if (unit === 'days') return Math.round(number * DAY_MINUTES);
-  if (unit === 'hours') return Math.round(number * 60);
-  return Math.round(number);
-}
+const splitMinutes = splitDuration;
+const toMinutes = durationToMinutes;
 
 function minutesUntilDayBoundary(now, boundaryMinutes, offsetDays = 0) {
   const next = getNextDayBoundary(now, boundaryMinutes, { inclusive: false });
@@ -76,9 +56,9 @@ export function openDeferralModal(options = {}) {
     { label: `Через 2 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 1), dayOffset: 1 },
     { label: `Через 3 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 2), dayOffset: 2 },
     { label: `Неделя · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6), dayOffset: 6 },
-    { label: '1 месяц', value: 30 * DAY_MINUTES },
-    { label: '3 месяца', value: 90 * DAY_MINUTES },
-    { label: '6 месяцев', value: 180 * DAY_MINUTES }
+    { label: '1 месяц', value: 30 * MINUTES_PER_DAY },
+    { label: '3 месяца', value: 90 * MINUTES_PER_DAY },
+    { label: '6 месяцев', value: 180 * MINUTES_PER_DAY }
   ];
 
   const overlay = document.createElement('div');

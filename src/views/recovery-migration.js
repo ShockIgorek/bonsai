@@ -9,6 +9,7 @@ import {
 import { getLastCompletionAt } from '../logic/recovery.js';
 import { getQuotaSummary } from '../logic/task-schedule.js';
 import { formatInterval, formatShortDateTime } from '../utils/format-time.js';
+import { durationToMinutes, splitDuration } from '../logic/time-units.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 
 const DEFAULT_RECOVERY = 24 * 60;
@@ -53,26 +54,8 @@ function collectScheduleTasks(tree) {
   return result;
 }
 
-function roundUnit(value) {
-  return Math.round(value * 10) / 10;
-}
-
-function splitMinutes(minutes) {
-  const value = Math.max(1, Math.round(Number(minutes) || DEFAULT_RECOVERY));
-  if (value >= 30 * 1440) return { value: roundUnit(value / (30 * 1440)), unit: 'months' };
-  if (value >= 1440) return { value: roundUnit(value / 1440), unit: 'days' };
-  if (value >= 60) return { value: roundUnit(value / 60), unit: 'hours' };
-  return { value, unit: 'minutes' };
-}
-
-function toMinutes(value, unit) {
-  const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return 0;
-  if (unit === 'months') return Math.round(number * 30 * 1440);
-  if (unit === 'days') return Math.round(number * 1440);
-  if (unit === 'hours') return Math.round(number * 60);
-  return Math.round(number);
-}
+const splitMinutes = splitDuration;
+const toMinutes = durationToMinutes;
 
 function oldScheduleText(task) {
   if (task.quota) {

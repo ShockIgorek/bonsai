@@ -3,27 +3,10 @@ import {
   normalizeRecoveryMinutes
 } from '../logic/recovery.js';
 import { formatInterval } from '../utils/format-time.js';
+import { durationToMinutes, splitDuration } from '../logic/time-units.js';
 
-function roundUnit(value) {
-  return Math.round(value * 10) / 10;
-}
-
-function splitMinutes(minutes) {
-  const value = Math.max(1, Math.round(Number(minutes) || 1));
-  if (value >= 30 * 1440) return { value: roundUnit(value / (30 * 1440)), unit: 'months' };
-  if (value >= 1440) return { value: roundUnit(value / 1440), unit: 'days' };
-  if (value >= 60) return { value: roundUnit(value / 60), unit: 'hours' };
-  return { value, unit: 'minutes' };
-}
-
-function toMinutes(value, unit) {
-  const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return 0;
-  if (unit === 'months') return Math.round(number * 30 * 1440);
-  if (unit === 'days') return Math.round(number * 1440);
-  if (unit === 'hours') return Math.round(number * 60);
-  return Math.round(number);
-}
+const splitMinutes = splitDuration;
+const toMinutes = durationToMinutes;
 
 export function normalizeRecoveryDraft(task) {
   return {

@@ -18,11 +18,15 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function roundUnit(value) {
+  return Math.round(value * 10) / 10;
+}
+
 function splitMinutes(minutes) {
   const value = Math.max(1, Math.round(Number(minutes) || 1));
-  if (value % MONTH_MINUTES === 0) return { value: value / MONTH_MINUTES, unit: 'months' };
-  if (value % DAY_MINUTES === 0) return { value: value / DAY_MINUTES, unit: 'days' };
-  if (value % 60 === 0) return { value: value / 60, unit: 'hours' };
+  if (value >= MONTH_MINUTES) return { value: roundUnit(value / MONTH_MINUTES), unit: 'months' };
+  if (value >= DAY_MINUTES) return { value: roundUnit(value / DAY_MINUTES), unit: 'days' };
+  if (value >= 60) return { value: roundUnit(value / 60), unit: 'hours' };
   return { value, unit: 'minutes' };
 }
 
@@ -103,7 +107,7 @@ export function openDeferralModal(options = {}) {
           <div class="deferral-stepper">
             <button type="button" data-step-time="-1">−</button>
             <div class="deferral-input-row">
-              <input class="input-field" id="deferral-time-number" type="number" min="1" step="1" value="${timeParts.value}" />
+              <input class="input-field" id="deferral-time-number" type="number" min="1" step="0.1" value="${timeParts.value}" />
               <select class="input-field" id="deferral-time-unit">
                 <option value="minutes" ${timeParts.unit === 'minutes' ? 'selected' : ''}>минут</option>
                 <option value="hours" ${timeParts.unit === 'hours' ? 'selected' : ''}>часов</option>

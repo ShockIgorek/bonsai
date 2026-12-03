@@ -4,16 +4,22 @@ import {
 } from '../logic/recovery.js';
 import { formatInterval } from '../utils/format-time.js';
 
+function roundUnit(value) {
+  return Math.round(value * 10) / 10;
+}
+
 function splitMinutes(minutes) {
   const value = Math.max(1, Math.round(Number(minutes) || 1));
-  if (value % 1440 === 0) return { value: value / 1440, unit: 'days' };
-  if (value % 60 === 0) return { value: value / 60, unit: 'hours' };
+  if (value >= 30 * 1440) return { value: roundUnit(value / (30 * 1440)), unit: 'months' };
+  if (value >= 1440) return { value: roundUnit(value / 1440), unit: 'days' };
+  if (value >= 60) return { value: roundUnit(value / 60), unit: 'hours' };
   return { value, unit: 'minutes' };
 }
 
 function toMinutes(value, unit) {
   const number = Number(value);
   if (!Number.isFinite(number) || number <= 0) return 0;
+  if (unit === 'months') return Math.round(number * 30 * 1440);
   if (unit === 'days') return Math.round(number * 1440);
   if (unit === 'hours') return Math.round(number * 60);
   return Math.round(number);
@@ -50,11 +56,12 @@ export function openRecoverySettingsModal(initial, onSave) {
         </div>
 
         <div style="display:flex; gap:8px;">
-          <input class="input-field" id="recovery-soft-value" type="number" min="1" step="1" value="${parts.value}" style="flex:1;" />
+          <input class="input-field" id="recovery-soft-value" type="number" min="1" step="0.1" value="${parts.value}" style="flex:1;" />
           <select class="input-field" id="recovery-soft-unit" style="width:140px;">
             <option value="minutes" ${parts.unit === 'minutes' ? 'selected' : ''}>минут</option>
             <option value="hours" ${parts.unit === 'hours' ? 'selected' : ''}>часов</option>
             <option value="days" ${parts.unit === 'days' ? 'selected' : ''}>дней</option>
+            <option value="months" ${parts.unit === 'months' ? 'selected' : ''}>месяцев</option>
           </select>
         </div>
 

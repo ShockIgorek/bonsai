@@ -61,7 +61,7 @@ export function getNaturalGapMinutes(task) {
     .sort((a, b) => a - b)
     .slice(-(RECOVERY_SAMPLE_SIZE + 1));
 
-  if (times.length < 2) return null;
+  if (times.length < 4) return null;
 
   const gaps = [];
   for (let index = 1; index < times.length; index += 1) {
@@ -69,7 +69,13 @@ export function getNaturalGapMinutes(task) {
     if (gap > 0) gaps.push(gap / 60000);
   }
 
-  return gaps.length ? Math.round(median(gaps)) : null;
+  if (gaps.length < 3) return null;
+
+  const center = median(gaps);
+  const withoutOutlier = gaps.filter(gap => gap <= center * 3);
+  const robust = withoutOutlier.length >= 3 ? withoutOutlier : gaps;
+
+  return Math.round(median(robust));
 }
 
 /**

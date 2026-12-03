@@ -75,10 +75,11 @@ test('natural rhythm uses the median gap between completions', () => {
   const history = [
     { at: at(2026, 0, 1, 9, 0) },
     { at: at(2026, 0, 2, 9, 0) },
-    { at: at(2026, 0, 4, 9, 0) }
+    { at: at(2026, 0, 4, 9, 0) },
+    { at: at(2026, 0, 7, 9, 0) }
   ];
 
-  assert.equal(getNaturalGapMinutes({ completionHistory: history }), 36 * 60);
+  assert.equal(getNaturalGapMinutes({ completionHistory: history }), 48 * 60);
 });
 
 test('one long pause does not destroy the median rhythm', () => {

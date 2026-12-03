@@ -30,5 +30,10 @@ export function getNaturalCompletionGap(log, taskId) {
     previousIndex = index;
   }
 
-  return median(gaps.slice(-SAMPLE_SIZE));
+  const recent = gaps.slice(-SAMPLE_SIZE);
+  if (recent.length < 2) return null;
+
+  const center = median(recent);
+  const withoutOutlier = recent.filter(gap => gap <= center * 3);
+  return median(withoutOutlier.length >= 2 ? withoutOutlier : recent);
 }

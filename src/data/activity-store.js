@@ -47,6 +47,7 @@ export function appendActivity(type, payload = {}, now = Date.now()) {
     type,
     id: payload.id ? String(payload.id) : '',
     mode: payload.mode ? String(payload.mode) : '',
+    reason: payload.reason ? String(payload.reason) : '',
     moodId: payload.moodId ? String(payload.moodId) : ''
   };
 

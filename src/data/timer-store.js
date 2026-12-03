@@ -1,6 +1,8 @@
 // Таймеры задач. Активным может быть только один, но пауз может быть много.
 // Храним метки времени, чтобы переживать сворачивание приложения и перезагрузку.
 
+import { appendActivity } from './activity-store.js';
+
 const TIMERS_KEY = 'bonsai-timers';
 const LEGACY_TIMER_KEY = 'bonsai-active-timer';
 
@@ -138,6 +140,7 @@ export function startTimer(task, moodId) {
 
   map[timer.taskId] = timer;
   writeTimerMap(map);
+  appendActivity('timer', { id: timer.taskId, moodId: timer.moodId, mode: 'start' });
   return timer;
 }
 
@@ -156,6 +159,7 @@ export function pauseTimer(taskId = null) {
   target.updatedAt = now;
   map[target.taskId] = target;
   writeTimerMap(map);
+  appendActivity('timer', { id: target.taskId, moodId: target.moodId, mode: 'pause' });
   return target;
 }
 
@@ -182,6 +186,7 @@ export function resumeTimer(taskId) {
   target.updatedAt = now;
   map[target.taskId] = target;
   writeTimerMap(map);
+  appendActivity('timer', { id: target.taskId, moodId: target.moodId, mode: 'resume' });
   return target;
 }
 
@@ -196,6 +201,7 @@ export function stopTimer(taskId = null) {
   const elapsed = getTimerElapsedMs(target);
   delete map[target.taskId];
   writeTimerMap(map);
+  appendActivity('timer', { id: target.taskId, moodId: target.moodId, mode: 'stop' });
   return elapsed;
 }
 

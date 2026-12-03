@@ -1289,6 +1289,7 @@ export function renderTinderView() {
 
           <!-- Кнопки (справа) -->
           <div style="position: absolute; top: 16px; right: 16px; z-index: 10; display: flex; gap: 8px; align-items: center;">
+            <button id="tinder-history" style="background: none; border: none; color: var(--text-main); width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));" title="История задачи">${ICONS.activity}</button>
             <button id="tinder-edit" style="background: none; border: none; color: var(--text-main); width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));">${ICONS.edit}</button>
             <button id="tinder-open-in-nav" style="background: none; border: none; color: var(--text-main); width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));">${ICONS.folder}</button>
           </div>
@@ -1882,7 +1883,7 @@ export function renderTinderView() {
           taskName: leaf.name,
           canHideForMood: activeMoodId !== 'default',
           onSelect: (reason) => {
-            appendActivity('skip', { id: leaf.id, moodId: activeMoodId, mode: reason });
+            appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
             const defaultMinutes = (
               reason === 'too_long' || reason === 'too_hard'
                 ? 6 * 60
@@ -1930,6 +1931,13 @@ export function renderTinderView() {
         });
       });
     }
+
+    main.querySelector('#tinder-history')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      import('./task-history-view.js').then(module => {
+        module.openTaskHistoryView(leaf, { ratingData });
+      });
+    });
 
     main.querySelector('#tinder-edit')?.addEventListener('click', (e) => {
       e.stopPropagation();

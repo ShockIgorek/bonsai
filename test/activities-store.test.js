@@ -34,6 +34,7 @@ test('migration creates Дела and Тренировку without touching mood 
   assert.equal(activities[0].name, 'Дела');
   assert.equal(activities[0].type, 'routine');
   assert.equal(activities[1].type, 'training');
+  assert.equal(activities[1].theme, 'ember');
   assert.equal(getActiveActivity().id, 'dela');
 
   assert.equal(memory.storage.getItem('bonsai-active-mood'), 'default');
@@ -58,4 +59,29 @@ test('switching activities persists the choice', () => {
   assert.equal(getActiveActivity().id, 'training');
   assert.equal(setActiveActivity('dela').id, 'dela');
   assert.equal(getActiveActivity().id, 'dela');
+});
+
+
+test('existing activities get the training theme upgrade once', () => {
+  installMemoryStorage({
+    'bonsai-moods': [{ id: 'default', name: 'Норма', theme: 'bonsai', priorities: {}, sorting: {}, hiddenTasks: [] }],
+    'bonsai-activities': [
+      { id: 'dela', name: 'Дела', type: 'routine', theme: 'bonsai', moodId: 'default' },
+      { id: 'training', name: 'Тренировка', type: 'training', theme: 'bonsai', moodId: null }
+    ]
+  });
+
+  const activities = getActivities();
+  assert.equal(activities[1].theme, 'ember');
+  assert.equal(activities[0].theme, 'bonsai');
+});
+
+
+test('switching activities switches and restores themes', () => {
+  seed();
+  setActiveActivity('training');
+  assert.equal(localStorage.getItem('bonsai-theme'), 'ember');
+
+  setActiveActivity('dela');
+  assert.equal(localStorage.getItem('bonsai-theme'), 'bonsai');
 });

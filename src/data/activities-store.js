@@ -3,6 +3,8 @@ import { getMoods } from './moods-store.js';
 const ACTIVITIES_KEY = 'bonsai-activities';
 const ACTIVE_ACTIVITY_KEY = 'bonsai-active-activity';
 const MIGRATION_KEY = 'bonsai-activities-migrated';
+const ACTIVITY_VERSION_KEY = 'bonsai-activities-version';
+const ACTIVITY_VERSION = 2;
 const MOODS_ARCHIVE_KEY = 'bonsai-moods-archive';
 
 export const DEFAULT_ACTIVITY_ID = 'dela';
@@ -44,7 +46,7 @@ function createDefaultActivities(mood) {
       name: 'Тренировка',
       type: 'training',
       description: 'Разминка, упражнения, подходы и восстановление',
-      theme: 'bonsai',
+      theme: 'ember',
       moodId: null,
       soon: true,
       createdAt: now
@@ -52,13 +54,28 @@ function createDefaultActivities(mood) {
   ];
 }
 
+function upgradeActivities(activities) {
+  const version = Number(localStorage.getItem(ACTIVITY_VERSION_KEY)) || 1;
+  if (version >= ACTIVITY_VERSION) return activities;
+
+  const upgraded = activities.map(activity => (
+    activity.id === 'training'
+      ? { ...activity, theme: 'ember' }
+      : activity
+  ));
+  writeActivities(upgraded);
+  localStorage.setItem(ACTIVITY_VERSION_KEY, String(ACTIVITY_VERSION));
+  return upgraded;
+}
+
 function migrate() {
   const existing = readActivities();
-  if (existing && existing.length) return existing;
+  if (existing && existing.length) return upgradeActivities(existing);
 
   const mood = defaultMood();
   const activities = createDefaultActivities(mood);
   writeActivities(activities);
+  localStorage.setItem(ACTIVITY_VERSION_KEY, String(ACTIVITY_VERSION));
 
   if (!localStorage.getItem(MIGRATION_KEY)) {
     const moods = getMoods();
@@ -92,6 +109,14 @@ export function getActiveActivity() {
 
   if (activity && activity.type === 'routine' && activity.moodId) {
     localStorage.setItem('bonsai-active-mood', activity.moodId);
+  }
+
+  if (activity && typeof document !== 'undefined') {
+    const theme = activity.theme || 'bonsai';
+    if (document.documentElement.getAttribute('data-theme') !== theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('bonsai-theme', theme);
+    }
   }
 
   return activity;

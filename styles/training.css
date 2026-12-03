@@ -232,11 +232,16 @@
   --muscle-tone: var(--danger);
 }
 
+.muscle-map.is-interactive {
+  max-width: 360px;
+  aspect-ratio: 360 / 350;
+}
+
 .muscle-map svg {
   width: 100%;
   height: 100%;
   display: block;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .muscle-anatomy-image {
@@ -259,15 +264,71 @@
   transition: fill 0.18s, stroke 0.18s, filter 0.18s;
 }
 
-.muscle-map.is-interactive .muscle-segment {
+.muscle-map.is-interactive .muscle-overlay {
+  pointer-events: none;
+}
+
+.muscle-segment.is-hovered path {
+  stroke: var(--muscle-tone);
+  stroke-width: 0.9;
+}
+
+.muscle-label {
   cursor: pointer;
 }
 
-.muscle-map.is-interactive .muscle-segment:hover path,
-.muscle-map.is-interactive .muscle-segment:focus-visible path {
-  stroke: var(--muscle-tone);
-  stroke-width: 0.9;
+.muscle-label line {
+  stroke: color-mix(in srgb, var(--text-main) 26%, transparent);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+}
+
+.muscle-label text {
+  font-size: 9.4px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  fill: var(--text-muted);
+  transition: fill 0.15s;
+}
+
+.muscle-label circle {
+  fill: color-mix(in srgb, var(--text-main) 30%, transparent);
+}
+
+.muscle-label[data-intensity] circle {
+  fill: var(--muscle-tone);
+}
+
+.muscle-label-hit {
+  fill: transparent;
+}
+
+.muscle-label:hover text,
+.muscle-label:focus-visible text {
+  fill: var(--text-main);
   outline: none;
+}
+
+.muscle-label:hover line,
+.muscle-label:focus-visible line {
+  stroke: var(--text-main);
+}
+
+.muscle-label[data-intensity="1"] text {
+  fill: color-mix(in srgb, var(--muscle-tone) 62%, var(--text-main));
+}
+
+.muscle-label[data-intensity="2"] text {
+  fill: color-mix(in srgb, var(--muscle-tone) 82%, var(--text-main));
+}
+
+.muscle-label[data-intensity="3"] text {
+  fill: var(--muscle-tone);
+}
+
+.muscle-label[data-intensity] line {
+  stroke: color-mix(in srgb, var(--muscle-tone) 55%, transparent);
+  stroke-dasharray: none;
 }
 
 .muscle-segment[data-intensity="1"] path {

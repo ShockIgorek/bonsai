@@ -60,6 +60,14 @@ export function renderTrainingView() {
       if (intensity > 0) segment.dataset.intensity = String(intensity);
       else segment.removeAttribute('data-intensity');
     });
+    const label = map.querySelector(`.muscle-label[data-muscle="${muscle}"]`);
+    if (label) {
+      const text = label.querySelector('text');
+      const name = muscleLabel(muscle);
+      if (text) text.textContent = intensity > 0 ? `${name} ${intensity}` : name;
+      if (intensity > 0) label.dataset.intensity = String(intensity);
+      else label.removeAttribute('data-intensity');
+    }
     updateSorenessSummary();
   }
 
@@ -198,7 +206,7 @@ export function renderTrainingView() {
 
     const map = main.querySelector('#training-muscle-map');
     map?.addEventListener('click', (event) => {
-      const segment = event.target.closest('.muscle-segment');
+      const segment = event.target.closest('.muscle-label');
       if (!segment || !map.contains(segment)) return;
       const muscle = segment.dataset.muscle;
       if (!muscle) return;
@@ -209,9 +217,21 @@ export function renderTrainingView() {
       updateMuscleSegments(muscle);
     });
 
+    map?.addEventListener('pointerover', (event) => {
+      const label = event.target.closest('.muscle-label');
+      if (!label || !map.contains(label)) return;
+      map.querySelector(`.muscle-segment[data-muscle="${label.dataset.muscle}"]`)?.classList.add('is-hovered');
+    });
+
+    map?.addEventListener('pointerout', (event) => {
+      const label = event.target.closest('.muscle-label');
+      if (!label) return;
+      map.querySelector(`.muscle-segment[data-muscle="${label.dataset.muscle}"]`)?.classList.remove('is-hovered');
+    });
+
     map?.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
-      const segment = event.target.closest('.muscle-segment');
+      const segment = event.target.closest('.muscle-label');
       if (!segment || !map.contains(segment)) return;
       event.preventDefault();
       const muscle = segment.dataset.muscle;

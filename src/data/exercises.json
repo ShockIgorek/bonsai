@@ -77,6 +77,167 @@
     }
   },
   {
+    "id": "mountain-climber",
+    "name": "Альпинист",
+    "aliases": [
+      "Скалолаз",
+      "Mountain climbers"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "cardio",
+    "typeLabel": "Кардио",
+    "tip": "Колену необязательно касаться груди. Укороти движение, если поясница округляется или таз подкручивается под себя.",
+    "steps": [
+      "Поставь ладони на полу на ширине плеч, прямо под плечами.",
+      "Вытяни обе ноги назад и перенеси вес на носки, руки выпрями.",
+      "Подтяни одно колено под корпус, оставляя другую ногу выпрямленной.",
+      "Верни эту стопу назад и одновременно подтяни вперёд противоположное колено.",
+      "Продолжай плавно чередовать ноги заданное время, удерживая таз на одном уровне и спокойно дыша."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз подпрыгивает при каждой смене ноги",
+        "fix": "Замедлись, пока корпус не станет неподвижным."
+      },
+      {
+        "text": "Грудь провисает между плечами",
+        "fix": "Оттолкнись руками от пола и удерживай верх тела."
+      }
+    ],
+    "cues": [
+      "Колени вперёд",
+      "Таз держи ровно",
+      "Оттолкнись от пола"
+    ],
+    "muscles": {
+      "abs": 1,
+      "chest": 1,
+      "glutes": 1,
+      "hamstrings": 1,
+      "lats": 1,
+      "quads": 1,
+      "shoulders": 1
+    },
+    "shares": {
+      "glutes": 10,
+      "hamstrings": 5,
+      "quads": 55,
+      "abs": 10,
+      "shoulders": 10,
+      "chest": 5,
+      "lats": 5
+    },
+    "primary": [
+      "quads"
+    ],
+    "secondary": [
+      "abs",
+      "shoulders",
+      "glutes",
+      "hamstrings",
+      "chest",
+      "lats"
+    ],
+    "volume": {
+      "novice": "1 x 15-20min",
+      "medium": "1 x 25-35min",
+      "advanced": "1 x 40-60min"
+    },
+    "image": "/exercises/mountain-climber.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8536f1e7d308df2bcb05ad7381ae3eb3a373f4a0e855a7a9ecceec39a39f4112.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/mountain-climber",
+    "personal": {
+      "role": "warmup",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Разминка / кардио",
+      "note": "Разминка и кардио",
+      "priority": 5,
+      "group": "abs",
+      "featured": false
+    }
+  },
+  {
+    "id": "side-plank",
+    "name": "Боковая планка",
+    "aliases": [
+      "Боковая планка на предплечье"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если полное удержание даётся слишком тяжело, выполняй боковую планку с колен. Укороченный рычаг уменьшит нагрузку на мышцы, удерживающие таз.",
+    "steps": [
+      "Ляг на бок на полу, выпрями ноги и положи стопы одну на другую.",
+      "Поставь нижний локоть под плечом, опираясь предплечьем на пол.",
+      "Подними таз, чтобы голова, таз и лодыжки образовали прямую линию.",
+      "Удерживай положение заданное время и ровно дыши.",
+      "Подконтрольно опусти таз, затем смени сторону и повтори удержание."
+    ],
+    "mistakes": [
+      {
+        "text": "Опорное плечо проваливается",
+        "fix": "Дави предплечьем в пол и удерживай туловище поднятым."
+      },
+      {
+        "text": "Туловище разворачивается вперёд",
+        "fix": "Держи верхнее плечо и таз ровно над нижней стороной тела."
+      }
+    ],
+    "cues": [
+      "Отталкивайся от пола",
+      "Таз держи поднятым",
+      "Сохраняй боковую линию"
+    ],
+    "muscles": {
+      "obliques": 1,
+      "abs": 0.5,
+      "glutes": 0.5
+    },
+    "shares": {
+      "obliques": 60,
+      "abs": 20,
+      "glutes": 20
+    },
+    "primary": [
+      "obliques"
+    ],
+    "secondary": [
+      "abs",
+      "glutes"
+    ],
+    "volume": {
+      "novice": "3 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "4 x 45s"
+    },
+    "image": "/exercises/side-plank.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F6dddb4cc8f79d87ee82f07755db1a308dab494bde4b23fe3f6ed59035c55044b.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/side-plank",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Косые",
+      "note": "Боковая планка",
+      "priority": 6,
+      "group": "obliques",
+      "featured": false
+    }
+  },
+  {
     "id": "dumbbell-standing-lateral-raise",
     "name": "Боковой подъем гантелей стоя",
     "aliases": [
@@ -1359,6 +1520,78 @@
     }
   },
   {
+    "id": "dumbbell-side-bend",
+    "name": "Наклоны в сторону с гантелями",
+    "aliases": [
+      "Наклоны в сторону с гантелью",
+      "Наклоны на косые мышцы с гантелью"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Основную работу при подъёме выполняет сторона, противоположная гантели. Представь, что укорачиваешь эту талию, а не поднимаешь вес плечом.",
+    "steps": [
+      "Встань, поставив стопы на ширину таза, и держи одну гантель сбоку от бедра ладонью внутрь.",
+      "Свободную руку положи за голову, не тяни шею.",
+      "Наклонись в сторону гантели, позволяя ей скользить вдоль бедра в комфортной амплитуде.",
+      "На выдохе верни корпус в вертикальное положение, сохраняя руку с весом расслабленной.",
+      "Выполни нужное количество повторений, затем переложи гантель в другую руку и повтори на второй стороне."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз смещается в сторону",
+        "fix": "Держи его по центру над стопами."
+      },
+      {
+        "text": "Корпус поворачивается или складывается вперёд",
+        "fix": "Всё время направляй грудь прямо вперёд."
+      }
+    ],
+    "cues": [
+      "Таз по центру",
+      "Наклоняйся прямо в сторону",
+      "Встань ровно"
+    ],
+    "muscles": {
+      "obliques": 1,
+      "abs": 0.5
+    },
+    "shares": {
+      "obliques": 70,
+      "abs": 30
+    },
+    "primary": [
+      "obliques"
+    ],
+    "secondary": [
+      "abs"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-side-bend.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F294288667a220d0ad094a63297b505c923954c68dc7c8fb1ac37fb49cb128787.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-side-bend",
+    "personal": {
+      "role": "finisher",
+      "load": "12 кг (гиря)",
+      "current": null,
+      "target": null,
+      "goal": "Косые",
+      "note": "Делаю с гирей",
+      "priority": 6,
+      "group": "obliques",
+      "featured": false
+    }
+  },
+  {
     "id": "push-up",
     "name": "Отжимание",
     "aliases": [
@@ -1732,6 +1965,165 @@
       "target": null,
       "goal": "Усложнённая вариация",
       "note": "Пока без цели по повторениям"
+    }
+  },
+  {
+    "id": "forearm-plank",
+    "name": "Планка на предплечьях",
+    "aliases": [
+      "Планка на локтях"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Отталкивайся предплечьями от пола, чтобы грудь не проваливалась между плечами. Сохраняй это давление всё время.",
+    "steps": [
+      "Поставь предплечья на пол, расположив локти под плечами, и опусти колени.",
+      "Вытяни обе ноги назад, опираясь на носки; стопы поставь на ширине таза.",
+      "Напряги пресс и ягодицы, выстрой плечи, таз и пятки в одну линию.",
+      "Удерживай положение заданное время, равномерно дыша.",
+      "После окончания удержания плавно опусти колени на пол."
+    ],
+    "mistakes": [
+      {
+        "text": "Прогибается поясница",
+        "fix": "Слегка подкрути таз и напряги пресс."
+      },
+      {
+        "text": "Голова запрокинута",
+        "fix": "Смотри в пол, сохраняя шею на одной линии с позвоночником."
+      }
+    ],
+    "cues": [
+      "Рёбра вниз",
+      "Сожми ягодицы",
+      "Продолжай дышать"
+    ],
+    "muscles": {
+      "abs": 1,
+      "glutes": 0.5,
+      "quads": 0.5,
+      "shoulders": 0.5
+    },
+    "shares": {
+      "abs": 70,
+      "shoulders": 15,
+      "glutes": 10,
+      "quads": 5
+    },
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "shoulders",
+      "glutes",
+      "quads"
+    ],
+    "volume": {
+      "novice": "3 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "4 x 45s"
+    },
+    "image": "/exercises/forearm-plank.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe9c93e3cd9d70d10df52792e3a379b5fe68837689bd8f390bcc1d32913ee2439.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/forearm-plank",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Планка",
+      "note": "На согнутых руках",
+      "priority": 6,
+      "group": "abs",
+      "featured": false
+    }
+  },
+  {
+    "id": "plank-on-hands",
+    "name": "Планка на руках",
+    "aliases": [
+      "Высокая планка",
+      "Планка на прямых руках",
+      "Планка в упоре лёжа"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Отталкивайся от пола, чтобы лопатки слегка разошлись по рёбрам. Так грудь не будет проваливаться между плечами.",
+    "steps": [
+      "Встань на руки и колени, расположив ладони прямо под плечами.",
+      "Отшагни обеими ногами назад и поставь стопы на ширине таза, подняв колени.",
+      "Выпрями руки, напряги ягодицы и выстрой плечи, таз и пятки в одну линию.",
+      "Удерживай положение заданное время, спокойно дыша.",
+      "Для завершения удержания опусти колени на пол."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз провисает",
+        "fix": "Напряги пресс и слегка подкрути таз, возвращая тело в линию."
+      },
+      {
+        "text": "Голова запрокидывается",
+        "fix": "Смотри в пол и держи шею продолжением спины."
+      }
+    ],
+    "cues": [
+      "Оттолкнись от пола",
+      "Рёбра вниз",
+      "Сожми ягодицы"
+    ],
+    "muscles": {
+      "abs": 1,
+      "chest": 0.5,
+      "glutes": 0.5,
+      "quads": 0.5,
+      "shoulders": 0.5
+    },
+    "shares": {
+      "abs": 65,
+      "shoulders": 15,
+      "glutes": 5,
+      "chest": 10,
+      "quads": 5
+    },
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "shoulders",
+      "glutes",
+      "chest",
+      "quads"
+    ],
+    "volume": {
+      "novice": "3 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "4 x 45s"
+    },
+    "image": "/exercises/plank-on-hands.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F28cbe37510bd0b3dccbb1191d6a4e5e914192941d38448238209efa38025b21a.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/plank-on-hands",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Планка",
+      "note": "На прямых руках",
+      "priority": 6,
+      "group": "abs",
+      "featured": false
     }
   },
   {
@@ -2182,6 +2574,152 @@
       "note": "Две гантели",
       "priority": 5,
       "group": "calves",
+      "featured": false
+    }
+  },
+  {
+    "id": "vertical-bent-knee-leg-raise-on-parallel-bars",
+    "name": "Подъём ног с согнутыми коленями на брусьях",
+    "aliases": [
+      "Подъём коленей на брусьях",
+      "Подъём коленей в упоре на брусьях",
+      "Стул капитана с согнутыми коленями"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnyy-grif",
+    "equipmentLabel": "Специальный гриф",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Чтобы сильнее включить пресс, слегка подкручивай таз вверх в верхней точке, а не просто поднимай бёдра. Подкручивай таз немного, не стараясь поднять колени выше.",
+    "steps": [
+      "Упрись предплечьями в подушки тренажёра и возьмись за вертикальные рукояти.",
+      "Прижми спину к подушке, оставив обе стопы без опоры.",
+      "На выдохе согни оба колена и подними их вперёд примерно до уровня таза.",
+      "Медленно опусти обе ноги, разгибая колени по направлению к исходному положению.",
+      "Повторяй движение обеими ногами одновременно, всё время удерживая корпус с опорой."
+    ],
+    "mistakes": [
+      {
+        "text": "Плечи тянутся к ушам",
+        "fix": "Сильно надави предплечьями на подушки."
+      },
+      {
+        "text": "Ноги раскачиваются назад между повторениями",
+        "fix": "Останови опускание, когда ноги окажутся под тазом."
+      }
+    ],
+    "cues": [
+      "Колени вверх вместе",
+      "Плечи от ушей",
+      "Контролируй опускание"
+    ],
+    "muscles": {
+      "abs": 1,
+      "quads": 0.5
+    },
+    "shares": {
+      "abs": 60,
+      "quads": 40
+    },
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "quads"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/vertical-bent-knee-leg-raise-on-parallel-bars.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F20c59703667ec14c886b0c0b8f5799fd04a07ed10d23f98f38f2cdfb6f02b5bd.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/vertical-bent-knee-leg-raise-on-parallel-bars",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Пресс на брусьях",
+      "note": "Согнутые колени — легче, прямые — сложнее",
+      "priority": 7,
+      "group": "abs",
+      "featured": false
+    }
+  },
+  {
+    "id": "side-plank-leg-raise",
+    "name": "Подъем ноги в позиции боковой планки",
+    "aliases": [],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Направляйте верхнюю коленную чашечку вперёд, а не к потолку. Так движение остаётся в тазобедренном суставе, а таз не разворачивается.",
+    "steps": [
+      "Поставьте обе ладони на пол, выпрямите руки и расположите их под плечами.",
+      "Поверните таз боком, удерживая поднятый корпус на обеих руках и нижней стопе.",
+      "Выпрямите обе ноги и держите таз на одной линии с корпусом.",
+      "Поднимите верхнюю ногу в сторону только настолько высоко, насколько можете без разворота таза.",
+      "Опустите верхнюю ногу к опорной, не опуская таз.",
+      "Выполните повторения, затем смените сторону и поднимите другую ногу."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз провисает при подъёмах",
+        "fix": "Уменьшите движение ногой и держите талию поднятой."
+      },
+      {
+        "text": "Плечи тянутся к ушам",
+        "fix": "Сильнее давите обеими ладонями, поддерживая корпус."
+      }
+    ],
+    "cues": [
+      "Держите талию поднятой",
+      "Давите обеими ладонями",
+      "Поднимайте в сторону, не вперёд"
+    ],
+    "muscles": {
+      "obliques": 1,
+      "glutes": 0.5,
+      "abs": 0.5
+    },
+    "shares": {
+      "obliques": 50,
+      "glutes": 30,
+      "abs": 20
+    },
+    "primary": [
+      "obliques"
+    ],
+    "secondary": [
+      "glutes",
+      "abs"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/side-plank-leg-raise.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc9132f9680fd6fb3e7407d97444fc3810b8c80d02b2f4faf67632c5737279855.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/side-plank-leg-raise",
+    "personal": {
+      "role": "harder",
+      "load": "вес тела",
+      "current": null,
+      "target": null,
+      "goal": "Косые",
+      "note": "Подъёмы в боковой планке",
+      "priority": 6,
+      "group": "obliques",
       "featured": false
     }
   },

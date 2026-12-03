@@ -1,6 +1,6 @@
 import { MUSCLE_ZONES, MUSCLE_ZONE_CENTERS, MUSCLE_ZONE_CLIPS, MUSCLE_HEAD_PATHS } from '../data/muscle-zones.js';
 
-const MUSCLE_LABELS = {
+export const MUSCLE_LABELS = {
   neck: 'Шея',
   traps: 'Трапеции',
   shoulders: 'Плечи',

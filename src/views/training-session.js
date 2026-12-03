@@ -241,77 +241,76 @@ export function renderTrainingSession(options = {}) {
     return `<span class="deck-recovery">Восстановление ${recoveryLabel(left)}</span>`;
   }
 
-  function deckCard(exercise, index) {
+  function deckCard(exercise, index, context) {
     const personal = exercise.personal || {};
     const last = lastResult(exercise.id);
     const target = personal.current && personal.target
       ? `${personal.current} → ${personal.target}`
       : personal.target || personal.current || '';
+    const role = personal.role || 'base';
+    const roleLabel = role === 'finisher' ? 'Добивка' : role === 'harder' ? 'Сложнее' : 'База';
     return `
       <article class="deck-card ${index === 0 ? 'is-top' : 'is-behind'}" style="--i:${index}" ${index === 0 ? 'data-deck-top' : ''}>
         <div class="deck-cover">
           <img src="${exercise.image}" alt="${escapeHtml(exercise.name)}" draggable="false">
-          <span class="exercise-role is-${personal.role || 'base'}">${personal.role === 'finisher' ? 'Добивка' : personal.role === 'harder' ? 'Сложнее' : 'База'}</span>
-          ${recoveryChip(exercise)}
         </div>
         <div class="deck-body">
-          <div class="deck-title-row">
-            <div class="deck-name">${escapeHtml(exercise.name)}</div>
-            <div class="deck-priority-block">
-              <span class="deck-priority">${personal.priority ?? '—'}</span>
-              <small>приоритет</small>
-            </div>
+          <div class="deck-badges">
+            <span class="exercise-role is-${role}">${roleLabel}</span>
+            ${recoveryChip(exercise)}
+            <span class="deck-priority-inline">Приоритет ${personal.priority ?? '—'}</span>
           </div>
+          <div class="deck-name">${escapeHtml(exercise.name)}</div>
           <div class="deck-meta">${escapeHtml([personal.load, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
           ${target ? `<div class="deck-target">${escapeHtml(target)}</div>` : ''}
           <div class="deck-last">${last ? `Прошлый раз: ${last.reps}${last.weight ? ` × ${last.weight} кг` : ' повторов'}` : 'Ещё не делал'}</div>
+          ${index === 0 && context.previous ? `<div class="deck-previous">Предыдущее: ${escapeHtml(context.previous)}</div>` : ''}
           ${personal.note ? `<div class="deck-note">${escapeHtml(personal.note)}</div>` : ''}
           <div class="deck-growth">
             <span class="deck-growth-label">Рост</span>
             ${growthBars(exercise.id)}
           </div>
         </div>
-        <div class="deck-stamp is-choose">Начать</div>
-        <div class="deck-stamp is-skip">Пропустить</div>
       </article>
     `;
   }
 
   function renderPick() {
     const exercises = pickExercises();
-    const checkin = getTrainingCheckin();
-    const injuries = Object.keys((checkin && checkin.injuries) || {});
+    const total = exercises.length;
+    if (deckIndex >= total) deckIndex = Math.max(0, total - 1);
+    const visible = exercises.slice(deckIndex, deckIndex + 3);
     const done = session.exercises.filter(exercise => exercise.sets.length);
     const lastDone = done[done.length - 1];
-    const visible = exercises.slice(deckIndex, deckIndex + 3);
-    const finished = exercises.length === 0 || deckIndex >= exercises.length;
+    const context = {
+      previous: lastDone ? `${lastDone.name} · ${lastDone.sets.length} подх.` : ''
+    };
 
     main.innerHTML = `
       <div class="session-view is-deck">
-        ${header(mode().label, 'Выбери упражнение', 2)}
-        ${injuries.length ? `<div class="session-warning">Исключены зоны травм: ${injuries.map(muscleLabel).join(', ')}</div>` : ''}
-        ${lastDone ? `<div class="session-last">Предыдущее: ${escapeHtml(lastDone.name)} · ${lastDone.sets.length} подх.</div>` : ''}
-
-        ${exercises.length === 0 ? '<div class="exercise-empty">Нет доступных упражнений.</div>' : ''}
-        ${exercises.length && finished ? `
-          <div class="exercise-empty">Колода закончилась.</div>
-          <button type="button" class="session-secondary" id="deck-reset">Начать колоду заново</button>
-        ` : ''}
-        ${exercises.length && !finished ? `
-          <div class="deck" id="deck">
-            ${visible.map((exercise, index) => deckCard(exercise, index)).join('')}
+        <div class="deck-stage">
+          <div class="deck-top">
+            <span class="deck-mode">${mode().label} · ${total ? deckIndex + 1 : 0} / ${total}</span>
+            <button class="deck-finish" type="button" id="session-finish">Завершить</button>
           </div>
+
+          ${total === 0
+            ? '<div class="exercise-empty">Нет доступных упражнений.</div>'
+            : `<div class="deck" id="deck">
+                ${visible.map((exercise, index) => deckCard(exercise, index, context)).join('')}
+              </div>`}
+
           <div class="deck-actions">
-            <button type="button" class="deck-btn is-skip" id="deck-skip" aria-label="Пропустить">
+            <button type="button" class="deck-btn" id="deck-prev" aria-label="Назад" ${deckIndex === 0 ? 'disabled' : ''}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <div class="deck-count">${Math.min(deckIndex + 1, exercises.length)} / ${exercises.length}</div>
-            <button type="button" class="deck-btn is-choose" id="deck-choose" aria-label="Начать упражнение">
+            <button type="button" class="deck-start" id="deck-start" ${total === 0 ? 'disabled' : ''}>Начать</button>
+            <button type="button" class="deck-btn" id="deck-next" aria-label="Вперёд" ${deckIndex >= total - 1 ? 'disabled' : ''}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
             </button>
           </div>
-          <div class="deck-hint">Свайп вправо — начать, влево — пропустить</div>
-        ` : ''}
+          <div class="deck-hint">Свайп — листать · «Начать» — выбрать</div>
+        </div>
       </div>
     `;
   }
@@ -527,43 +526,25 @@ export function renderTrainingSession(options = {}) {
       if (exercise) startExercise(exercise.id);
     };
 
-    const skipTop = () => {
-      deckIndex += 1;
+    const goTo = (next) => {
+      const total = pickExercises().length;
+      deckIndex = Math.max(0, Math.min(total - 1, next));
       renderPick();
       bind();
     };
 
-    main.querySelector('#deck-choose')?.addEventListener('click', chooseTop);
-    main.querySelector('#deck-skip')?.addEventListener('click', skipTop);
-    main.querySelector('#deck-reset')?.addEventListener('click', () => {
-      deckIndex = 0;
-      renderPick();
-      bind();
-    });
+    main.querySelector('#deck-start')?.addEventListener('click', chooseTop);
+    main.querySelector('#deck-prev')?.addEventListener('click', () => goTo(deckIndex - 1));
+    main.querySelector('#deck-next')?.addEventListener('click', () => goTo(deckIndex + 1));
 
     const card = main.querySelector('[data-deck-top]');
     if (card) {
       let startX = 0;
       let dx = 0;
       let dragging = false;
-      const stamps = () => ({
-        choose: card.querySelector('.deck-stamp.is-choose'),
-        skip: card.querySelector('.deck-stamp.is-skip')
-      });
       const reset = () => {
         card.style.transition = '';
         card.style.transform = '';
-        const stamp = stamps();
-        if (stamp.choose) stamp.choose.style.opacity = '0';
-        if (stamp.skip) stamp.skip.style.opacity = '0';
-      };
-      const fly = (direction) => {
-        card.style.transition = 'transform 0.2s ease';
-        card.style.transform = `translate(${direction * 520}px, 40px) rotate(${direction * 22}deg)`;
-        setTimeout(() => {
-          if (direction > 0) chooseTop();
-          else skipTop();
-        }, 200);
       };
 
       card.addEventListener('pointerdown', (event) => {
@@ -576,18 +557,15 @@ export function renderTrainingSession(options = {}) {
       card.addEventListener('pointermove', (event) => {
         if (!dragging) return;
         dx = event.clientX - startX;
-        card.style.transform = `translate(${dx}px, ${Math.abs(dx) * 0.06}px) rotate(${dx / 22}deg)`;
-        const stamp = stamps();
-        if (stamp.choose) stamp.choose.style.opacity = String(Math.max(0, Math.min(1, dx / 90)));
-        if (stamp.skip) stamp.skip.style.opacity = String(Math.max(0, Math.min(1, -dx / 90)));
+        card.style.transform = `translate(${dx}px, ${Math.abs(dx) * 0.04}px) rotate(${dx / 40}deg)`;
       });
 
       const endDrag = () => {
         if (!dragging) return;
         dragging = false;
         card.classList.remove('is-dragging');
-        if (dx > 90) fly(1);
-        else if (dx < -90) fly(-1);
+        if (dx < -70) goTo(deckIndex + 1);
+        else if (dx > 70) goTo(deckIndex - 1);
         else reset();
         dx = 0;
       };

@@ -14,6 +14,7 @@ import {
   sessionStats
 } from '../data/training-session-store.js';
 import { muscleLabel } from './muscle-map.js';
+import { orderForDeck, recoveryUntil, recoveryLabel, markExerciseDone } from '../data/exercise-recovery.js';
 
 const ROLE_ORDER = { base: 0, harder: 1, finisher: 2 };
 
@@ -42,11 +43,6 @@ function parseLoad(load) {
   return Number(numbers[0].replace(',', '.'));
 }
 
-function exerciseMeta(exercise) {
-  const personal = exercise.personal || {};
-  return [personal.load, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · ');
-}
-
 function sortExercises(exercises) {
   return [...exercises].sort((a, b) => {
     const priorityA = a.personal?.priority ?? 0;
@@ -71,7 +67,6 @@ export function renderTrainingSession(options = {}) {
   let inputs = { reps: '', weight: '' };
   let confirmFinish = false;
   let picking = false;
-  let picker = 'deck';
   let deckIndex = 0;
   let summary = null;
   let ticker = null;
@@ -198,12 +193,13 @@ export function renderTrainingSession(options = {}) {
   function pickExercises() {
     const checkin = getTrainingCheckin();
     const injuries = (checkin && checkin.injuries) || {};
-    return sortExercises(EXERCISES.filter(exercise => {
+    const available = EXERCISES.filter(exercise => {
       const role = exercise.personal?.role || 'base';
       if (!['base', 'harder', 'finisher'].includes(role)) return false;
       const primary = exercise.primary || [];
       return !primary.some(muscle => injuries[muscle]);
-    }));
+    });
+    return orderForDeck(sortExercises(available));
   }
 
   function lastResult(exerciseId) {
@@ -217,6 +213,34 @@ export function renderTrainingSession(options = {}) {
     return null;
   }
 
+  function growthValues(exerciseId) {
+    const values = [];
+    for (const item of getSessionHistory()) {
+      const entry = (item.exercises || []).find(exercise => exercise.exerciseId === exerciseId);
+      if (!entry || !entry.sets || !entry.sets.length) continue;
+      values.push(Math.max(...entry.sets.map(set => Number(set.reps) || 0)));
+      if (values.length >= 8) break;
+    }
+    return values.reverse();
+  }
+
+  function growthBars(exerciseId) {
+    const values = growthValues(exerciseId);
+    if (!values.length) {
+      return `<div class="deck-eq is-empty">${'<span></span>'.repeat(8)}</div>`;
+    }
+    const max = Math.max(...values, 1);
+    return `<div class="deck-eq">${values.map(value => (
+      `<span style="--h:${Math.max(8, Math.round(value / max * 100))}%"></span>`
+    )).join('')}</div>`;
+  }
+
+  function recoveryChip(exercise) {
+    const left = recoveryUntil(exercise) - Date.now();
+    if (left <= 0) return '';
+    return `<span class="deck-recovery">Восстановление ${recoveryLabel(left)}</span>`;
+  }
+
   function deckCard(exercise, index) {
     const personal = exercise.personal || {};
     const last = lastResult(exercise.id);
@@ -228,16 +252,24 @@ export function renderTrainingSession(options = {}) {
         <div class="deck-cover">
           <img src="${exercise.image}" alt="${escapeHtml(exercise.name)}" draggable="false">
           <span class="exercise-role is-${personal.role || 'base'}">${personal.role === 'finisher' ? 'Добивка' : personal.role === 'harder' ? 'Сложнее' : 'База'}</span>
+          ${recoveryChip(exercise)}
         </div>
         <div class="deck-body">
           <div class="deck-title-row">
             <div class="deck-name">${escapeHtml(exercise.name)}</div>
-            <span class="deck-priority">${personal.priority ?? '—'}</span>
+            <div class="deck-priority-block">
+              <span class="deck-priority">${personal.priority ?? '—'}</span>
+              <small>приоритет</small>
+            </div>
           </div>
           <div class="deck-meta">${escapeHtml([personal.load, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
           ${target ? `<div class="deck-target">${escapeHtml(target)}</div>` : ''}
           <div class="deck-last">${last ? `Прошлый раз: ${last.reps}${last.weight ? ` × ${last.weight} кг` : ' повторов'}` : 'Ещё не делал'}</div>
           ${personal.note ? `<div class="deck-note">${escapeHtml(personal.note)}</div>` : ''}
+          <div class="deck-growth">
+            <span class="deck-growth-label">Рост</span>
+            ${growthBars(exercise.id)}
+          </div>
         </div>
         <div class="deck-stamp is-choose">Начать</div>
         <div class="deck-stamp is-skip">Пропустить</div>
@@ -252,52 +284,34 @@ export function renderTrainingSession(options = {}) {
     const done = session.exercises.filter(exercise => exercise.sets.length);
     const lastDone = done[done.length - 1];
     const visible = exercises.slice(deckIndex, deckIndex + 3);
-    const finished = deckIndex >= exercises.length;
+    const finished = exercises.length === 0 || deckIndex >= exercises.length;
 
     main.innerHTML = `
-      <div class="session-view">
+      <div class="session-view is-deck">
         ${header(mode().label, 'Выбери упражнение', 2)}
         ${injuries.length ? `<div class="session-warning">Исключены зоны травм: ${injuries.map(muscleLabel).join(', ')}</div>` : ''}
         ${lastDone ? `<div class="session-last">Предыдущее: ${escapeHtml(lastDone.name)} · ${lastDone.sets.length} подх.</div>` : ''}
 
-        <div class="session-mode-toggle" role="group" aria-label="Вид">
-          <button type="button" class="${picker === 'deck' ? 'is-active' : ''}" data-picker="deck">Колода</button>
-          <button type="button" class="${picker === 'list' ? 'is-active' : ''}" data-picker="list">Список</button>
-        </div>
-
-        ${picker === 'deck' ? `
-          ${exercises.length === 0 ? '<div class="exercise-empty">Нет доступных упражнений.</div>' : ''}
-          ${finished ? `
-            <div class="exercise-empty">Колода закончилась.</div>
-            <button type="button" class="session-secondary" id="deck-reset">Начать колоду заново</button>
-          ` : `
-            <div class="deck" id="deck">
-              ${visible.map((exercise, index) => deckCard(exercise, index)).join('')}
-            </div>
-            <div class="deck-actions">
-              <button type="button" class="deck-btn is-skip" id="deck-skip" aria-label="Пропустить">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-              </button>
-              <div class="deck-count">${Math.min(deckIndex + 1, exercises.length)} / ${exercises.length}</div>
-              <button type="button" class="deck-btn is-choose" id="deck-choose" aria-label="Начать упражнение">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-              </button>
-            </div>
-            <div class="deck-hint">Свайп вправо — начать, влево — пропустить</div>
-          `}
-        ` : `
-          <div class="session-exercise-list">
-            ${exercises.map(exercise => `
-              <button type="button" class="session-exercise" data-session-exercise="${exercise.id}">
-                <span class="session-exercise-main">
-                  <span class="session-exercise-name">${escapeHtml(exercise.name)}</span>
-                  <span class="session-exercise-meta">${escapeHtml(exerciseMeta(exercise))}</span>
-                </span>
-                <span class="session-exercise-priority">${exercise.personal?.priority ?? '—'}</span>
-              </button>
-            `).join('')}
+        ${exercises.length === 0 ? '<div class="exercise-empty">Нет доступных упражнений.</div>' : ''}
+        ${exercises.length && finished ? `
+          <div class="exercise-empty">Колода закончилась.</div>
+          <button type="button" class="session-secondary" id="deck-reset">Начать колоду заново</button>
+        ` : ''}
+        ${exercises.length && !finished ? `
+          <div class="deck" id="deck">
+            ${visible.map((exercise, index) => deckCard(exercise, index)).join('')}
           </div>
-        `}
+          <div class="deck-actions">
+            <button type="button" class="deck-btn is-skip" id="deck-skip" aria-label="Пропустить">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="deck-count">${Math.min(deckIndex + 1, exercises.length)} / ${exercises.length}</div>
+            <button type="button" class="deck-btn is-choose" id="deck-choose" aria-label="Начать упражнение">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="deck-hint">Свайп вправо — начать, влево — пропустить</div>
+        ` : ''}
       </div>
     `;
   }
@@ -454,8 +468,14 @@ export function renderTrainingSession(options = {}) {
     if (phase === 'rest') {
       setRestTime(session, session.exercises.length - 1, Date.now() - restStartedAt);
     }
+    const entry = currentExercise();
+    if (entry && entry.sets.length) {
+      const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
+      if (exercise) markExerciseDone(exercise);
+    }
     phase = 'idle';
     picking = true;
+    deckIndex = 0;
     render();
   }
 
@@ -463,6 +483,10 @@ export function renderTrainingSession(options = {}) {
     const entry = currentExercise();
     if (entry && phase === 'rest') {
       setRestTime(session, session.exercises.length - 1, now - restStartedAt);
+    }
+    if (entry && entry.sets.length) {
+      const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
+      if (exercise) markExerciseDone(exercise, now);
     }
     if (!session.exercises.length) {
       cancelSession();
@@ -487,7 +511,6 @@ export function renderTrainingSession(options = {}) {
       button.addEventListener('click', () => {
         session = startSession(button.dataset.sessionMode);
         phase = 'idle';
-        picker = 'deck';
         deckIndex = 0;
         inputs = { reps: '', weight: '' };
         render();
@@ -498,21 +521,10 @@ export function renderTrainingSession(options = {}) {
       button.addEventListener('click', () => startExercise(button.dataset.sessionExercise));
     });
 
-    main.querySelectorAll('[data-picker]').forEach(button => {
-      button.addEventListener('click', () => {
-        picker = button.dataset.picker === 'list' ? 'list' : 'deck';
-        renderPick();
-        bind();
-      });
-    });
-
     const chooseTop = () => {
       const list = pickExercises();
       const exercise = list[deckIndex];
-      if (exercise) {
-        deckIndex += 1;
-        startExercise(exercise.id);
-      }
+      if (exercise) startExercise(exercise.id);
     };
 
     const skipTop = () => {
@@ -530,7 +542,7 @@ export function renderTrainingSession(options = {}) {
     });
 
     const card = main.querySelector('[data-deck-top]');
-    if (card && picker === 'deck') {
+    if (card) {
       let startX = 0;
       let dx = 0;
       let dragging = false;

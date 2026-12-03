@@ -744,7 +744,7 @@ export function renderTinderView() {
       if (!node.isLeaf || isTaskHiddenForMood(activeMoodId, node.id)) return;
 
       if (node.type === 'cyclic') {
-        const deferral = getDeferral(node.id, now);
+        const deferral = getDeferral(node.id, now, dayBoundaryMinutes);
         if (deferral) deferralStates.set(node.id, deferral);
         if (recoveryEnabled) {
           recoveryStates.set(node.id, getRecoveryState(node, { now }));
@@ -936,7 +936,10 @@ export function renderTinderView() {
             })
             : setTimeDeferral(taskId, {
               minutes: choice.minutes,
-              reason: choice.reason
+              reason: choice.reason,
+              timeKind: choice.timeKind,
+              dayOffset: choice.dayOffset,
+              boundaryMinutes: dayBoundaryMinutes
             });
 
           appendActivity('defer', {
@@ -2008,7 +2011,7 @@ export function renderTinderView() {
       if (!current) return;
 
       const now = Date.now();
-      const deferral = getDeferral(current.id);
+      const deferral = getDeferral(current.id, Date.now(), dayBoundaryMinutes);
       const recovery = getRecoveryState(current, { now });
       const multiplier = deferral ? deferral.multiplier : recovery.multiplier;
       const opacity = multiplier < 1

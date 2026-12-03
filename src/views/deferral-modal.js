@@ -50,6 +50,8 @@ export function openDeferralModal(options = {}) {
   let mode = options.mode === 'tasks' ? 'tasks' : 'time';
   let minutes = defaultMinutes;
   let tasks = defaultTasks;
+  let timeKind = options.timeKind === 'day' ? 'day' : 'custom';
+  let dayOffset = Number.isFinite(Number(options.dayOffset)) ? Number(options.dayOffset) : null;
   const now = Date.now();
   const boundaryMinutes = Number.isFinite(Number(options.dayBoundaryMinutes))
     ? Number(options.dayBoundaryMinutes)
@@ -59,10 +61,10 @@ export function openDeferralModal(options = {}) {
   const dayPresets = [
     { label: '2 часа', value: 120 },
     { label: '6 часов', value: 360 },
-    { label: `Завтра · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 0) },
-    { label: `Через 2 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 1) },
-    { label: `Через 3 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 2) },
-    { label: `Неделя · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6) },
+    { label: `Завтра · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 0), dayOffset: 0 },
+    { label: `Через 2 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 1), dayOffset: 1 },
+    { label: `Через 3 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 2), dayOffset: 2 },
+    { label: `Неделя · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6), dayOffset: 6 },
     { label: '1 месяц', value: 30 * DAY_MINUTES },
     { label: '3 месяца', value: 90 * DAY_MINUTES },
     { label: '6 месяцев', value: 180 * DAY_MINUTES }
@@ -106,7 +108,7 @@ export function openDeferralModal(options = {}) {
           </div>
           <div class="deferral-presets">
             ${dayPresets.map(preset => `
-              <button type="button" data-time-preset="${preset.value}">${preset.label}</button>
+              <button type="button" data-time-preset="${preset.value}" ${preset.dayOffset !== undefined ? `data-day-offset="${preset.dayOffset}"` : ''}>${preset.label}</button>
             `).join('')}
           </div>
         </div>
@@ -195,8 +197,14 @@ export function openDeferralModal(options = {}) {
     });
   });
 
-  timeNumber.addEventListener('input', refresh);
+  timeNumber.addEventListener('input', () => {
+    timeKind = 'custom';
+    dayOffset = null;
+    refresh();
+  });
   timeUnit.addEventListener('change', () => {
+    timeKind = 'custom';
+    dayOffset = null;
     syncTimeInputs();
     refresh();
   });
@@ -206,6 +214,8 @@ export function openDeferralModal(options = {}) {
     button.addEventListener('click', () => {
       const step = minutes < 120 ? 15 : (minutes < 1440 ? 30 : (minutes < MONTH_MINUTES ? 60 : 1440));
       minutes = clamp(minutes + Number(button.dataset.stepTime) * step, 1, 3650 * DAY_MINUTES);
+      timeKind = 'custom';
+      dayOffset = null;
       syncTimeInputs();
       refresh();
     });
@@ -214,6 +224,8 @@ export function openDeferralModal(options = {}) {
   overlay.querySelectorAll('[data-time-preset]').forEach(button => {
     button.addEventListener('click', () => {
       minutes = Math.max(1, Number(button.dataset.timePreset) || defaultMinutes);
+      timeKind = button.dataset.dayOffset === undefined ? 'custom' : 'day';
+      dayOffset = button.dataset.dayOffset === undefined ? null : Number(button.dataset.dayOffset);
       mode = 'time';
       syncTimeInputs();
       refresh();
@@ -240,7 +252,7 @@ export function openDeferralModal(options = {}) {
     if (mode === 'tasks') tasks = Math.max(1, Math.round(Number(taskNumber.value) || tasks));
     close();
     if (typeof onSave === 'function') {
-      onSave({ mode, minutes, tasks, reason });
+      onSave({ mode, minutes, tasks, reason, timeKind, dayOffset });
     }
   });
 

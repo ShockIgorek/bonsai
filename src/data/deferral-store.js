@@ -1,3 +1,5 @@
+import { getNextDayBoundary } from '../logic/day-boundary.js';
+
 const DEFERRAL_KEY = 'bonsai-deferrals';
 const COUNTER_KEY = 'bonsai-completion-count';
 
@@ -28,13 +30,28 @@ export function setTimeDeferral(taskId, options = {}) {
   if (!taskId) return null;
   const now = Number(options.now) || Date.now();
   const minutes = Math.max(1, Math.round(Number(options.minutes) || 1));
+  const timeKind = options.timeKind === 'day' ? 'day' : 'custom';
+  const dayOffset = Number.isFinite(Number(options.dayOffset))
+    ? Math.max(0, Math.round(Number(options.dayOffset)))
+    : null;
+  const boundaryMinutes = Number.isFinite(Number(options.boundaryMinutes))
+    ? Number(options.boundaryMinutes)
+    : 4 * 60;
+  const until = timeKind === 'day'
+    ? getNextDayBoundary(now, boundaryMinutes, { inclusive: false })
+      + (dayOffset || 0) * 24 * 60 * 60 * 1000
+    : now + minutes * 60 * 1000;
+
   const deferral = {
     taskId: String(taskId),
     mode: 'time',
+    timeKind,
+    dayOffset,
+    boundaryMinutes,
     reason: options.reason || 'completed',
     createdAt: now,
-    until: now + minutes * 60 * 1000,
-    minutes,
+    until,
+    minutes: Math.max(1, Math.round((until - now) / 60000)),
     baseCompletions: null,
     targetTasks: null
   };
@@ -64,19 +81,25 @@ export function setTaskDeferral(taskId, options = {}) {
   return deferral;
 }
 
-export function getDeferral(taskId, now = Date.now()) {
+export function getDeferral(taskId, now = Date.now(), boundaryMinutes = 4 * 60) {
   if (!taskId) return null;
   const deferral = readDeferrals()[String(taskId)];
   if (!deferral) return null;
-  return getDeferralState(deferral, now);
+  return getDeferralState(deferral, now, getCompletionCount(), boundaryMinutes);
 }
 
-export function getDeferralState(deferral, now = Date.now(), completionCount = getCompletionCount()) {
+export function getDeferralState(
+  deferral,
+  now = Date.now(),
+  completionCount = getCompletionCount(),
+  boundaryMinutes = 4 * 60
+) {
   if (!deferral) return null;
 
   let multiplier = 1;
   let remainingMs = 0;
   let remainingTasks = 0;
+  let until = Number(deferral.until) || now;
 
   if (deferral.mode === 'tasks') {
     const elapsed = Math.max(0, completionCount - (Number(deferral.baseCompletions) || 0));
@@ -85,7 +108,15 @@ export function getDeferralState(deferral, now = Date.now(), completionCount = g
     remainingTasks = Math.max(0, target - elapsed);
   } else {
     const start = Number(deferral.createdAt) || now;
-    const until = Number(deferral.until) || now;
+
+    if (deferral.timeKind === 'day') {
+      const boundary = Number.isFinite(Number(boundaryMinutes))
+        ? Number(boundaryMinutes)
+        : (Number(deferral.boundaryMinutes) || 4 * 60);
+      until = getNextDayBoundary(start, boundary, { inclusive: false })
+        + (Number(deferral.dayOffset) || 0) * 24 * 60 * 60 * 1000;
+    }
+
     const span = Math.max(1, until - start);
     multiplier = Math.max(0, Math.min(1, (now - start) / span));
     remainingMs = Math.max(0, until - now);
@@ -93,6 +124,10 @@ export function getDeferralState(deferral, now = Date.now(), completionCount = g
 
   return {
     ...deferral,
+    until,
+    minutes: deferral.mode === 'time'
+      ? Math.max(1, Math.round((until - (Number(deferral.createdAt) || now)) / 60000))
+      : deferral.minutes,
     multiplier,
     remainingMs,
     remainingTasks

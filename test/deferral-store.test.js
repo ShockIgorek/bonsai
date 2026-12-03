@@ -57,3 +57,22 @@ test('natural task gap is the median number of completed tasks between repeats',
 
   assert.equal(getNaturalCompletionGap(log, 'a'), 2);
 });
+
+
+test('day-based deferral recalculates when the day boundary changes', () => {
+  installMemoryStorage();
+  const mondayOne = new Date(2026, 0, 5, 1, 0, 0, 0).getTime();
+  const mondayFour = new Date(2026, 0, 5, 4, 0, 0, 0).getTime();
+  const mondaySix = new Date(2026, 0, 5, 6, 0, 0, 0).getTime();
+
+  setTimeDeferral('a', {
+    now: mondayOne,
+    minutes: 180,
+    timeKind: 'day',
+    dayOffset: 0,
+    boundaryMinutes: 240
+  });
+
+  assert.equal(getDeferral('a', mondayOne + 1000, 240).until, mondayFour);
+  assert.equal(getDeferral('a', mondayOne + 1000, 360).until, mondaySix);
+});

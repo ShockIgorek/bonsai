@@ -325,7 +325,7 @@ export function renderRatingBreakdown(data) {
 
       <div class="modal-body rating-body">
         <div class="rating-hero">
-          <div class="rating-hero-value">${displayRating.toFixed(2)}</div>
+          <div class="rating-hero-value">${displayRating.toFixed(3)}</div>
           <div class="rating-hero-copy">
             <div class="rating-hero-label">${hasRecovery ? 'из 10 · текущий рейтинг' : 'из 10 · общий рейтинг'}</div>
             <div class="rating-hero-formula">
@@ -334,7 +334,7 @@ export function renderRatingBreakdown(data) {
             </div>
             <div class="rating-hero-note">
               ${hasRecovery
-                ? `Базовый ${rating.base.toFixed(2)} · восстановление ×${Number(rating.recoveryMultiplier || 1).toFixed(2)}`
+                ? `Базовый ${rating.base.toFixed(3)} · восстановление ×${Number(rating.recoveryMultiplier || 1).toFixed(2)}`
                 : escapeHtml(data.moodName ? `Для настроения «${data.moodName}»` : 'Для текущего настроения')}
             </div>
           </div>

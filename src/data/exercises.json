@@ -149,6 +149,158 @@
     }
   },
   {
+    "id": "bulgarian-split-squat",
+    "name": "Болгарский выпад",
+    "aliases": [
+      "Болгарский сплит-присед",
+      "Приседание в разножке с задней ногой на опоре"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Ставь стопы на двух отдельных линиях, а не на одной узкой. Небольшое расстояние в стороны облегчит баланс, не меняя движение.",
+    "steps": [
+      "Положи заднюю стопу на плоскую скамью, сиденье дивана, устойчивый стул или нижнюю ступеньку.",
+      "Поставь переднюю стопу достаточно далеко, чтобы пятка оставалась на полу.",
+      "Направляй таз вперёд, а корпус держи преимущественно вертикально.",
+      "Согни переднее колено и опускайся до параллели бедра с полом или до комфортной глубины.",
+      "На выдохе оттолкнись передней стопой и поднимись.",
+      "Выполни заданное число повторений передней ногой, затем поменяй стороны."
+    ],
+    "mistakes": [
+      {
+        "text": "Переднее колено заваливается внутрь",
+        "fix": "Направляй его по линии пальцев стопы."
+      },
+      {
+        "text": "Задняя нога помогает подняться",
+        "fix": "Переноси основную часть веса на переднюю стопу."
+      }
+    ],
+    "cues": [
+      "Передняя пятка на полу",
+      "Таз направлен вперёд",
+      "Опускайся плавно"
+    ],
+    "muscles": {
+      "calves": 0.5,
+      "glutes": 1,
+      "quads": 1
+    },
+    "shares": {
+      "glutes": 45,
+      "quads": 50,
+      "calves": 5
+    },
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "calves"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/bulgarian-split-squat.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8d47a24ca358b2885f6389397d84c026c35ced49358966e44bf7752405839ad7.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/bulgarian-split-squat",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": "20 на ногу",
+      "target": "30",
+      "goal": "Болгарские выпады",
+      "note": "Энергозатратные",
+      "priority": 8,
+      "group": "glutes",
+      "featured": false
+    }
+  },
+  {
+    "id": "kettlebell-bulgarian-split-squat",
+    "name": "Болгарское приседание с гирей",
+    "aliases": [
+      "Болгарский сплит-присед",
+      "Болгарский присед с гирями"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Ставь стопы не на одной линии, а с небольшим расстоянием в стороны. Так удерживать равновесие в стойке с опорой сзади будет легче.",
+    "steps": [
+      "Положи верхнюю часть задней стопы на ровную скамью, сиденье дивана, устойчивый стул или нижнюю ступеньку.",
+      "Возьми по гире в каждую руку и опирайся передней стопой впереди.",
+      "Держи корпус вертикально, сгибай оба колена и опускайся строго вниз.",
+      "Опускайся, пока бедро передней ноги не приблизится к параллели с полом, или остановись раньше, если теряешь контроль.",
+      "Выдохни и оттолкнись передней стопой, чтобы встать, сохраняя заднюю стопу на опоре.",
+      "Выполни заданное количество повторений передней ногой, затем поменяй стороны и повтори."
+    ],
+    "mistakes": [
+      {
+        "text": "Задняя нога помогает встать",
+        "fix": "Используй её в основном для опоры."
+      },
+      {
+        "text": "Переднее колено заваливается внутрь",
+        "fix": "Направляй его к средним пальцам стопы."
+      }
+    ],
+    "cues": [
+      "Передняя стопа тяжёлая",
+      "Корпус вертикально",
+      "Колено следует за носками"
+    ],
+    "muscles": {
+      "glutes": 1,
+      "hamstrings": 0.5,
+      "quads": 1
+    },
+    "shares": {
+      "quads": 55,
+      "glutes": 40,
+      "hamstrings": 5
+    },
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "hamstrings"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-bulgarian-split-squat.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9c282d35da75cbd83d8659d05705c6e505e81febc729c6f140be6ec347735b54.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-bulgarian-split-squat",
+    "personal": {
+      "role": "harder",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Болгарские с гирей",
+      "note": "Усложнённая вариация",
+      "priority": 7,
+      "group": "glutes",
+      "featured": false
+    }
+  },
+  {
     "id": "extension-of-arms-in-vertical-stretch",
     "name": "Вертикальная растяжка с вытягиванием рук вверх",
     "aliases": [
@@ -312,6 +464,156 @@
     }
   },
   {
+    "id": "bodyweight-forward-lunge",
+    "name": "Выпады вперед с собственным весом",
+    "aliases": [
+      "Выпады с собственным весом вперёд"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если передняя пятка отрывается, сделай шаг немного длиннее или сократи глубину. Дави всей передней стопой.",
+    "steps": [
+      "Встань, поставив стопы на ширину таза, и положи руки на таз.",
+      "Сделай шаг вперёд одной ногой, удерживая корпус вертикально.",
+      "Согни оба колена, пока бедро передней ноги не окажется почти параллельно полу, или опустись на комфортную глубину.",
+      "На выдохе оттолкнись передней стопой и вернись в исходное положение.",
+      "Выполни нужное количество повторений этой ногой, затем смени сторону и повтори столько же."
+    ],
+    "mistakes": [
+      {
+        "text": "Переднее колено заваливается внутрь",
+        "fix": "Направляй его туда же, куда смотрят пальцы стопы."
+      },
+      {
+        "text": "Стопы встают на одну узкую линию",
+        "fix": "Оставляй между ними небольшое расстояние по ширине."
+      }
+    ],
+    "cues": [
+      "Передняя стопа полностью на полу",
+      "Опускайся подконтрольно",
+      "Оттолкнись и встань"
+    ],
+    "muscles": {
+      "calves": 0.5,
+      "glutes": 0.5,
+      "quads": 1
+    },
+    "shares": {
+      "quads": 65,
+      "glutes": 25,
+      "calves": 10
+    },
+    "primary": [
+      "quads"
+    ],
+    "secondary": [
+      "glutes",
+      "calves"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/bodyweight-forward-lunge.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fd4f607afcb80e86b44bea24c00d31122fa48780d092cb8f808b5defe486a7d71.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/bodyweight-forward-lunge",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": "20 на ногу",
+      "target": "30",
+      "goal": "Выпады вперёд, акцент на ягодицы",
+      "note": "Энергозатратные",
+      "priority": 7,
+      "group": "glutes",
+      "featured": false
+    }
+  },
+  {
+    "id": "kettlebell-backward-lunge",
+    "name": "Выпады назад с гирей",
+    "aliases": [
+      "Обратные выпады с гирями",
+      "Выпады назад с гирями"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Относись к задней стопе как к подпорке, а не как к толчковой ноге. Сохраняй давление через переднюю стопу, чтобы основную работу выполняла ведущая нога.",
+    "steps": [
+      "Встань, поставив стопы на ширине таза, и держи по гире в каждой руке ладонями внутрь.",
+      "Свободно опусти руки, удерживая рёбра над тазом.",
+      "Сделай правой ногой шаг назад, приземляясь на носок.",
+      "Согни оба колена, опуская заднее колено к полу в комфортной амплитуде.",
+      "Выдыхая, поднимись и верни заднюю ногу вперёд в положение стоя.",
+      "Повтори, отступая назад левой ногой, и чередуй стороны заданное число повторений."
+    ],
+    "mistakes": [
+      {
+        "text": "Переднее колено заваливается внутрь",
+        "fix": "Направляй его туда же, куда смотрят пальцы стопы."
+      },
+      {
+        "text": "Гири раскачиваются",
+        "fix": "Замедли переход и держи их спокойно опущенными."
+      }
+    ],
+    "cues": [
+      "Передняя стопа прижата",
+      "Опускай заднее колено",
+      "Держи гири спокойно"
+    ],
+    "muscles": {
+      "calves": 0.5,
+      "glutes": 1,
+      "quads": 1
+    },
+    "shares": {
+      "glutes": 50,
+      "quads": 45,
+      "calves": 5
+    },
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "calves"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-backward-lunge.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fccfe53ab2a562bd0fac3d70a0b0ed29762862b5c82a1f21d2ae5afd25f1f84bb.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-backward-lunge",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Выпады назад, акцент на ягодицы",
+      "note": "С гирей",
+      "priority": 7,
+      "group": "glutes",
+      "featured": false
+    }
+  },
+  {
     "id": "hyperextension",
     "name": "Гиперэкстензия",
     "aliases": [
@@ -454,6 +756,79 @@
       "target": null,
       "goal": "Добивка и растяжка грудных",
       "note": "По уровню наравне с обычными отжиманиями"
+    }
+  },
+  {
+    "id": "kettlebell-goblet-squat",
+    "name": "Гоблет-приседания с гирей",
+    "aliases": [],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если руки устают раньше ног, возможно, гиря уходит вперёд. Держи локти у рёбер, чтобы вес оставался близко к корпусу.",
+    "steps": [
+      "Встань, поставив стопы примерно на ширине плеч и слегка развернув носки наружу.",
+      "Возьмись обеими руками за боковые части рукояти гири и держи её прямо перед грудью.",
+      "Вдохни и напряги живот, сгибая тазобедренные суставы и колени.",
+      "Опускайся между ног до параллели бёдер с полом или немного ниже, сохраняя спину нейтральной.",
+      "Выдохни и оттолкнись всей стопой, чтобы выпрямиться.",
+      "В верхней точке восстанови дыхание и повтори заданное число раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Пятки отрываются внизу",
+        "fix": "Сократи амплитуду, пока обе пятки не останутся на полу."
+      },
+      {
+        "text": "Колени заваливаются внутрь",
+        "fix": "Направляй их туда же, куда смотрят носки."
+      }
+    ],
+    "cues": [
+      "Гиря близко к груди",
+      "Садись между ног",
+      "Оттолкни пол"
+    ],
+    "muscles": {
+      "glutes": 1,
+      "hamstrings": 0.5,
+      "quads": 1
+    },
+    "shares": {
+      "glutes": 40,
+      "quads": 55,
+      "hamstrings": 5
+    },
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "hamstrings"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-goblet-squat.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9a9b1d5d229f13a547d6c6a9c80ba80a454c98e9406975f82d288b4e5c696022.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-goblet-squat",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Приседания с гирей",
+      "note": "Гоблет-присед",
+      "priority": 8,
+      "group": "quads",
+      "featured": false
     }
   },
   {
@@ -820,6 +1195,166 @@
       "note": "Чередую руки после каждого повтора",
       "priority": 9,
       "group": "shoulders",
+      "featured": false
+    }
+  },
+  {
+    "id": "kettlebell-swing",
+    "name": "Махи гирей",
+    "aliases": [
+      "Мах гирей двумя руками",
+      "Свинг гирей двумя руками"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Руки здесь только ремни, а не двигатель. Если гирю поднимают плечи, делай ниже, используя толчок тазом, а не гонись за высотой.",
+    "steps": [
+      "Встань, поставив стопы на ширине плеч, и положи гирю немного перед собой.",
+      "Отведи таз назад, слегка согни колени и сохрани нейтральное положение позвоночника, взявшись за рукоять сверху обеими руками.",
+      "Наклони гирю к себе и протолкни её высоко между бёдрами.",
+      "Резко подай таз вперёд и на выдохе направь гирю до уровня груди, сохраняя руки длинными.",
+      "Позволь гире опуститься и снова отведи таз назад, направляя её высоко между бёдрами.",
+      "Сделай нужное количество повторений, затем отведи таз назад и поставь гирю на пол."
+    ],
+    "mistakes": [
+      {
+        "text": "Ты приседаешь в каждом повторении",
+        "fix": "Отводи таз назад, а не опускай его к полу."
+      },
+      {
+        "text": "Ты отклоняешься назад в верхней точке",
+        "fix": "Выпрямись и держи рёбра над тазом."
+      }
+    ],
+    "cues": [
+      "Таз назад",
+      "Выпрямись",
+      "Руки длинные"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "calves": 0.5,
+      "glutes": 1,
+      "hamstrings": 1,
+      "quads": 0.5,
+      "shoulders": 0.5
+    },
+    "shares": {
+      "glutes": 40,
+      "hamstrings": 35,
+      "shoulders": 5,
+      "quads": 5,
+      "abs": 10,
+      "calves": 5
+    },
+    "primary": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondary": [
+      "shoulders",
+      "quads",
+      "abs",
+      "calves"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-swing.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F0e09babacf42d30f1de093747c9b23ba64da9fbd54211e7647ad92b12970866e.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-swing",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Ноги + задняя цепь",
+      "note": "Хорошо включает ноги",
+      "priority": 8,
+      "group": "glutes",
+      "featured": false
+    }
+  },
+  {
+    "id": "glute-bridge",
+    "name": "Мостик для ягодиц",
+    "aliases": [
+      "Ягодичный мостик на полу",
+      "Мостик с собственным весом"
+    ],
+    "level": 1,
+    "levelLabel": "Начинающий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если основную работу забирают бицепсы бёдер, немного придвинь пятки к тазу, не отрывая стопы от пола.",
+    "steps": [
+      "Ляг на спину, согни колени и положи руки вдоль корпуса.",
+      "Поставь стопы всей поверхностью на пол примерно на ширине таза.",
+      "Равномерно надави обеими стопами и одновременно подними таз.",
+      "Остановись, когда плечи, таз и колени образуют прямую линию.",
+      "Плавно опусти таз на пол перед началом следующего повторения."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается",
+        "fix": "Слегка подверни таз и прекращай подъём до того, как рёбра начнут выпячиваться."
+      },
+      {
+        "text": "Колени заваливаются внутрь",
+        "fix": "Всё время держи их на одной линии со стопами."
+      }
+    ],
+    "cues": [
+      "Сожми ягодицы",
+      "Держи рёбра опущенными",
+      "Дави обеими стопами"
+    ],
+    "muscles": {
+      "glutes": 1,
+      "hamstrings": 0.5,
+      "quads": 0.5
+    },
+    "shares": {
+      "glutes": 75,
+      "hamstrings": 20,
+      "quads": 5
+    },
+    "primary": [
+      "glutes"
+    ],
+    "secondary": [
+      "hamstrings",
+      "quads"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 15-20",
+      "advanced": "4 x 15-20"
+    },
+    "image": "/exercises/glute-bridge.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ffb82d39e734ed6108157e0ac974e874964a18293fc837e8164f7da50c97631cd.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/glute-bridge",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Ягодичный мостик",
+      "note": "Гиря на бёдрах",
+      "priority": 7,
+      "group": "glutes",
       "featured": false
     }
   },
@@ -1513,6 +2048,144 @@
     }
   },
   {
+    "id": "dumbbell-one-leg-calf-raise",
+    "name": "Подъем на икры с гантелью на одной ноге",
+    "aliases": [
+      "Подъём на носок с гантелью на одной ноге",
+      "Подъём на икры с гантелью стоя на одной ноге"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Дави на основания большого пальца и мизинца стопы. Так пятка будет подниматься ровно, а голеностоп не станет заваливаться наружу.",
+    "steps": [
+      "Держи одну гантель сбоку от рабочей ноги ладонью внутрь, стоя обеими стопами на полу.",
+      "Для равновесия упрись свободной рукой и подними противоположную стопу.",
+      "Держи корпус вертикально, а рабочее колено прямым, но не переразгибай его.",
+      "Оттолкнись носком рабочей стопы и подними пятку.",
+      "Медленно опусти пятку, пока она слегка не коснётся пола.",
+      "Выполни нужное количество повторений этой ногой, затем поменяй сторону и руку."
+    ],
+    "mistakes": [
+      {
+        "text": "Сильно опираешься на свободную руку",
+        "fix": "Используй её только для равновесия, а не для подъёма тела."
+      },
+      {
+        "text": "Пружинишь в нижней точке",
+        "fix": "Ненадолго опусти пятку и только потом поднимай её снова."
+      }
+    ],
+    "cues": [
+      "Пятка строго вверх",
+      "Колено почти прямое",
+      "Опускай подконтрольно"
+    ],
+    "muscles": {
+      "calves": 1
+    },
+    "shares": {
+      "calves": 100
+    },
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/dumbbell-one-leg-calf-raise.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fb955e0783709206d052712154d28804e9f8ed2899c5f421ceed8318b4a1e3ce7.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-one-leg-calf-raise",
+    "personal": {
+      "role": "base",
+      "load": "10 кг",
+      "current": null,
+      "target": null,
+      "goal": "Икры на одной ноге",
+      "note": "Приоритетное упражнение",
+      "priority": 7,
+      "group": "calves",
+      "featured": true
+    }
+  },
+  {
+    "id": "dumbbell-standing-calf-raise-on-step",
+    "name": "Подъём на носки с гантелями стоя на ступеньке",
+    "aliases": [
+      "Подъём на носки с гантелями на ступеньке",
+      "Подъём на носки с гантелями с опорой"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Дави на сторону больших пальцев каждой стопы, не отрывая внешние пальцы. Так голеностопы не будут заваливаться наружу в верхней точке.",
+    "steps": [
+      "Встань на устойчивую ступеньку, лестницу или невысокую тумбу, взяв по гантели в каждую руку.",
+      "Поставь передние части обеих стоп на край, оставив пятки без опоры.",
+      "Выпрями корпус, держи колени почти прямыми, руки опусти по сторонам, ладони направь к бёдрам.",
+      "Оттолкнись передними частями стоп и подними обе пятки вместе настолько высоко, насколько комфортно.",
+      "Медленно опусти обе пятки ниже края, пока не почувствуешь комфортную растяжку икроножных мышц.",
+      "Выполни заданное количество повторений, считая одновременный подъём пяток за одно повторение."
+    ],
+    "mistakes": [
+      {
+        "text": "Ты пружинишь из нижней точки",
+        "fix": "Ненадолго задержись внизу, прежде чем снова поднимать пятки."
+      },
+      {
+        "text": "Колени двигаются в каждом повторении",
+        "fix": "Держи их почти прямыми, чтобы движение шло из голеностопов."
+      }
+    ],
+    "cues": [
+      "Поднимай пятки вместе",
+      "Стой ровно",
+      "Опускай подконтрольно"
+    ],
+    "muscles": {
+      "calves": 1
+    },
+    "shares": {
+      "calves": 100
+    },
+    "primary": [
+      "calves"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/dumbbell-standing-calf-raise-on-step.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc27c672afde73f707498a301f3bf640d549205b1b478a5c5a3e240e600e4d1aa.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-standing-calf-raise-on-step",
+    "personal": {
+      "role": "base",
+      "load": "2×10 кг",
+      "current": null,
+      "target": null,
+      "goal": "Икры на возвышенности",
+      "note": "Две гантели",
+      "priority": 5,
+      "group": "calves",
+      "featured": false
+    }
+  },
+  {
     "id": "alternating-leg-downward-dog",
     "name": "Поза 'собака мордой вниз' с чередованием ног",
     "aliases": [
@@ -1597,6 +2270,82 @@
       "target": null,
       "goal": "Растяжка",
       "note": "Растяжка 1"
+    }
+  },
+  {
+    "id": "bodyweight-squat",
+    "name": "Приседания с собственным весом",
+    "aliases": [
+      "Воздушные приседания",
+      "Приседания без веса"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Колени могут выходить за носки. Позволь им естественно двигаться вперёд, не заставляя голени оставаться вертикальными и не наклоняя грудь вниз.",
+    "steps": [
+      "Встань, поставив стопы примерно на ширине плеч и слегка развернув носки наружу.",
+      "Вытяни руки вперёд, чтобы помочь себе удержать равновесие.",
+      "На вдохе одновременно согни оба колена, отводя таз назад и опуская его вниз.",
+      "Опускайся примерно до параллели бёдер с полом, но остановись раньше, если пятки отрываются или спина округляется.",
+      "На выдохе оттолкнись обеими стопами и выпрями ноги, полностью встав.",
+      "Повторяй движение на месте, выполняя каждое повторение плавно и подконтрольно."
+    ],
+    "mistakes": [
+      {
+        "text": "Колени заваливаются внутрь",
+        "fix": "Направляй их в ту же сторону, что и носки."
+      },
+      {
+        "text": "В верхней точке ты отклоняешься назад",
+        "fix": "Встань прямо, удерживая рёбра над тазом."
+      }
+    ],
+    "cues": [
+      "Таз назад и вниз",
+      "Пятки не отрывай",
+      "Оттолкни пол"
+    ],
+    "muscles": {
+      "calves": 0.5,
+      "glutes": 1,
+      "quads": 1
+    },
+    "shares": {
+      "glutes": 35,
+      "quads": 55,
+      "calves": 10
+    },
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "calves"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 15-20",
+      "advanced": "4 x 15-20"
+    },
+    "image": "/exercises/bodyweight-squat.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fb7ed7bcfa9d6354d464be21114bc7d0b3c78dc797183347e99dd68546b9ad729.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/bodyweight-squat",
+    "personal": {
+      "role": "base",
+      "load": "вес тела",
+      "current": "30–40",
+      "target": "100 (рекорд)",
+      "goal": "Глубокие приседания",
+      "note": "Такие подходы отнимают много сил",
+      "priority": 8,
+      "group": "quads",
+      "featured": false
     }
   },
   {

@@ -132,6 +132,12 @@
   color: var(--text-muted);
 }
 
+.exercise-role.is-warmup {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
 .exercise-role.is-stretch {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--text-secondary);

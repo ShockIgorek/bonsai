@@ -1,5 +1,222 @@
 [
   {
+    "id": "inverted-row-with-bent-knee-between-chairs",
+    "name": "Австралийские подтягивания с согнутыми коленями между стульями",
+    "aliases": [
+      "Австралийские подтягивания между стульями"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Брусья",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Чтобы облегчить тягу, придвинь стопы ближе к тазу. Не отрывай их от пола, позволяя ногам помогать без толчка корпусом вверх.",
+    "steps": [
+      "Перед началом проверь, что низкая перекладина для подтягиваний надёжно закреплена.",
+      "Возьмись за перекладину верхним хватом, расположив руки на ширине плеч и грудь под ней.",
+      "Поставь обе стопы на пол, согни колени и подними таз на одну линию с плечами.",
+      "На выдохе одновременно согни локти и подтяни грудь к перекладине.",
+      "Медленно опусти корпус до полного выпрямления рук, не опуская таз.",
+      "Повторяй, двигая обеими руками одновременно и не отрывая стопы от пола."
+    ],
+    "mistakes": [
+      {
+        "text": "Таз провисает во время тяги",
+        "fix": "Напряги ягодицы и удерживай плечи, таз и колени на одной линии."
+      },
+      {
+        "text": "Плечи поднимаются к ушам",
+        "fix": "Сохраняй шею длинной во время тяги."
+      }
+    ],
+    "cues": [
+      "Грудь к перекладине",
+      "Локти назад",
+      "Опускайся под контролем"
+    ],
+    "muscles": {
+      "biceps": 0.5,
+      "forearms": 0.5,
+      "lats": 1,
+      "shoulders": 1,
+      "traps": 1
+    },
+    "shares": {
+      "shoulders": 20,
+      "lats": 35,
+      "traps": 25,
+      "biceps": 15,
+      "forearms": 5
+    },
+    "primary": [
+      "shoulders",
+      "lats",
+      "traps"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/inverted-row-with-bent-knee-between-chairs.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F6430ecbc76265500c9e874ce0ca814e531ee75334720d7b500d3d336aca3c8d7.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/inverted-row-with-bent-knee-between-chairs",
+    "personal": {
+      "role": "finisher",
+      "current": null,
+      "target": null,
+      "goal": "Облегчённая вариация",
+      "note": "Делаю на брусьях, не на стульях"
+    }
+  },
+  {
+    "id": "extension-of-arms-in-vertical-stretch",
+    "name": "Вертикальная растяжка с вытягиванием рук вверх",
+    "aliases": [
+      "Растяжка стоя с руками над головой"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Позволь лопаткам вращаться вверх вместе с движением рук. Если принудительно тянуть плечи вниз, растяжка над головой станет менее эффективной.",
+    "steps": [
+      "Встань прямо, поставь стопы на ширине таза и расслабь колени.",
+      "Подними обе руки над головой и соедини ладони.",
+      "Выпрями локти и мягко тянись вверх до комфортного натяжения.",
+      "Удерживай положение заданное время, медленно дыша и сохраняя корпус вертикальным.",
+      "Разомкни ладони и медленно опусти обе руки вдоль корпуса."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается",
+        "fix": "Держи рёбра над тазом и не отклоняйся назад."
+      },
+      {
+        "text": "Локти переразогнуты",
+        "fix": "Мягко выпрямляй руки, не выталкивая суставы назад."
+      }
+    ],
+    "cues": [
+      "Мягко тянись вверх",
+      "Рёбра над тазом",
+      "Дыши медленно"
+    ],
+    "muscles": {
+      "chest": 0.5,
+      "lats": 1
+    },
+    "shares": {
+      "lats": 80,
+      "chest": 20
+    },
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "chest"
+    ],
+    "volume": {
+      "novice": "2 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "3 x 45s"
+    },
+    "image": "/exercises/extension-of-arms-in-vertical-stretch.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fadd6c7eddb5c6c32ecfa5155d7f5e0be3a7aeb13a491d011b2a8def37d89394a.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/extension-of-arms-in-vertical-stretch",
+    "personal": {
+      "role": "stretch",
+      "current": null,
+      "target": null,
+      "goal": "Растяжка",
+      "note": "Растяжка спины"
+    }
+  },
+  {
+    "id": "hyperextension",
+    "name": "Гиперэкстензия",
+    "aliases": [
+      "Разгибание спины",
+      "Разгибание спины на скамье",
+      "Разгибание спины с собственным весом"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnaya-skamya",
+    "equipmentLabel": "Тренажёр",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Ориентируйся на положение тазобедренных суставов при опускании. Если для большей глубины приходится округлять поясницу, сократи амплитуду.",
+    "steps": [
+      "Отрегулируй валик скамьи для гиперэкстензии так, чтобы он поддерживал верхнюю часть бёдер ниже тазобедренных складок.",
+      "Зафиксируй обе стопы и выпрями ноги, оставив колени слегка разблокированными.",
+      "Удерживай руки возле головы, сохраняя шею на одной линии с корпусом.",
+      "Опускай корпус, сгибаясь в тазобедренных суставах, в комфортной и подконтрольной амплитуде.",
+      "Подними корпус, пока плечи, таз и голеностопы не окажутся на одной прямой.",
+      "Повторяй движение, прочно удерживая обе ноги, вдыхая при опускании и выдыхая при подъёме."
+    ],
+    "mistakes": [
+      {
+        "text": "Напрягается шея",
+        "fix": "Держи руки легко и не тяни голову."
+      },
+      {
+        "text": "Корпус раскачивается",
+        "fix": "Замедли смену направления вместо того, чтобы выталкивать себя из нижней точки."
+      }
+    ],
+    "cues": [
+      "Сгибайся в тазу",
+      "Вытяни шею",
+      "Поднимайся без прогиба"
+    ],
+    "muscles": {
+      "lowerBack": 1,
+      "glutes": 0.5,
+      "hamstrings": 0.5
+    },
+    "shares": {
+      "lowerBack": 50,
+      "glutes": 25,
+      "hamstrings": 25
+    },
+    "primary": [
+      "lowerBack"
+    ],
+    "secondary": [
+      "glutes",
+      "hamstrings"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/hyperextension.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe27eaf362b6dd79aedb249dee8c5d19a038e9816baa1aabdd4a851868c04234b.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/hyperextension",
+    "personal": {
+      "role": "base",
+      "current": null,
+      "target": null,
+      "goal": "Поясница",
+      "note": "Тренажёр дома"
+    }
+  },
+  {
     "id": "kettlebell-deep-push-up",
     "name": "Глубокие отжимания с гирей",
     "aliases": [
@@ -69,6 +286,69 @@
       "target": null,
       "goal": "Добивка и растяжка грудных",
       "note": "По уровню наравне с обычными отжиманиями"
+    }
+  },
+  {
+    "id": "dynamic-back-stretch",
+    "name": "Динамическая растяжка спины",
+    "aliases": [],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "stretch",
+    "typeLabel": "Растяжка",
+    "tip": "Позволь лопаткам поворачиваться вверх, когда руки поднимаются. Если тянуть их вниз и назад, амплитуда подъёма над головой уменьшится.",
+    "steps": [
+      "Встань прямо, поставив стопы на ширине бёдер, и опусти руки вдоль корпуса.",
+      "Одновременно проведи обе руки вперёд и над головой, почти не сгибая локти.",
+      "Опусти обе руки обратно вдоль корпуса, сохраняя корпус вертикальным.",
+      "Продолжай плавно и мягко выполнять махи в комфортной амплитуде в течение заданного времени."
+    ],
+    "mistakes": [
+      {
+        "text": "Поясница прогибается при подъёме рук",
+        "fix": "Держи рёбра над тазом."
+      },
+      {
+        "text": "Руки двигаются по инерции",
+        "fix": "Замедлись и контролируй движение в обе стороны."
+      }
+    ],
+    "cues": [
+      "Веди обе руки вместе",
+      "Держи корпус неподвижно",
+      "Тянись без усилия"
+    ],
+    "muscles": {
+      "lats": 1,
+      "shoulders": 1
+    },
+    "shares": {
+      "lats": 65,
+      "shoulders": 35
+    },
+    "primary": [
+      "lats",
+      "shoulders"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "2 x 20s",
+      "medium": "3 x 30s",
+      "advanced": "3 x 45s"
+    },
+    "image": "/exercises/dynamic-back-stretch.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Feb2fdfbabb41ad7a37bd1fc19012e78b040be5c1bc1551e97267c1940e86bd8d.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dynamic-back-stretch",
+    "personal": {
+      "role": "warmup",
+      "current": null,
+      "target": null,
+      "goal": "Разминка спины",
+      "note": "Разминочное движение"
     }
   },
   {
@@ -367,6 +647,244 @@
     }
   },
   {
+    "id": "pull-up",
+    "name": "Подтягивание",
+    "aliases": [
+      "Подтягивание хватом сверху",
+      "Подтягивания прямым хватом",
+      "Подтягивания на перекладине"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnyy-grif",
+    "equipmentLabel": "Турник",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если не можешь подтянуться из положения на прямых руках, выбери подтягивание с поддержкой вместо того, чтобы начинать каждое повторение из середины. Так ты отработаешь движение с полной амплитудой.",
+    "steps": [
+      "Возьмись за перекладину для подтягиваний хватом сверху, расположив руки немного шире плеч.",
+      "Повисни на прямых руках, не касаясь стопами пола.",
+      "На выдохе подтягивайся обеими руками, пока подбородок не окажется выше перекладины.",
+      "Под контролем опусти тело до полного выпрямления локтей.",
+      "Сделай нужное число повторений, не касаясь стопами пола."
+    ],
+    "mistakes": [
+      {
+        "text": "Ноги раскачиваются для создания инерции",
+        "fix": "Напряги пресс и делай паузу между повторениями."
+      },
+      {
+        "text": "Подбородок тянется вперёд",
+        "fix": "Держи шею нейтрально и вместо этого подними тело выше."
+      }
+    ],
+    "cues": [
+      "Локти к рёбрам",
+      "Ноги неподвижны",
+      "Контролируй опускание"
+    ],
+    "muscles": {
+      "biceps": 0.5,
+      "forearms": 0.5,
+      "lats": 1,
+      "shoulders": 0.5,
+      "traps": 0.5
+    },
+    "shares": {
+      "lats": 55,
+      "biceps": 20,
+      "forearms": 5,
+      "shoulders": 10,
+      "traps": 10
+    },
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms",
+      "shoulders",
+      "traps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/pull-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc17b66858e3119584fb17c42d240ec109354b6394ea734d6a049d643e4048ad1.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/pull-up",
+    "personal": {
+      "role": "base",
+      "current": "5–7",
+      "target": "15",
+      "goal": "База",
+      "note": "Хочу 15"
+    }
+  },
+  {
+    "id": "chin-up",
+    "name": "Подтягивания обратным хватом",
+    "aliases": [
+      "Подтягивания ладонями к себе",
+      "Underhand Pull-Up"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnyy-grif",
+    "equipmentLabel": "Турник",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Представь, что ведёшь локти к рёбрам, а не тянешь кисти к лицу. Так спина будет работать активнее, и движение не превратится только в сгибание рук.",
+    "steps": [
+      "Возьмись за перекладину ладонями к себе, расположив руки примерно на ширине плеч.",
+      "Повисни с прямыми локтями, не касаясь стопами пола.",
+      "Выдыхая, потянись обеими руками вверх, пока подбородок не окажется выше перекладины.",
+      "Под контролем опустись до выпрямления локтей, затем повтори заданное количество раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Тело раскачивается, чтобы подняться выше",
+        "fix": "Напряги живот и не двигай ногами."
+      },
+      {
+        "text": "Шея вытягивается над перекладиной",
+        "fix": "Держи голову на одной линии с корпусом."
+      }
+    ],
+    "cues": [
+      "Локти к рёбрам",
+      "Не двигай ногами",
+      "Контролируй опускание"
+    ],
+    "muscles": {
+      "biceps": 0.5,
+      "chest": 0.5,
+      "forearms": 0.5,
+      "lats": 1,
+      "shoulders": 0.5,
+      "traps": 0.5
+    },
+    "shares": {
+      "lats": 50,
+      "biceps": 25,
+      "forearms": 5,
+      "shoulders": 5,
+      "chest": 5,
+      "traps": 10
+    },
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms",
+      "shoulders",
+      "chest",
+      "traps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/chin-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2c8aacdf12e39a8b585cc2f9037df2f78d6cde34961300a8f61ed24f97d1b442.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/chin-up",
+    "personal": {
+      "role": "base",
+      "current": "5–7",
+      "target": "15",
+      "goal": "Вариация подтягиваний",
+      "note": "Показатели как у классических"
+    }
+  },
+  {
+    "id": "close-grip-chin-up",
+    "name": "Подтягивания узким обратным хватом",
+    "aliases": [
+      "Узкие подтягивания обратным хватом",
+      "Подтягивания узким хватом",
+      "Narrow-Grip Chin-Up"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "specialnyy-grif",
+    "equipmentLabel": "Турник",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Узкий хват не означает, что кисти должны соприкасаться. Оставь достаточно места для комфортного положения запястий и не своди руки чрезмерно близко.",
+    "steps": [
+      "Возьмись за перекладину ладонями к себе, расположив руки уже ширины плеч.",
+      "Повисни с прямыми руками, не касаясь стопами пола, и держи рёбра над тазом.",
+      "На выдохе одновременно согни локти, направляя их к бокам.",
+      "Подними корпус, пока подбородок не окажется выше перекладины, не запрокидывая голову.",
+      "Под контролем опустись до выпрямления рук, затем повтори, не касаясь пола."
+    ],
+    "mistakes": [
+      {
+        "text": "Ноги раскачиваются для создания инерции",
+        "fix": "Не двигай ногами и делай паузу между повторениями."
+      },
+      {
+        "text": "Подбородок тянется вперёд",
+        "fix": "Держи шею нейтрально и поднимай корпус, а не голову."
+      }
+    ],
+    "cues": [
+      "Локти к бокам",
+      "Не двигай ногами",
+      "Опускайся подконтрольно"
+    ],
+    "muscles": {
+      "biceps": 0.5,
+      "chest": 0.5,
+      "forearms": 0.5,
+      "lats": 1,
+      "shoulders": 0.5,
+      "traps": 0.5
+    },
+    "shares": {
+      "lats": 50,
+      "biceps": 25,
+      "forearms": 10,
+      "shoulders": 5,
+      "traps": 5,
+      "chest": 5
+    },
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms",
+      "shoulders",
+      "traps",
+      "chest"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/close-grip-chin-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F27280c0e28452bc0ca0e3c82d3e0f0d993a202ae96f197186e304001cf667168.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/close-grip-chin-up",
+    "personal": {
+      "role": "finisher",
+      "current": null,
+      "target": null,
+      "goal": "Добивка + бицепс",
+      "note": "Чуть легче, больше бицепса"
+    }
+  },
+  {
     "id": "alternating-leg-downward-dog",
     "name": "Поза 'собака мордой вниз' с чередованием ног",
     "aliases": [
@@ -451,6 +969,81 @@
       "target": null,
       "goal": "Растяжка",
       "note": "Растяжка 1"
+    }
+  },
+  {
+    "id": "kettlebell-pullover-3-month-position",
+    "name": "Пуловер с гирей из положения 'три месяца'",
+    "aliases": [],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Амплитуду движения над головой ограничивает поясница. Если при опускании гири она сильнее прогибается, сократи дугу и не тянись ближе к полу.",
+    "steps": [
+      "Ляг на спину на полу и удерживай гирю за рукоять обеими руками.",
+      "Расположи гирю над грудью, оставив локти почти прямыми.",
+      "Подними обе стопы, согнув тазобедренные и коленные суставы примерно на 90 градусов.",
+      "Медленно уведи обе руки за голову в пределах комфортной амплитуды плеч.",
+      "Выдохни и по той же дуге верни гирю над грудью.",
+      "Повторяй движение руками, сохраняя ноги неподвижными и стопы поднятыми."
+    ],
+    "mistakes": [
+      {
+        "text": "Локти сгибаются при опускании",
+        "fix": "Сохраняй небольшой одинаковый сгиб на всей дуге."
+      },
+      {
+        "text": "Колени приближаются к груди",
+        "fix": "Держи бёдра вертикально, а голени параллельно полу."
+      }
+    ],
+    "cues": [
+      "Рёбра вниз",
+      "Длинные руки",
+      "Ноги неподвижны"
+    ],
+    "muscles": {
+      "abs": 0.5,
+      "chest": 0.5,
+      "lats": 1,
+      "shoulders": 0.5,
+      "triceps": 0.5
+    },
+    "shares": {
+      "lats": 45,
+      "shoulders": 10,
+      "chest": 20,
+      "abs": 10,
+      "triceps": 15
+    },
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "shoulders",
+      "chest",
+      "abs",
+      "triceps"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-pullover-3-month-position.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F12b35423622c976b1c57f536f8eb11d8a1032cb4859637d64e61fdb2710daca5.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-pullover-3-month-position",
+    "personal": {
+      "role": "finisher",
+      "current": null,
+      "target": null,
+      "goal": "Тяга для спины и груди",
+      "note": "Гиря 12 кг; можно в день груди"
     }
   },
   {
@@ -586,6 +1179,75 @@
       "target": null,
       "goal": "Растяжка",
       "note": "Растяжка 2"
+    }
+  },
+  {
+    "id": "superman",
+    "name": "Супермен",
+    "aliases": [
+      "Гиперэкстензия супермена"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если с прямыми руками над головой слишком тяжело, согни локти, чтобы укоротить рычаг.",
+    "steps": [
+      "Ляг на живот на полу, вытянув руки над головой и ноги.",
+      "Удерживая живот и таз прижатыми к полу, одновременно подними грудь, руки и ноги.",
+      "Ненадолго задержись на комфортной высоте, не усиливая прогиб в спине.",
+      "Медленно опусти грудь, руки и ноги на пол, затем повтори."
+    ],
+    "mistakes": [
+      {
+        "text": "Голова запрокидывается",
+        "fix": "Смотри в пол, сохраняя шею на одной линии с корпусом."
+      },
+      {
+        "text": "Конечности резко взлетают вверх",
+        "fix": "Поднимай их плавно, не используя инерцию."
+      }
+    ],
+    "cues": [
+      "Поднимай всё вместе",
+      "Смотри в пол",
+      "Опускай медленно"
+    ],
+    "muscles": {
+      "lowerBack": 1,
+      "glutes": 0.5,
+      "hamstrings": 0.5
+    },
+    "shares": {
+      "lowerBack": 50,
+      "glutes": 25,
+      "hamstrings": 25
+    },
+    "primary": [
+      "lowerBack"
+    ],
+    "secondary": [
+      "glutes",
+      "hamstrings"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/superman.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fa20ddf3f4fc1e253bab4e364f2da657c9bae8b2a9501a40c31fbf72856ef8a3e.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/superman",
+    "personal": {
+      "role": "base",
+      "current": null,
+      "target": null,
+      "goal": "Поясница без инвентаря",
+      "note": "На полу"
     }
   }
 ]

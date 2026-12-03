@@ -45,7 +45,7 @@ test('exercise muscles use the map keys', () => {
 });
 
 test('personal notes have a known role', () => {
-  const roles = new Set(['base', 'harder', 'finisher', 'stretch']);
+  const roles = new Set(['warmup', 'base', 'harder', 'finisher', 'stretch']);
   for (const exercise of EXERCISES) {
     if (!exercise.personal) continue;
     assert.ok(roles.has(exercise.personal.role), `${exercise.id} has unknown role ${exercise.personal.role}`);

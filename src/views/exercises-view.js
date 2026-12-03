@@ -1,8 +1,9 @@
 import { EXERCISES, getExercise } from '../data/exercises.js';
 import { muscleLabel } from './muscle-map.js';
 
-const ROLE_ORDER = { base: 0, harder: 1, finisher: 2, stretch: 3 };
+const ROLE_ORDER = { warmup: 0, base: 1, harder: 2, finisher: 3, stretch: 4 };
 const ROLE_LABELS = {
+  warmup: 'Разминка',
   base: 'База',
   harder: 'Сложнее',
   finisher: 'Добивка',
@@ -31,7 +32,7 @@ function sortedExercises() {
 function muscleFilters(exercises) {
   const seen = new Map();
   for (const exercise of exercises) {
-    if (exercise.personal && exercise.personal.role === 'stretch') continue;
+    if (exercise.personal && ['stretch', 'warmup'].includes(exercise.personal.role)) continue;
     for (const muscle of exercise.primary || []) {
       if (!seen.has(muscle)) seen.set(muscle, muscleLabel(muscle));
     }
@@ -41,7 +42,9 @@ function muscleFilters(exercises) {
 
 function matchesFilter(exercise, filter) {
   if (filter === 'all') return true;
-  if (filter === 'stretch') return Boolean(exercise.personal && exercise.personal.role === 'stretch');
+  if (filter === 'stretch' || filter === 'warmup') {
+    return Boolean(exercise.personal && exercise.personal.role === filter);
+  }
   return (exercise.primary || []).includes(filter);
 }
 
@@ -231,7 +234,12 @@ export function renderExercisesView(options = {}) {
           ${filters.map(([muscle, label]) => `
             <button type="button" class="${filter === muscle ? 'is-active' : ''}" data-exercise-filter="${muscle}">${escapeHtml(label)}</button>
           `).join('')}
-          <button type="button" class="${filter === 'stretch' ? 'is-active' : ''}" data-exercise-filter="stretch">Растяжка</button>
+          ${exercises.some(item => item.personal && item.personal.role === 'warmup')
+            ? `<button type="button" class="${filter === 'warmup' ? 'is-active' : ''}" data-exercise-filter="warmup">Разминка</button>`
+            : ''}
+          ${exercises.some(item => item.personal && item.personal.role === 'stretch')
+            ? `<button type="button" class="${filter === 'stretch' ? 'is-active' : ''}" data-exercise-filter="stretch">Растяжка</button>`
+            : ''}
         </div>
 
         ${visible.length

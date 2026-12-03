@@ -4,7 +4,7 @@ const ACTIVITIES_KEY = 'bonsai-activities';
 const ACTIVE_ACTIVITY_KEY = 'bonsai-active-activity';
 const MIGRATION_KEY = 'bonsai-activities-migrated';
 const ACTIVITY_VERSION_KEY = 'bonsai-activities-version';
-const ACTIVITY_VERSION = 2;
+const ACTIVITY_VERSION = 3;
 const MOODS_ARCHIVE_KEY = 'bonsai-moods-archive';
 
 export const DEFAULT_ACTIVITY_ID = 'dela';
@@ -46,7 +46,7 @@ function createDefaultActivities(mood) {
       name: 'Тренировка',
       type: 'training',
       description: 'Разминка, упражнения, подходы и восстановление',
-      theme: 'ember',
+      theme: 'training',
       moodId: null,
       soon: true,
       createdAt: now
@@ -60,7 +60,7 @@ function upgradeActivities(activities) {
 
   const upgraded = activities.map(activity => (
     activity.id === 'training'
-      ? { ...activity, theme: 'ember' }
+      ? { ...activity, theme: 'training' }
       : activity
   ));
   writeActivities(upgraded);

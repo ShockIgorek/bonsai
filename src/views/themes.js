@@ -17,6 +17,7 @@ export const THEMES = [
   { id: 'dark', name: 'Dark' },
   { id: 'light', name: 'Light' },
   { id: 'ember', name: 'Ember' },
+  { id: 'training', name: 'Dojo' },
   { id: 'ice', name: 'Ice' },
   { id: 'neon', name: 'Neon' },
   { id: 'vice', name: 'Vice' },

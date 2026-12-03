@@ -20,6 +20,13 @@
   --border: #603D2D; --shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 
+[data-theme="training"] {
+  --bg-main: #08090B; --bg-panel: #111318; --bg-card: #191D24; --bg-header: #0D0F13;
+  --text-main: #F4F6F8; --text-secondary: #B6BEC9; --text-muted: #6F7885;
+  --accent: #FF4D00; --accent-dim: #B53412; --danger: #FF1744;
+  --border: #272C35; --shadow: 0 6px 20px rgba(0,0,0,0.75);
+}
+
 [data-theme="ice"] {
   --bg-main: #06141D; --bg-panel: #28404F; --bg-card: #688193; --bg-header: #B2C0CC;
   --text-main: #E0E7ED; --text-secondary: #B2C0CC; --text-muted: #688193;
@@ -80,6 +87,10 @@
 [data-theme="noir"] .tinder-image {
   filter: grayscale(100%) contrast(1.2);
 }
+[data-theme="training"] .tinder-image {
+  filter: contrast(1.2) saturate(1.15);
+}
+
 [data-theme="ice"] .tinder-image {
   filter: sepia(0.3) hue-rotate(180deg) saturate(1.5);
 }

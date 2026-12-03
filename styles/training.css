@@ -1062,3 +1062,223 @@
   font-size: 9px;
   color: var(--text-muted);
 }
+
+.session-mode-toggle {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-main);
+}
+
+.session-mode-toggle button {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.session-mode-toggle button.is-active {
+  background: var(--accent);
+  color: var(--bg-main);
+}
+
+.session-last {
+  margin-bottom: 8px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.deck {
+  position: relative;
+  height: 340px;
+  margin: 4px 0 12px;
+}
+
+.deck-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+  will-change: transform;
+}
+
+.deck-card.is-behind {
+  transform: translateY(calc(var(--i) * 8px)) scale(calc(1 - var(--i) * 0.03));
+  z-index: calc(10 - var(--i));
+  pointer-events: none;
+}
+
+.deck-card.is-top {
+  z-index: 20;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.deck-card.is-top.is-dragging {
+  cursor: grabbing;
+}
+
+.deck-cover {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 170px;
+  background: #f2f4f6;
+}
+
+.deck-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.deck-cover .exercise-role {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+}
+
+.deck-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.deck-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.deck-priority {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.deck-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.deck-target {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.deck-last {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.deck-note {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.deck-stamp {
+  position: absolute;
+  top: 24px;
+  padding: 8px 14px;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.deck-stamp.is-choose {
+  right: 18px;
+  color: var(--accent);
+  transform: rotate(8deg);
+}
+
+.deck-stamp.is-skip {
+  left: 18px;
+  color: var(--danger);
+  transform: rotate(-8deg);
+}
+
+.deck-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deck-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.deck-btn.is-choose {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.deck-btn.is-skip {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  color: var(--danger);
+}
+
+.deck-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.deck-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-muted);
+}

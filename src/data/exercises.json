@@ -844,7 +844,8 @@
       "current": null,
       "target": null,
       "goal": "Поясница",
-      "note": "Тренажёр дома"
+      "note": "Тренажёр дома",
+      "group": "lowerBack"
     }
   },
   {
@@ -3377,7 +3378,8 @@
       "current": null,
       "target": null,
       "goal": "Поясница без инвентаря",
-      "note": "На полу"
+      "note": "На полу",
+      "group": "lowerBack"
     }
   },
   {

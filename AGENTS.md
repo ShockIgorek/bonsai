@@ -35,6 +35,16 @@
 - Веса и направления сортировки по настроениям, пресеты «Баланс» / «Отдых» / «Я машина».
 - Экспорт/Импорт JSON.
 
+## База упражнений
+
+- `npm run exercises:add <url>` — импорт с fitaiapp: шаги, ошибки, подсказки, мышцы и доли, инвентарь, обложка.
+- `npm run exercises:list` — список: id, роль, группа, приоритет, вес.
+- `npm run exercises:remove <id>` — удалить запись и обложку.
+- После импорта дописывай `personal`: `role` (warmup/base/harder/finisher/stretch), `load`, `current`, `target`, `goal`, `note`, `priority` 1–10, `group`, `featured`.
+- FitAI не различает косые, поясницу и шею — проставляй вручную (`obliques`, `lowerBack`) и правь доли вовлечённости.
+- Обложки — 400×400 PNG с белым фоном, показываем в светлой рамке.
+- Движок тренировки зафиксирован в `docs/training-engine.md`.
+
 ## Проверка перед пушем
 - `npm test` — юнит-тесты логики.
 - `npm run build` — production-сборка.

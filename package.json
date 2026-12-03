@@ -10,7 +10,9 @@
     "test": "node --test test/*.test.js",
     "test:backup": "node scripts/generate-test-backup.js",
     "test:states": "node scripts/generate-list-states-backup.js",
-    "exercises:add": "node scripts/import-exercise.mjs"
+    "exercises:add": "node scripts/import-exercise.mjs",
+    "exercises:list": "node scripts/list-exercises.mjs",
+    "exercises:remove": "node scripts/remove-exercise.mjs"
   },
   "devDependencies": {
     "vite": "^8.3.6",

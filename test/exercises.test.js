@@ -22,6 +22,18 @@ test('exercise database has unique ids and required fields', () => {
   }
 });
 
+test('every exercise splits muscles into primary and secondary', () => {
+  for (const exercise of EXERCISES) {
+    assert.ok(Array.isArray(exercise.primary) && exercise.primary.length > 0, `${exercise.id} has no primary muscles`);
+    assert.ok(Array.isArray(exercise.secondary), `${exercise.id} has no secondary list`);
+    const all = [...exercise.primary, ...exercise.secondary].sort();
+    assert.deepEqual(all, Object.keys(exercise.muscles || {}).sort(), `${exercise.id} muscle groups do not match muscles`);
+    for (const key of [...exercise.primary, ...exercise.secondary]) {
+      assert.ok(MUSCLE_LABELS[key], `${exercise.id} uses unknown muscle ${key}`);
+    }
+  }
+});
+
 test('exercise muscles use the map keys', () => {
   for (const exercise of EXERCISES) {
     for (const key of Object.keys(exercise.muscles || {})) {

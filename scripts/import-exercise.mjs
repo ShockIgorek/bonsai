@@ -118,6 +118,20 @@ function parseMuscles(html) {
   return { muscles, shares };
 }
 
+function parseMuscleGroups(html) {
+  const toKeys = block => [...block.matchAll(/alt="([^"]+)"/g)]
+    .map(match => MUSCLE_KEYS[match[1]])
+    .filter(Boolean);
+  const primaryStart = html.indexOf('__primaryMuscles');
+  const secondaryStart = html.indexOf('__secondaryMuscles');
+  const equipmentStart = html.indexOf('__equipmentInfo');
+  if (primaryStart === -1 || secondaryStart === -1) return null;
+  return {
+    primary: toKeys(html.slice(primaryStart, secondaryStart)),
+    secondary: toKeys(html.slice(secondaryStart, equipmentStart === -1 ? undefined : equipmentStart))
+  };
+}
+
 function parseSteps(html) {
   const block = match(html, /<h2>Шаги выполнения<\/h2><ol>([\s\S]*?)<\/ol>/);
   if (!block) return [];
@@ -180,6 +194,13 @@ async function importExercise(url) {
   const levelNumber = Number(match(html, /Почему уровень (\d+)\?/) || 0);
 
   const { muscles, shares } = parseMuscles(html);
+  const groups = parseMuscleGroups(html);
+  const primary = groups && groups.primary.length
+    ? groups.primary
+    : Object.keys(muscles).filter(key => muscles[key] >= 1);
+  const secondary = groups && groups.secondary.length
+    ? groups.secondary
+    : Object.keys(muscles).filter(key => muscles[key] < 1);
   const imageUrl = match(html, /property="og:image" content="([^"]+)"/);
   const videoUrl = match(html, /itemProp="contentUrl" content="([^"]+)"/);
   const tip = decode(match(html, /<h2>Советы экспертов<\/h2><div[^>]*>([\s\S]*?)<\/div>/) || '');
@@ -202,6 +223,8 @@ async function importExercise(url) {
     cues: parseCues(html),
     muscles,
     shares,
+    primary,
+    secondary,
     volume: parseVolume(html),
     image: `/exercises/${id}.png`,
     video: videoUrl || '',

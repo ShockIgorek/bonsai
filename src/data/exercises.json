@@ -59,7 +59,16 @@
     },
     "image": "/exercises/inverted-row.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F89646d10f558f0d5f769cb7970feae1760b498154098be1cfc02a899f608917f.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/inverted-row"
+    "source": "https://fitaiapp.com/ru/exercise/inverted-row",
+    "primary": [
+      "lats",
+      "shoulders",
+      "traps"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms"
+    ]
   },
   {
     "id": "extension-of-arms-in-vertical-stretch",
@@ -113,7 +122,13 @@
     },
     "image": "/exercises/extension-of-arms-in-vertical-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fadd6c7eddb5c6c32ecfa5155d7f5e0be3a7aeb13a491d011b2a8def37d89394a.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/extension-of-arms-in-vertical-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/extension-of-arms-in-vertical-stretch",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "chest"
+    ]
   },
   {
     "id": "dumbbell-forward-lunge",
@@ -170,7 +185,15 @@
     },
     "image": "/exercises/dumbbell-forward-lunge.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe607426fb8b5f150ce683d94f22d883030d90989ed2bcfa71bf1b7aa5c130248.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-forward-lunge"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-forward-lunge",
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "calves",
+      "hamstrings"
+    ]
   },
   {
     "id": "hyperextension",
@@ -229,7 +252,14 @@
     },
     "image": "/exercises/hyperextension.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe27eaf362b6dd79aedb249dee8c5d19a038e9816baa1aabdd4a851868c04234b.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/hyperextension"
+    "source": "https://fitaiapp.com/ru/exercise/hyperextension",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "glutes",
+      "hamstrings"
+    ]
   },
   {
     "id": "dumbbell-goblet-squat",
@@ -286,7 +316,14 @@
     },
     "image": "/exercises/dumbbell-goblet-squat.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe1fa291178fe22f5222ff24f6581160a996d10ac13d9a988001b542a5bc0c894.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-goblet-squat"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-goblet-squat",
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "calves"
+    ]
   },
   {
     "id": "kettlebell-goblet-squat",
@@ -341,7 +378,14 @@
     },
     "image": "/exercises/kettlebell-goblet-squat.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9a9b1d5d229f13a547d6c6a9c80ba80a454c98e9406975f82d288b4e5c696022.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-goblet-squat"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-goblet-squat",
+    "primary": [
+      "glutes",
+      "quads"
+    ],
+    "secondary": [
+      "hamstrings"
+    ]
   },
   {
     "id": "dynamic-chest-stretch",
@@ -393,7 +437,11 @@
     },
     "image": "/exercises/dynamic-chest-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ff3d544a3e4d402f46c775d20663cb44834a592ff1afb9d8a9f3bd21dcee06d83.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dynamic-chest-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/dynamic-chest-stretch",
+    "primary": [
+      "chest"
+    ],
+    "secondary": []
   },
   {
     "id": "single-arm-kettlebell-arnold-press",
@@ -451,7 +499,14 @@
     },
     "image": "/exercises/single-arm-kettlebell-arnold-press.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe326f7c068c5a503c72847c858df48c5125765537986eddfd8ba0481edb9baaf.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/single-arm-kettlebell-arnold-press"
+    "source": "https://fitaiapp.com/ru/exercise/single-arm-kettlebell-arnold-press",
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ]
   },
   {
     "id": "dumbbell-bench-press",
@@ -509,7 +564,14 @@
     },
     "image": "/exercises/dumbbell-bench-press.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F5fd9d5f2e69755a6b5bddc632c6265af1f0e5198320b99b627eea13c46921d14.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-bench-press"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-bench-press",
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps"
+    ]
   },
   {
     "id": "dumbbell-standing-overhead-press",
@@ -571,7 +633,16 @@
     },
     "image": "/exercises/dumbbell-standing-overhead-press.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F1d5640573c3eeeab24e27352a45ac065cf12a85783134cc2e4060bfbb58c320a.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-standing-overhead-press"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-standing-overhead-press",
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "abs",
+      "chest",
+      "traps",
+      "triceps"
+    ]
   },
   {
     "id": "kettlebell-alternating-press-on-floor",
@@ -628,7 +699,14 @@
     },
     "image": "/exercises/kettlebell-alternating-press-on-floor.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9d22a02ef050dd9337e629b47cab5bdf54b75839aab9ec10d4b532f4b61ec652.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-alternating-press-on-floor"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-alternating-press-on-floor",
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "shoulders",
+      "triceps"
+    ]
   },
   {
     "id": "kettlebell-swing",
@@ -685,6 +763,16 @@
       "abs": 10,
       "calves": 5
     },
+    "primary": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondary": [
+      "shoulders",
+      "quads",
+      "abs",
+      "calves"
+    ],
     "volume": {
       "novice": "3 x 10-12",
       "medium": "4 x 8-10",
@@ -749,7 +837,14 @@
     },
     "image": "/exercises/glute-bridge.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ffb82d39e734ed6108157e0ac974e874964a18293fc837e8164f7da50c97631cd.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/glute-bridge"
+    "source": "https://fitaiapp.com/ru/exercise/glute-bridge",
+    "primary": [
+      "glutes"
+    ],
+    "secondary": [
+      "hamstrings",
+      "quads"
+    ]
   },
   {
     "id": "kettlebell-standing-one-arm-extension",
@@ -802,7 +897,11 @@
     },
     "image": "/exercises/kettlebell-standing-one-arm-extension.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fad4fca884ddb6489990d86dd15061869d0fcc15fabe9838c716dbe2d8f5a5a73.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-standing-one-arm-extension"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-standing-one-arm-extension",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": []
   },
   {
     "id": "push-up",
@@ -860,7 +959,15 @@
     },
     "image": "/exercises/push-up.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9d13ee414163519f7157fb385644f76f57a695577fae6ac6265ea892b809371d.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/push-up"
+    "source": "https://fitaiapp.com/ru/exercise/push-up",
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "abs",
+      "shoulders",
+      "triceps"
+    ]
   },
   {
     "id": "pike-push-up",
@@ -919,7 +1026,15 @@
     },
     "image": "/exercises/pike-push-up.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F07ad927b9702e767a5b0ced669279289c4bd7cf1febe6d3a05c662997691f068.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/pike-push-up"
+    "source": "https://fitaiapp.com/ru/exercise/pike-push-up",
+    "primary": [
+      "chest",
+      "shoulders"
+    ],
+    "secondary": [
+      "abs",
+      "triceps"
+    ]
   },
   {
     "id": "close-grip-push-up",
@@ -976,7 +1091,14 @@
     },
     "image": "/exercises/close-grip-push-up.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fceedf9fb4e736457bcc444867ea3e0eb7abb1b93da393f74acd16d6740bbec1b.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/close-grip-push-up"
+    "source": "https://fitaiapp.com/ru/exercise/close-grip-push-up",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "chest",
+      "shoulders"
+    ]
   },
   {
     "id": "forearm-plank",
@@ -1034,7 +1156,15 @@
     },
     "image": "/exercises/forearm-plank.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe9c93e3cd9d70d10df52792e3a379b5fe68837689bd8f390bcc1d32913ee2439.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/forearm-plank"
+    "source": "https://fitaiapp.com/ru/exercise/forearm-plank",
+    "primary": [
+      "abs"
+    ],
+    "secondary": [
+      "glutes",
+      "quads",
+      "shoulders"
+    ]
   },
   {
     "id": "pull-up",
@@ -1096,7 +1226,16 @@
     },
     "image": "/exercises/pull-up.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc17b66858e3119584fb17c42d240ec109354b6394ea734d6a049d643e4048ad1.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/pull-up"
+    "source": "https://fitaiapp.com/ru/exercise/pull-up",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms",
+      "shoulders",
+      "traps"
+    ]
   },
   {
     "id": "chin-up",
@@ -1158,7 +1297,17 @@
     },
     "image": "/exercises/chin-up.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2c8aacdf12e39a8b585cc2f9037df2f78d6cde34961300a8f61ed24f97d1b442.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/chin-up"
+    "source": "https://fitaiapp.com/ru/exercise/chin-up",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "chest",
+      "forearms",
+      "shoulders",
+      "traps"
+    ]
   },
   {
     "id": "kettlebell-standing-calf-raise",
@@ -1211,7 +1360,11 @@
     },
     "image": "/exercises/kettlebell-standing-calf-raise.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F426028a6531e857b01af0273d4de2463d767ae541eed727971d955c344b28518.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-standing-calf-raise"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-standing-calf-raise",
+    "primary": [
+      "calves"
+    ],
+    "secondary": []
   },
   {
     "id": "standing-calf-raise",
@@ -1263,7 +1416,11 @@
     },
     "image": "/exercises/standing-calf-raise.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fcb7f50572e8578e0d9278be5ed246e23b48ab9fcf6dcc55a6a3bebc62a4c9bb4.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/standing-calf-raise"
+    "source": "https://fitaiapp.com/ru/exercise/standing-calf-raise",
+    "primary": [
+      "calves"
+    ],
+    "secondary": []
   },
   {
     "id": "child-pose",
@@ -1320,7 +1477,13 @@
     },
     "image": "/exercises/child-pose.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F025800c0c802b8248f5015f88598c1768ba057a3d52ff3850ceb5733b6d420e8.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/child-pose"
+    "source": "https://fitaiapp.com/ru/exercise/child-pose",
+    "primary": [
+      "glutes",
+      "lats",
+      "quads"
+    ],
+    "secondary": []
   },
   {
     "id": "jumping-jack",
@@ -1386,7 +1549,17 @@
     },
     "image": "/exercises/jumping-jack.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F813c07902dd2a030a221fb6878f1ea402707e77c3ce1c6b560285e5c420eec70.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/jumping-jack"
+    "source": "https://fitaiapp.com/ru/exercise/jumping-jack",
+    "primary": [
+      "calves",
+      "chest",
+      "glutes",
+      "hamstrings",
+      "lats",
+      "quads",
+      "shoulders"
+    ],
+    "secondary": []
   },
   {
     "id": "jump-squat",
@@ -1443,7 +1616,13 @@
     },
     "image": "/exercises/jump-squat.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc190df689c02709acf92a7d8ed3f3e46471bd23a27038ad06eb89dbd25f9f018.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/jump-squat"
+    "source": "https://fitaiapp.com/ru/exercise/jump-squat",
+    "primary": [
+      "calves",
+      "glutes",
+      "quads"
+    ],
+    "secondary": []
   },
   {
     "id": "cat-cow-stretch",
@@ -1498,7 +1677,12 @@
     },
     "image": "/exercises/cat-cow-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F75a3c427b82caa9d3edf98981894c14c01b366f4af99edb4b36ffdf0c0b281a4.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/cat-cow-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/cat-cow-stretch",
+    "primary": [
+      "abs",
+      "lats"
+    ],
+    "secondary": []
   },
   {
     "id": "supine-hamstring-stretch",
@@ -1551,7 +1735,11 @@
     },
     "image": "/exercises/supine-hamstring-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8874c32421d1b74aa8cc093e97c3d3f4661f3bc769487442ecc0fedc226c9126.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/supine-hamstring-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/supine-hamstring-stretch",
+    "primary": [
+      "hamstrings"
+    ],
+    "secondary": []
   },
   {
     "id": "calf-stretch-with-hands-against-wall",
@@ -1606,7 +1794,11 @@
     },
     "image": "/exercises/calf-stretch-with-hands-against-wall.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F0fe2d9056a63716ad7d205a0728f71df742cc5d23fc3588d1ea30f1e4e90728e.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/calf-stretch-with-hands-against-wall"
+    "source": "https://fitaiapp.com/ru/exercise/calf-stretch-with-hands-against-wall",
+    "primary": [
+      "calves"
+    ],
+    "secondary": []
   },
   {
     "id": "shoulder-stretch-behind-the-back",
@@ -1666,7 +1858,15 @@
     },
     "image": "/exercises/shoulder-stretch-behind-the-back.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F9f5ada46c58d45668a65c0872356f5c70edb09243071a6b91b3890a2024d53cb.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/shoulder-stretch-behind-the-back"
+    "source": "https://fitaiapp.com/ru/exercise/shoulder-stretch-behind-the-back",
+    "primary": [
+      "shoulders"
+    ],
+    "secondary": [
+      "lats",
+      "traps",
+      "triceps"
+    ]
   },
   {
     "id": "seated-chin-to-chest-stretch",
@@ -1719,7 +1919,11 @@
     },
     "image": "/exercises/seated-chin-to-chest-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2c8d2698c8c993cf69a52e79264e1793e5438c22e02bfc2d552e8c97dc5c11c3.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/seated-chin-to-chest-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/seated-chin-to-chest-stretch",
+    "primary": [
+      "traps"
+    ],
+    "secondary": []
   },
   {
     "id": "standing-abs-rotation-stretch",
@@ -1773,7 +1977,11 @@
     },
     "image": "/exercises/standing-abs-rotation-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fd8b22dfe8d428685dc405712cff48d04df47de6e86f8951bb980cfd37af74cc5.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/standing-abs-rotation-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/standing-abs-rotation-stretch",
+    "primary": [
+      "abs"
+    ],
+    "secondary": []
   },
   {
     "id": "kneeling-hip-flexor-stretch",
@@ -1826,7 +2034,11 @@
     },
     "image": "/exercises/kneeling-hip-flexor-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F26590abcc952008a93c88d0c697437093b167dc6759ae7c2aa61dc239ebd8b47.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kneeling-hip-flexor-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/kneeling-hip-flexor-stretch",
+    "primary": [
+      "quads"
+    ],
+    "secondary": []
   },
   {
     "id": "elbow-flexor-stretch",
@@ -1876,7 +2088,11 @@
     },
     "image": "/exercises/elbow-flexor-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ff582c6a0f377387171d8020dab4f450dbd9bc9c1e8a64ec50be258948a5be0d7.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/elbow-flexor-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/elbow-flexor-stretch",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
   },
   {
     "id": "overhead-triceps-stretch",
@@ -1930,7 +2146,11 @@
     },
     "image": "/exercises/overhead-triceps-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fdbc12d5b09e12fe8e3ed441f40e46e73442dbeb1599bf65b7ae2fba3a4123f3b.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/overhead-triceps-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/overhead-triceps-stretch",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": []
   },
   {
     "id": "standing-quadriceps-stretch",
@@ -1983,7 +2203,11 @@
     },
     "image": "/exercises/standing-quadriceps-stretch.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ffb2efcbbb87128b3766b5b25143309b89115b1750942bafbad2f459779f9caa4.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/standing-quadriceps-stretch"
+    "source": "https://fitaiapp.com/ru/exercise/standing-quadriceps-stretch",
+    "primary": [
+      "quads"
+    ],
+    "secondary": []
   },
   {
     "id": "dumbbell-romanian-deadlift",
@@ -2044,7 +2268,16 @@
     },
     "image": "/exercises/dumbbell-romanian-deadlift.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F86dd92c2cd1001ea3c00be91cc91aadeb9b4a9a2c00017627a6a69de0327626d.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-romanian-deadlift"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-romanian-deadlift",
+    "primary": [
+      "glutes",
+      "hamstrings",
+      "lats"
+    ],
+    "secondary": [
+      "calves",
+      "quads"
+    ]
   },
   {
     "id": "dumbbell-russian-twist",
@@ -2095,7 +2328,11 @@
     },
     "image": "/exercises/dumbbell-russian-twist.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F6e6d1dc29d22109a8ccfc3733b7c2916b14c2de0e27c21e392b184f06af36022.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-russian-twist"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-russian-twist",
+    "primary": [
+      "abs"
+    ],
+    "secondary": []
   },
   {
     "id": "kettlebell-russian-twist",
@@ -2148,7 +2385,11 @@
     },
     "image": "/exercises/kettlebell-russian-twist.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F637ff795d0c8132e88455e8b1693b99adae0b3d0806c83f524c2ea1b04bb8fbc.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-russian-twist"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-russian-twist",
+    "primary": [
+      "abs"
+    ],
+    "secondary": []
   },
   {
     "id": "kettlebell-wrist-curl",
@@ -2201,7 +2442,11 @@
     },
     "image": "/exercises/kettlebell-wrist-curl.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ff0413cf0afeefe4d111cb6183378d5b2ea4802aaf3a4b78baa67df53206b18a0.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-wrist-curl"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-wrist-curl",
+    "primary": [
+      "forearms"
+    ],
+    "secondary": []
   },
   {
     "id": "dumbbell-biceps-curl",
@@ -2256,7 +2501,13 @@
     },
     "image": "/exercises/dumbbell-biceps-curl.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F8638cca4dca6df7a06f35f80a2788d827e8714a1ce7d510105861b8ec9e2417d.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-biceps-curl"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-biceps-curl",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearms"
+    ]
   },
   {
     "id": "kettlebell-biceps-curl",
@@ -2309,7 +2560,11 @@
     },
     "image": "/exercises/kettlebell-biceps-curl.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Ffe0849e2be10c3841e7da8e13d52d89061f6e52ee774f17fe074c45fcea3ff37.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-biceps-curl"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-biceps-curl",
+    "primary": [
+      "biceps"
+    ],
+    "secondary": []
   },
   {
     "id": "dumbbell-skull-crusher-on-floor",
@@ -2362,7 +2617,11 @@
     },
     "image": "/exercises/dumbbell-skull-crusher-on-floor.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2130431d4130b75e82ed976739633e4c5356c82f7c87ee40f3edf381e2363771.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-skull-crusher-on-floor"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-skull-crusher-on-floor",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": []
   },
   {
     "id": "crunch-floor",
@@ -2416,7 +2675,11 @@
     },
     "image": "/exercises/crunch-floor.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F15fc28d6121109f5c1e94fd1e86b9df2cdcb746bb3f815255df0dc707183fbf3.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/crunch-floor"
+    "source": "https://fitaiapp.com/ru/exercise/crunch-floor",
+    "primary": [
+      "abs"
+    ],
+    "secondary": []
   },
   {
     "id": "kettlebell-deadlift",
@@ -2479,7 +2742,16 @@
     },
     "image": "/exercises/kettlebell-deadlift.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F1fe9284151aae3a566516384fc875a284e4158c902fb4b4f474d0cf784d77fd2.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-deadlift"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-deadlift",
+    "primary": [
+      "glutes",
+      "lats",
+      "quads"
+    ],
+    "secondary": [
+      "calves",
+      "hamstrings"
+    ]
   },
   {
     "id": "superman",
@@ -2534,7 +2806,14 @@
     },
     "image": "/exercises/superman.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fa20ddf3f4fc1e253bab4e364f2da657c9bae8b2a9501a40c31fbf72856ef8a3e.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/superman"
+    "source": "https://fitaiapp.com/ru/exercise/superman",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "glutes",
+      "hamstrings"
+    ]
   },
   {
     "id": "dumbbell-bent-over-row",
@@ -2595,7 +2874,16 @@
     },
     "image": "/exercises/dumbbell-bent-over-row.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fe1e95af19f30ef6193e518682c66f21db9df16cf297a1206eb13b4fbe4ad4f8b.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-bent-over-row"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-bent-over-row",
+    "primary": [
+      "lats",
+      "shoulders",
+      "traps"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms"
+    ]
   },
   {
     "id": "kettlebell-one-arm-row",
@@ -2660,7 +2948,17 @@
     },
     "image": "/exercises/kettlebell-one-arm-row.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc8cd4699376c1badb327a41dd8915a73f888f5455197dc6d204e27cbff00c80a.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-one-arm-row"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-one-arm-row",
+    "primary": [
+      "abs",
+      "lats",
+      "shoulders",
+      "traps"
+    ],
+    "secondary": [
+      "biceps",
+      "forearms"
+    ]
   },
   {
     "id": "dumbbell-shrug",
@@ -2713,7 +3011,11 @@
     },
     "image": "/exercises/dumbbell-shrug.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F6b831cb97109783b32f7fd9aaeae83407d4156bd48f4ddf455978368841dca55.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/dumbbell-shrug"
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-shrug",
+    "primary": [
+      "traps"
+    ],
+    "secondary": []
   },
   {
     "id": "kettlebell-shrug",
@@ -2765,6 +3067,10 @@
     },
     "image": "/exercises/kettlebell-shrug.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F6a6ffb9972d93ca52e1cb9077e16608a38749afa2049e8b3acd6efb086c28ba1.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/kettlebell-shrug"
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-shrug",
+    "primary": [
+      "traps"
+    ],
+    "secondary": []
   }
 ]

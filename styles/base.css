@@ -64,6 +64,13 @@ body {
   border-color: var(--border);
 }
 
+.task-status.is-recovering {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-main));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-style: dashed;
+}
+
 .task-status.is-resting {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-main));

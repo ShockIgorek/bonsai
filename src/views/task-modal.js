@@ -158,7 +158,7 @@ export function openAddTaskModal(folderName, onSaved) {
           Интервал, квота за период и минимальная частота — внутри.
         </div>
         <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-          <span id="task-recovery-summary">Отдых и восстановление</span>
+          <span id="task-recovery-summary">Примерное восстановление</span>
           <span aria-hidden="true">›</span>
         </button>
       </div>
@@ -598,7 +598,7 @@ export function openEditTaskModal(task, onSaved) {
           Интервал, квота за период и минимальная частота — внутри.
         </div>
         <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-          <span id="task-recovery-summary">Отдых и восстановление</span>
+          <span id="task-recovery-summary">Примерное восстановление</span>
           <span aria-hidden="true">›</span>
         </button>
       </div>

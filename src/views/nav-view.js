@@ -320,7 +320,8 @@ export function renderNavView() {
             const recovery = isFolder ? null : getTaskRecoveryState(child);
             const status = isFolder ? null : getTaskStatus(child, {
               hidden: hiddenForMood,
-              resting: !!(recovery && recovery.inRest)
+              resting: !!(recovery && recovery.inRest),
+              recovering: !!(recovery && recovery.multiplier < 1)
             });
             const statusLabel = status ? TASK_STATUS_LABELS[status] : '';
             const priorityOpacity = metricOpacity(priority);

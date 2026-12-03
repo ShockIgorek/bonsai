@@ -1,6 +1,4 @@
 import { getRecoveryState } from '../logic/recovery.js';
-import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
-import { getActivityHistogram } from './activity-store.js';
 
 const MIGRATION_KEY = 'bonsai-recovery-migration';
 const FORCED_KEY = 'bonsai-recovery-forced';
@@ -89,25 +87,8 @@ export function clearRecoveryMigrationDraft() {
 }
 
 
-let boundaryCache = { at: 0, minutes: 4 * 60 };
-
-export function getRecoveryBoundaryMinutes(now = Date.now()) {
-  if (now - boundaryCache.at < 60 * 1000) return boundaryCache.minutes;
-  const minutes = getEffectiveDayBoundaryMinutes(
-    getDayBoundarySettings(),
-    getActivityHistogram({ days: 30, bucketMinutes: 5 })
-  );
-  boundaryCache = { at: now, minutes };
-  return minutes;
-}
-
 export function getTaskRecoveryState(task, now = Date.now()) {
   if (!isRecoveryMigrationDone()) return null;
   if (!task || task.type !== 'cyclic') return null;
-
-  return getRecoveryState(task, {
-    now,
-    boundaryMinutes: getRecoveryBoundaryMinutes(now),
-    forcedAt: getForcedReturn(task.id)
-  });
+  return getRecoveryState(task, { now });
 }

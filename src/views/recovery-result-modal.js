@@ -14,9 +14,8 @@ export function openRecoveryResultModal({ task, state, onEdit }) {
   if (!task || !state) return null;
 
   const now = Date.now();
-  const returnAt = Number(state.returnAt) || now;
-  const fullWeightAt = Number(state.fullWeightAt) || returnAt;
-  const sameMoment = Math.abs(fullWeightAt - returnAt) < 60 * 1000;
+  const fullWeightAt = Number(state.fullWeightAt) || now;
+  const sameMoment = fullWeightAt <= now + 60 * 1000;
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
@@ -34,24 +33,23 @@ export function openRecoveryResultModal({ task, state, onEdit }) {
 
       <div class="modal-body">
         <div class="recovery-result-block">
-          <div class="recovery-result-label">Вернётся в колоду</div>
-          <div class="recovery-result-value">${formatShortDateTime(returnAt)}</div>
-          <div class="recovery-result-note">через ${formatCountdown(Math.max(0, returnAt - now))}</div>
+          <div class="recovery-result-label">После выполнения</div>
+          <div class="recovery-result-value">в конце колоды</div>
+          <div class="recovery-result-note">задача остаётся в колоде, но с нулевым приоритетом</div>
         </div>
 
         <div class="recovery-result-block">
-          <div class="recovery-result-label">Изначальный вес</div>
+          <div class="recovery-result-label">Получит исходный вес</div>
           <div class="recovery-result-value">${formatShortDateTime(fullWeightAt)}</div>
           <div class="recovery-result-note">
             ${sameMoment
-              ? 'сразу при возврате'
+              ? 'сразу после выполнения'
               : `через ${formatCountdown(Math.max(0, fullWeightAt - now))}`}
           </div>
         </div>
 
         <div style="font-size:12px; line-height:1.45; color:var(--text-muted);">
-          После возврата приоритет растёт постепенно: ${Math.round(state.minRestMinutes)} мин отдыха,
-          затем ${Math.round(state.recoveryMinutes)} мин до обычного веса.
+          Восстановление: ${Math.round(state.recoveryMinutes)} мин. Рейтинг растёт линейно от 0 до исходного.
         </div>
       </div>
 

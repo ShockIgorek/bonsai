@@ -1,8 +1,5 @@
 import {
-  getMinRestMinutes,
   getRecoveryMinutes,
-  getRefreshOnNextDay,
-  normalizeMinRestMinutes,
   normalizeRecoveryMinutes
 } from '../logic/recovery.js';
 import { formatInterval } from '../utils/format-time.js';
@@ -23,11 +20,10 @@ function toMinutes(value, unit) {
 }
 
 export function normalizeRecoveryDraft(task) {
-  const minRestMinutes = getMinRestMinutes(task);
   return {
-    minRestMinutes,
     recoveryMinutes: getRecoveryMinutes(task),
-    refreshOnNextDay: getRefreshOnNextDay(task)
+    minRestMinutes: 1,
+    refreshOnNextDay: false
   };
 }
 
@@ -36,49 +32,35 @@ export function openRecoverySettingsModal(initial, onSave) {
     ...normalizeRecoveryDraft(initial),
     ...(initial && typeof initial === 'object' ? initial : {})
   };
-  const minParts = splitMinutes(draft.minRestMinutes);
-  const recoveryParts = splitMinutes(draft.recoveryMinutes);
+  const parts = splitMinutes(draft.recoveryMinutes);
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
   overlay.innerHTML = `
     <div class="modal-card" style="max-width: 440px;">
       <div class="modal-header">
-        <h2 class="modal-title">Отдых и восстановление</h2>
+        <h2 class="modal-title">Примерное восстановление</h2>
         <button class="modal-close" type="button" data-action="close" aria-label="Закрыть">×</button>
       </div>
 
       <div class="modal-body">
-        <label class="input-label">Минимальный отдых</label>
-        <div style="display:flex; gap:8px;">
-          <input class="input-field" id="recovery-min-value" type="number" min="1" step="1" value="${minParts.value}" style="flex:1;" />
-          <select class="input-field" id="recovery-min-unit" style="width:130px;">
-            <option value="minutes" ${minParts.unit === 'minutes' ? 'selected' : ''}>минут</option>
-            <option value="hours" ${minParts.unit === 'hours' ? 'selected' : ''}>часов</option>
-            <option value="days" ${minParts.unit === 'days' ? 'selected' : ''}>дней</option>
-          </select>
-        </div>
-        <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
-          Пока идёт отдых, задача не показывается в основной колоде.
+        <div style="font-size:13px; line-height:1.45; color:var(--text-secondary);">
+          После выполнения задача остаётся в колоде, уходит в конец и плавно
+          поднимается до обычного веса за это время.
         </div>
 
-        <label class="input-label">Примерное восстановление</label>
         <div style="display:flex; gap:8px;">
-          <input class="input-field" id="recovery-soft-value" type="number" min="1" step="1" value="${recoveryParts.value}" style="flex:1;" />
-          <select class="input-field" id="recovery-soft-unit" style="width:130px;">
-            <option value="minutes" ${recoveryParts.unit === 'minutes' ? 'selected' : ''}>минут</option>
-            <option value="hours" ${recoveryParts.unit === 'hours' ? 'selected' : ''}>часов</option>
-            <option value="days" ${recoveryParts.unit === 'days' ? 'selected' : ''}>дней</option>
+          <input class="input-field" id="recovery-soft-value" type="number" min="1" step="1" value="${parts.value}" style="flex:1;" />
+          <select class="input-field" id="recovery-soft-unit" style="width:140px;">
+            <option value="minutes" ${parts.unit === 'minutes' ? 'selected' : ''}>минут</option>
+            <option value="hours" ${parts.unit === 'hours' ? 'selected' : ''}>часов</option>
+            <option value="days" ${parts.unit === 'days' ? 'selected' : ''}>дней</option>
           </select>
         </div>
-        <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
-          После отдыха приоритет растёт плавно, без резкого возврата наверх.
-        </div>
 
-        <label style="display:flex; gap:9px; align-items:flex-start; font-size:13px; color:var(--text-main);">
-          <input id="recovery-next-day" type="checkbox" ${draft.refreshOnNextDay ? 'checked' : ''} style="margin-top:3px;" />
-          <span>Обновлять на следующий день</span>
-        </label>
+        <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
+          Минимум — 1 минута. Это не расписание, а скорость возврата приоритета.
+        </div>
       </div>
 
       <div class="modal-footer completion-footer">
@@ -98,28 +80,20 @@ export function openRecoverySettingsModal(initial, onSave) {
   });
 
   overlay.querySelector('[data-action="save"]').addEventListener('click', () => {
-    const minRestMinutes = toMinutes(
-      overlay.querySelector('#recovery-min-value').value,
-      overlay.querySelector('#recovery-min-unit').value
-    );
     const recoveryMinutes = toMinutes(
       overlay.querySelector('#recovery-soft-value').value,
       overlay.querySelector('#recovery-soft-unit').value
     );
 
-    if (minRestMinutes < 1) {
-      alert('Минимальный отдых должен быть хотя бы 1 минута.');
-      return;
-    }
-    if (recoveryMinutes < minRestMinutes) {
-      alert('Примерное восстановление не может быть меньше минимального отдыха.');
+    if (recoveryMinutes < 1) {
+      alert('Восстановление должно быть хотя бы 1 минута.');
       return;
     }
 
     const result = {
-      minRestMinutes: normalizeMinRestMinutes(minRestMinutes),
-      recoveryMinutes: normalizeRecoveryMinutes(recoveryMinutes, minRestMinutes),
-      refreshOnNextDay: overlay.querySelector('#recovery-next-day').checked
+      minRestMinutes: 1,
+      recoveryMinutes: normalizeRecoveryMinutes(recoveryMinutes),
+      refreshOnNextDay: false
     };
     close();
     if (typeof onSave === 'function') onSave(result);
@@ -127,7 +101,6 @@ export function openRecoverySettingsModal(initial, onSave) {
 }
 
 export function recoverySummary(draft) {
-  const min = Math.max(1, Number(draft && draft.minRestMinutes) || 1440);
-  const recovery = Math.max(min, Number(draft && draft.recoveryMinutes) || min);
-  return `отдых ${formatInterval(min)} · восстановление ${formatInterval(recovery)}`;
+  const recovery = Math.max(1, Number(draft && draft.recoveryMinutes) || 24 * 60);
+  return `восстановление ${formatInterval(recovery)}`;
 }

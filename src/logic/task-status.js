@@ -8,14 +8,16 @@ export const TASK_STATUS_LABELS = {
   queued: 'в очереди',
   done: 'завершена',
   hidden: 'скрытая',
-  resting: 'в отбое'
+  resting: 'в отбое',
+  recovering: 'восстановление'
 };
 
-export function resolveTaskStatus(task, { hidden = false, timer = null, now = Date.now(), resting = false } = {}) {
+export function resolveTaskStatus(task, { hidden = false, timer = null, now = Date.now(), resting = false, recovering = false } = {}) {
   if (timer && !timer.isPaused) return 'working';
   if (timer && timer.isPaused) return 'paused';
   if (hidden) return 'hidden';
   if (resting) return 'resting';
+  if (recovering) return 'recovering';
 
   const quota = getQuota(task);
   if (quota) {

@@ -18,9 +18,7 @@ import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logi
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { getRecoveryState } from '../logic/recovery.js';
-import { isRecoveryMigrationDone, getForcedReturn } from '../data/recovery-store.js';
-import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
-import { getActivityHistogram } from '../data/activity-store.js';
+import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import { appendActivity } from '../data/activity-store.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import {
@@ -709,40 +707,18 @@ export function renderTinderView() {
   let connectionBoosts = new Map();
   let connectionGraph = buildConnectionGraph([], { now: Date.now() });
   const recoveryEnabled = isRecoveryMigrationDone();
-  const dayBoundaryMinutes = getEffectiveDayBoundaryMinutes(
-    getDayBoundarySettings(),
-    getActivityHistogram({ days: 30, bucketMinutes: 5 })
-  );
   let recoveryStates = new Map();
-  let restingTasks = [];
 
   function collectLeaves() {
     const result = [];
     const now = Date.now();
     recoveryStates = new Map();
-    restingTasks = [];
 
     nav.byId.forEach(node => {
       if (!node.isLeaf || isTaskHiddenForMood(activeMoodId, node.id)) return;
 
       if (recoveryEnabled && node.type === 'cyclic') {
-        const state = getRecoveryState(node, {
-          now,
-          boundaryMinutes: dayBoundaryMinutes,
-          forcedAt: getForcedReturn(node.id)
-        });
-        recoveryStates.set(node.id, state);
-
-        if (state.inRest) {
-          restingTasks.push({
-            id: node.id,
-            name: node.name,
-            path: node.path.slice(1, -1).join(' / '),
-            returnAt: state.returnAt,
-            importance: priorityResolver.resolve(node.id)
-          });
-          return;
-        }
+        recoveryStates.set(node.id, getRecoveryState(node, { now }));
       }
 
       result.push(node);
@@ -900,11 +876,7 @@ export function renderTinderView() {
     const node = findNodeById(tree, taskId);
     if (!node) return;
 
-    const state = getRecoveryState(node, {
-      now: Date.now(),
-      boundaryMinutes: dayBoundaryMinutes,
-      forcedAt: getForcedReturn(taskId)
-    });
+    const state = getRecoveryState(node, { now: Date.now() });
     if (!state.lastCompletionAt) return;
 
     import('./recovery-result-modal.js').then(({ openRecoveryResultModal }) => {
@@ -1040,7 +1012,7 @@ export function renderTinderView() {
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
     const taskStatus = recovery
-      ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : 'queued'))
+      ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : (recovery.multiplier < 1 ? 'recovering' : 'queued')))
       : getTaskStatus(leaf, { timer: taskTimer });
     const taskStatusLabel = TASK_STATUS_LABELS[taskStatus];
     const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
@@ -1129,10 +1101,6 @@ export function renderTinderView() {
           value: `реальных: ${timeSummary.actualCount} · предположений: ${timeSummary.subjectiveCount}`
         },
         ...(recovery ? [
-          {
-            label: 'Минимальный отдых',
-            value: `${Math.round(recovery.minRestMinutes)} мин`
-          },
           {
             label: 'Восстановление',
             value: `${Math.round(recovery.recoveryMinutes)} мин · ×${recovery.multiplier.toFixed(2)}`
@@ -1403,12 +1371,6 @@ export function renderTinderView() {
                 Создать задачу
               </button>
 
-              ${restingTasks.length ? `
-                <button id="virtual-resting" type="button" style="width: 100%; max-width: 260px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--accent); padding: 12px 20px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">
-                  Отбой: ${restingTasks.length}
-                </button>
-              ` : ''}
-
               ${isFinishCard && hasTasks ? `
                 <button id="virtual-restart" type="button" style="width: 100%; max-width: 260px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">
                   Вернуться в начало
@@ -1631,11 +1593,6 @@ export function renderTinderView() {
       `;
 
       main.querySelector('#virtual-create')?.addEventListener('click', openCreatePanel);
-      main.querySelector('#virtual-resting')?.addEventListener('click', () => {
-        import('./recovery-view.js').then(module => module.openRecoveryView(restingTasks, {
-          onReturn: () => render()
-        }));
-      });
       main.querySelector('#virtual-restart')?.addEventListener('click', () => {
         currentIndex = 0;
         render();

@@ -226,7 +226,8 @@ export function renderListView() {
     const status = getTaskStatus(task, {
       hidden: task.hidden,
       timer: visual.timer,
-      resting: visual.isResting
+      resting: visual.isResting,
+      recovering: !!(visual.recovery && visual.recovery.multiplier < 1)
     });
     const statusLabel = TASK_STATUS_LABELS[status];
     const tinderDisabled = task.hidden ? 'disabled' : '';

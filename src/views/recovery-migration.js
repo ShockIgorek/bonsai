@@ -11,8 +11,7 @@ import { getQuotaSummary } from '../logic/task-schedule.js';
 import { formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 
-const DEFAULT_MIN_REST = 24 * 60;
-const DEFAULT_RECOVERY = 48 * 60;
+const DEFAULT_RECOVERY = 24 * 60;
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -32,7 +31,7 @@ function collectScheduleTasks(tree) {
     const nextPath = [...path, node.name];
     const isLeaf = !node.children || node.children.length === 0;
 
-    if (isLeaf && (node.interval || node.quota) && !node.minRestMinutes) {
+    if (isLeaf && (node.interval || node.quota) && !node.recoveryMinutes) {
       result.push({
         id: String(node.id),
         name: node.name,
@@ -55,7 +54,7 @@ function collectScheduleTasks(tree) {
 }
 
 function splitMinutes(minutes) {
-  const value = Math.max(1, Math.round(Number(minutes) || DEFAULT_MIN_REST));
+  const value = Math.max(1, Math.round(Number(minutes) || DEFAULT_RECOVERY));
   if (value % 1440 === 0) return { value: value / 1440, unit: 'days' };
   if (value % 60 === 0) return { value: value / 60, unit: 'hours' };
   return { value, unit: 'minutes' };
@@ -86,12 +85,9 @@ function applyValues(tree, values) {
     if (!node || typeof node !== 'object') return;
     const value = values[String(node.id)];
     if (value) {
-      node.minRestMinutes = Math.max(1, Math.round(Number(value.minRestMinutes) || DEFAULT_MIN_REST));
-      node.recoveryMinutes = Math.max(
-        node.minRestMinutes,
-        Math.round(Number(value.recoveryMinutes) || DEFAULT_RECOVERY)
-      );
-      node.refreshOnNextDay = value.refreshOnNextDay !== false;
+      node.minRestMinutes = 1;
+      node.recoveryMinutes = Math.max(1, Math.round(Number(value.recoveryMinutes) || DEFAULT_RECOVERY));
+      node.refreshOnNextDay = false;
       node.recoveryMigratedAt = Date.now();
       changed += 1;
     }
@@ -136,9 +132,9 @@ export function openRecoveryMigration(onDone) {
   for (const task of tasks) {
     if (values[task.id]) continue;
     values[task.id] = {
-      minRestMinutes: DEFAULT_MIN_REST,
+      minRestMinutes: 1,
       recoveryMinutes: DEFAULT_RECOVERY,
-      refreshOnNextDay: true
+      refreshOnNextDay: false
     };
   }
 
@@ -154,7 +150,6 @@ export function openRecoveryMigration(onDone) {
   function render() {
     const task = tasks[index];
     const current = currentValues();
-    const minParts = splitMinutes(current.minRestMinutes);
     const recoveryParts = splitMinutes(current.recoveryMinutes);
     const lastText = task.lastCompletedAt
       ? formatShortDateTime(task.lastCompletedAt)
@@ -194,16 +189,6 @@ export function openRecoveryMigration(onDone) {
           Было: ${escapeHtml(oldScheduleText(task))}
         </div>
 
-        <label class="input-label">Минимальный отдых</label>
-        <div style="display:flex; gap:8px;">
-          <input class="input-field" id="recovery-min-value" type="number" min="1" step="1" value="${minParts.value}" style="flex:1;" />
-          <select class="input-field" id="recovery-min-unit" style="width:130px;">
-            <option value="minutes" ${minParts.unit === 'minutes' ? 'selected' : ''}>минут</option>
-            <option value="hours" ${minParts.unit === 'hours' ? 'selected' : ''}>часов</option>
-            <option value="days" ${minParts.unit === 'days' ? 'selected' : ''}>дней</option>
-          </select>
-        </div>
-
         <label class="input-label">Примерное восстановление</label>
         <div style="display:flex; gap:8px;">
           <input class="input-field" id="recovery-soft-value" type="number" min="1" step="1" value="${recoveryParts.value}" style="flex:1;" />
@@ -214,13 +199,8 @@ export function openRecoveryMigration(onDone) {
           </select>
         </div>
         <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
-          После минимального отдыха задача вернётся с низким приоритетом и будет плавно подниматься до обычного.
+          Задача останется в колоде, уйдёт в конец и плавно поднимется до обычного веса.
         </div>
-
-        <label style="display:flex; gap:9px; align-items:flex-start; font-size:13px; color:var(--text-main);">
-          <input id="recovery-next-day" type="checkbox" ${current.refreshOnNextDay ? 'checked' : ''} style="margin-top:3px;" />
-          <span>Обновлять на следующий день</span>
-        </label>
 
         <div style="display:flex; gap:10px; margin-top:auto;">
           <button class="btn-save" type="button" data-action="prev" style="flex:1; background:var(--bg-panel); color:var(--text-main); border:1px solid var(--border);" ${index === 0 ? 'disabled' : ''}>Назад</button>
@@ -237,24 +217,20 @@ export function openRecoveryMigration(onDone) {
 
   function readCurrent() {
     const task = tasks[index];
-    const minValue = screen.querySelector('#recovery-min-value').value;
-    const minUnit = screen.querySelector('#recovery-min-unit').value;
     const softValue = screen.querySelector('#recovery-soft-value').value;
     const softUnit = screen.querySelector('#recovery-soft-unit').value;
-    const refreshOnNextDay = screen.querySelector('#recovery-next-day').checked;
-    const minRestMinutes = toMinutes(minValue, minUnit);
     const recoveryMinutes = toMinutes(softValue, softUnit);
 
-    if (minRestMinutes < 1) {
-      alert('Минимальный отдых должен быть хотя бы 1 минута.');
-      return false;
-    }
-    if (recoveryMinutes < minRestMinutes) {
-      alert('Примерное восстановление не может быть меньше минимального отдыха.');
+    if (recoveryMinutes < 1) {
+      alert('Восстановление должно быть хотя бы 1 минута.');
       return false;
     }
 
-    values[task.id] = { minRestMinutes, recoveryMinutes, refreshOnNextDay };
+    values[task.id] = {
+      minRestMinutes: 1,
+      recoveryMinutes,
+      refreshOnNextDay: false
+    };
     return true;
   }
 

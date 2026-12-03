@@ -1992,10 +1992,53 @@ export function renderTinderView() {
     let wasBonus = isBonus;
     let wasQuotaState = quotaState;
 
+    const updateRecoveryVisuals = () => {
+      const current = leaves[currentIndex];
+      if (!current) return;
+
+      const deferral = getDeferral(current.id);
+      const recovery = getRecoveryState(current, { now: Date.now() });
+      const multiplier = deferral ? deferral.multiplier : recovery.multiplier;
+      const opacity = multiplier < 1
+        ? 0.3 + 0.7 * Math.pow(multiplier, 1.4)
+        : 1;
+
+      const photo = main.querySelector('#tinder-photo');
+      if (photo) {
+        const base = photo.classList.contains('tinder-photo-canvas') ? 1 : 0.3;
+        photo.style.opacity = String(base * opacity);
+      }
+
+      const text = main.querySelector('#tinder-text');
+      if (text) text.style.opacity = String(opacity);
+
+      const metrics = main.querySelector('#tinder-metrics');
+      if (metrics) metrics.style.opacity = String(opacity);
+
+      const links = main.querySelectorAll('.tinder-connection-links');
+      links.forEach(link => {
+        link.style.opacity = String(opacity);
+      });
+
+      const ratingEl = main.querySelector('#tinder-rating-value');
+      if (ratingEl) {
+        const effective = rating.base * multiplier;
+        ratingEl.textContent = effective.toFixed(1);
+        applyMetricStyle(ratingEl, effective);
+        const button = ratingEl.closest('.tinder-rating');
+        if (button) {
+          button.setAttribute('aria-label', `Рейтинг ${effective.toFixed(1)} из 10. Показать разбор`);
+        }
+      }
+    };
+
     const tick = () => {
       const current = leaves[currentIndex];
       if (!current || current.type !== 'cyclic') return;
-      if (recoveryEnabled && recoveryStates.has(current.id)) return;
+      if (deferralStates.has(current.id) || recoveryStates.has(current.id)) {
+        updateRecoveryVisuals();
+        return;
+      }
 
       if (isQuotaTask(current)) {
         const now = Date.now();

@@ -224,7 +224,7 @@
   position: relative;
   width: 100%;
   max-width: 220px;
-  aspect-ratio: 220 / 440;
+  aspect-ratio: 184 / 350;
   --muscle-tone: var(--accent);
 }
 
@@ -240,20 +240,21 @@
 }
 
 .muscle-anatomy-image {
-  opacity: 0.92;
+  opacity: 0.85;
   pointer-events: none;
 }
 
-.muscle-head-cover path {
+.muscle-head path {
   fill: var(--bg-panel);
-  stroke: var(--border);
-  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--text-main) 18%, transparent);
+  stroke-width: 0.35;
+  pointer-events: none;
 }
 
-.muscle-segment {
+.muscle-segment path {
   fill: transparent;
-  stroke: color-mix(in srgb, var(--text-main) 16%, transparent);
-  stroke-width: 0.7;
+  stroke: color-mix(in srgb, var(--text-main) 20%, transparent);
+  stroke-width: 0.45;
   stroke-linejoin: round;
   transition: fill 0.18s, stroke 0.18s, filter 0.18s;
 }
@@ -262,25 +263,25 @@
   cursor: pointer;
 }
 
-.muscle-map.is-interactive .muscle-segment:hover,
-.muscle-map.is-interactive .muscle-segment:focus-visible {
+.muscle-map.is-interactive .muscle-segment:hover path,
+.muscle-map.is-interactive .muscle-segment:focus-visible path {
   stroke: var(--muscle-tone);
-  stroke-width: 1.4;
+  stroke-width: 0.9;
   outline: none;
 }
 
-.muscle-segment[data-intensity="1"] {
-  fill: color-mix(in srgb, var(--muscle-tone) 34%, transparent);
-  stroke: color-mix(in srgb, var(--muscle-tone) 55%, transparent);
+.muscle-segment[data-intensity="1"] path {
+  fill: color-mix(in srgb, var(--muscle-tone) 58%, transparent);
+  stroke: color-mix(in srgb, var(--muscle-tone) 72%, transparent);
 }
 
-.muscle-segment[data-intensity="2"] {
-  fill: color-mix(in srgb, var(--muscle-tone) 56%, transparent);
-  stroke: color-mix(in srgb, var(--muscle-tone) 75%, transparent);
-}
-
-.muscle-segment[data-intensity="3"] {
+.muscle-segment[data-intensity="2"] path {
   fill: color-mix(in srgb, var(--muscle-tone) 78%, transparent);
+  stroke: color-mix(in srgb, var(--muscle-tone) 88%, transparent);
+}
+
+.muscle-segment[data-intensity="3"] path {
+  fill: color-mix(in srgb, var(--muscle-tone) 92%, transparent);
   stroke: var(--muscle-tone);
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--muscle-tone) 45%, transparent));
 }

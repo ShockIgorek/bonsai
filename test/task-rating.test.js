@@ -145,7 +145,7 @@ test('rating breakdown shows formula, time and modifiers', () => {
   });
 
   assert.ok(html.includes('Почему такой рейтинг?'));
-  assert.ok(html.includes('6.7'));
+  assert.ok(html.includes('6.70'));
   assert.ok(html.includes('Что повлияло на цифру'));
   assert.ok(html.includes('Сейчас выше: важное, короткое, простое.'));
   assert.ok(html.includes('Это не универсальное правило'));
@@ -246,7 +246,7 @@ test('rating modal shows current weight and base weight during recovery', () => 
     facts: []
   });
 
-  assert.ok(html.includes('3.4'));
-  assert.ok(html.includes('Базовый 6.7'));
+  assert.ok(html.includes('3.35'));
+  assert.ok(html.includes('Базовый 6.70'));
   assert.ok(html.includes('восстановление ×0.50'));
 });

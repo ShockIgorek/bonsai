@@ -1278,8 +1278,8 @@ export function renderTinderView() {
 
           <!-- Единый рейтинг: по нажатию раскрывается формула -->
           <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 22px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
-            <button id="tinder-rating" class="tinder-rating" type="button" title="Почему такой рейтинг?" aria-label="Рейтинг ${(rating.base * recoveryMultiplier).toFixed(1)} из 10. Показать разбор">
-              <span id="tinder-rating-value" class="tinder-rating-value">${(rating.base * recoveryMultiplier).toFixed(1)}</span>
+            <button id="tinder-rating" class="tinder-rating" type="button" title="Почему такой рейтинг?" aria-label="Рейтинг ${(rating.base * recoveryMultiplier).toFixed(2)} из 10. Показать разбор">
+              <span id="tinder-rating-value" class="tinder-rating-value">${(rating.base * recoveryMultiplier).toFixed(2)}</span>
               <span class="tinder-rating-line">
                 <span class="tinder-rating-label">рейтинг</span>
                 <span class="tinder-rating-hint">${ICONS.help}</span>
@@ -2023,11 +2023,11 @@ export function renderTinderView() {
       const ratingEl = main.querySelector('#tinder-rating-value');
       if (ratingEl) {
         const effective = rating.base * multiplier;
-        ratingEl.textContent = effective.toFixed(1);
+        ratingEl.textContent = effective.toFixed(2);
         applyMetricStyle(ratingEl, effective);
         const button = ratingEl.closest('.tinder-rating');
         if (button) {
-          button.setAttribute('aria-label', `Рейтинг ${effective.toFixed(1)} из 10. Показать разбор`);
+          button.setAttribute('aria-label', `Рейтинг ${effective.toFixed(2)} из 10. Показать разбор`);
         }
       }
     };

@@ -4,12 +4,6 @@ import { renderMuscleMap, muscleLabel } from './muscle-map.js';
 import { renderExercisesView } from './exercises-view.js';
 import { renderTrainingSession } from './training-session.js';
 
-const PLANNED_MUSCLES = {
-  chest: 3,
-  triceps: 2,
-  shoulders: 1
-};
-
 const SLEEP_CHOICES = [6, 7, 7.5, 8, 9];
 
 const READINESS_OPTIONS = [
@@ -114,18 +108,6 @@ export function renderCheckinMarkup(state) {
       ${stepDots(step)}
 
       <section class="training-step" data-step-panel="1" ${step === 1 ? '' : 'hidden'}>
-        <div class="training-plan-card">
-          <div class="training-plan-copy">
-            <div class="training-plan-label">План на сегодня</div>
-            <div class="training-plan-title">Грудь</div>
-            <div class="training-plan-note">Отжимания · брусья · гиря</div>
-          </div>
-          <div class="training-plan-maps">
-            ${renderMuscleMap({ side: 'front', intensities: PLANNED_MUSCLES, tone: 'planned', interactive: false })}
-            ${renderMuscleMap({ side: 'back', intensities: PLANNED_MUSCLES, tone: 'planned', interactive: false })}
-          </div>
-        </div>
-
         <div class="training-card">
           <div class="training-card-head">
             <div class="training-card-title">Сон</div>

@@ -41,7 +41,7 @@
   padding: 7px 11px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--bg-panel);
+  background: #f2f4f6;
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 11px;
@@ -67,7 +67,7 @@
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--bg-panel);
+  background: #f2f4f6;
   cursor: pointer;
   outline: none;
 }
@@ -86,7 +86,7 @@
   justify-content: center;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--bg-panel);
+  background: #f2f4f6;
 }
 
 .exercise-cover img {
@@ -193,7 +193,7 @@
   margin-bottom: 12px;
   border-radius: 16px;
   overflow: hidden;
-  background: var(--bg-panel);
+  background: #f2f4f6;
 }
 
 .exercise-detail-cover img {
@@ -214,7 +214,7 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--bg-panel);
+  background: #f2f4f6;
 }
 
 .exercise-detail-label {

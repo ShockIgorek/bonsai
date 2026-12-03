@@ -7,7 +7,7 @@ export const SESSION_MODES = {
     id: 'strength',
     label: 'Сила',
     hint: '2 обязательных подхода, отдых 2,5–5 мин',
-    restMin: 150,
+    restMin: 5, // TODO: вернуть 150 перед реальным тестом
     restMax: 300,
     requiredSets: 2,
     maxSets: 5
@@ -16,7 +16,7 @@ export const SESSION_MODES = {
     id: 'mass',
     label: 'Масса',
     hint: '2 обязательных подхода, отдых 1,5–3 мин',
-    restMin: 90,
+    restMin: 5, // TODO: вернуть 90 перед реальным тестом
     restMax: 180,
     requiredSets: 2,
     maxSets: 5
@@ -25,7 +25,7 @@ export const SESSION_MODES = {
     id: 'cardio',
     label: 'Кардио',
     hint: 'Короткий отдых 30 с – 1,5 мин',
-    restMin: 30,
+    restMin: 5, // TODO: вернуть 30 перед реальным тестом
     restMax: 90,
     requiredSets: 2,
     maxSets: 5

@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DB = path.join(ROOT, 'src/data/exercises.json');
-const PANEL = [17, 19, 24]; // #111318, фон панели Dojo
+const PANEL = [238, 241, 245]; // #eef1f4, светлая фотопанель
 const ACCENT = [255, 77, 0];
 const SIZE = 400;
 
@@ -118,6 +118,40 @@ function encodePNG({ width, height, data }) {
   ]);
 }
 
+function backgroundMask(data, width, height) {
+  const mask = new Uint8Array(width * height);
+  const queue = [];
+  const isBackground = (x, y) => {
+    const i = (y * width + x) * 4;
+    return Math.min(data[i], data[i + 1], data[i + 2]) >= 252;
+  };
+  const push = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const index = y * width + x;
+    if (mask[index] || !isBackground(x, y)) return;
+    mask[index] = 1;
+    queue.push(index);
+  };
+  for (let x = 0; x < width; x += 1) {
+    push(x, 0);
+    push(x, height - 1);
+  }
+  for (let y = 0; y < height; y += 1) {
+    push(0, y);
+    push(width - 1, y);
+  }
+  while (queue.length) {
+    const index = queue.pop();
+    const x = index % width;
+    const y = (index - x) / width;
+    push(x + 1, y);
+    push(x - 1, y);
+    push(x, y + 1);
+    push(x, y - 1);
+  }
+  return mask;
+}
+
 function samplePixel(data, width, height, x, y) {
   const cx = Math.max(0, Math.min(width - 1, x));
   const cy = Math.max(0, Math.min(height - 1, y));
@@ -129,13 +163,13 @@ function samplePixel(data, width, height, x, y) {
   const fy = cy - y0;
   const pixel = (px, py) => {
     const i = (py * width + px) * 4;
-    return [data[i], data[i + 1], data[i + 2]];
+    return [data[i], data[i + 1], data[i + 2], data[i + 3]];
   };
   const a = pixel(x0, y0);
   const b = pixel(x1, y0);
   const c = pixel(x0, y1);
   const d = pixel(x1, y1);
-  return [0, 1, 2].map(channel => (
+  return [0, 1, 2, 3].map(channel => (
     a[channel] * (1 - fx) * (1 - fy)
     + b[channel] * fx * (1 - fy)
     + c[channel] * (1 - fx) * fy
@@ -164,6 +198,13 @@ function processImage(source) {
 
   if (maxX < 0) return source;
 
+  const mask = backgroundMask(data, width, height);
+  const isBackground = (x, y) => {
+    const px = Math.max(0, Math.min(width - 1, Math.floor(x)));
+    const py = Math.max(0, Math.min(height - 1, Math.floor(y)));
+    return mask[py * width + px] === 1;
+  };
+
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
   const side = Math.max(maxX - minX, maxY - minY) * 1.1;
@@ -175,13 +216,17 @@ function processImage(source) {
     for (let x = 0; x < SIZE; x += 1) {
       const sx = startX + (x / SIZE) * side;
       const sy = startY + (y / SIZE) * side;
-      let [r, g, b] = samplePixel(data, width, height, sx, sy);
+      const [sourceR, sourceG, sourceB, sourceA] = samplePixel(data, width, height, sx, sy);
+      const alpha = sourceA / 255;
+      let r = sourceR * alpha + 255 * (1 - alpha);
+      let g = sourceG * alpha + 255 * (1 - alpha);
+      let b = sourceB * alpha + 255 * (1 - alpha);
 
-      const min = Math.min(r, g, b);
-      const ink = Math.max(0, Math.min(1, (248 - min) / 30));
-      r = PANEL[0] * (1 - ink) + r * ink;
-      g = PANEL[1] * (1 - ink) + g * ink;
-      b = PANEL[2] * (1 - ink) + b * ink;
+      if (isBackground(sx, sy)) {
+        r = PANEL[0];
+        g = PANEL[1];
+        b = PANEL[2];
+      }
 
       if (r > g + 25 && r > b + 25) {
         r = r * 0.25 + ACCENT[0] * 0.75;

@@ -145,7 +145,7 @@ export function renderTrainingSession(options = {}) {
       primary.textContent = ready ? 'Начать подход' : `Отдых ${formatTime(min - elapsed)}`;
     }
     const next = root.querySelector('#session-next-exercise');
-    if (next) next.disabled = elapsed < min;
+    if (next) next.disabled = false;
   }
 
   function stepDots(step) {
@@ -367,8 +367,8 @@ export function renderTrainingSession(options = {}) {
               ${stepper('reps', inputs.reps, 1, 'повторы')}
               ${stepper('weight', inputs.weight, 2.5, 'кг')}
             </div>
-            <button type="button" class="set-primary" id="session-next-set" disabled>Отдых ${formatTime(limit.restMin * 1000)}</button>
-            ${canSwitch ? '<button type="button" class="set-secondary" id="session-next-exercise" disabled>Следующее упражнение</button>' : ''}
+            ${count < limit.maxSets ? `<button type="button" class="set-primary" id="session-next-set" disabled>Отдых ${formatTime(limit.restMin * 1000)}</button>` : ''}
+            ${canSwitch ? '<button type="button" class="set-secondary" id="session-next-exercise">Следующее упражнение</button>' : ''}
           ` : ''}
         </div>
       </div>

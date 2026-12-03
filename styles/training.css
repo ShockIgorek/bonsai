@@ -50,53 +50,11 @@
   cursor: pointer;
 }
 
-.training-plan-card {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--bg-panel);
-  box-shadow: var(--shadow);
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
-  margin-bottom: 12px;
-  overflow: hidden;
-}
 
-.training-plan-label {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
 
-.training-plan-title {
-  margin-top: 3px;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.2;
-}
 
-.training-plan-note {
-  margin-top: 3px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
 
-.training-plan-maps {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  flex-shrink: 0;
-}
 
-.training-plan-maps .muscle-map {
-  width: 64px;
-  flex: 0 0 auto;
-  align-self: flex-start;
-}
 
 .training-plan-maps .muscle-side-label {
   font-size: 7px;
@@ -759,10 +717,6 @@
   .training-plan-card {
     align-items: flex-start;
   }
-
-  .training-plan-maps .muscle-map {
-    width: 54px;
-  }
 }
 
 .session-view {
@@ -1042,7 +996,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1106,7 +1060,7 @@
   position: relative;
   flex: 0 0 54%;
   min-height: 0;
-  background: var(--bg-panel);
+  background: #f2f4f6;
 }
 
 .deck-cover::after {

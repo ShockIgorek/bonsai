@@ -2,6 +2,7 @@ import { getActiveActivity, setActiveActivity } from '../data/activities-store.j
 import { getTrainingCheckin, saveTrainingCheckin } from '../data/training-store.js';
 import { renderMuscleMap, muscleLabel } from './muscle-map.js';
 import { renderExercisesView } from './exercises-view.js';
+import { renderTrainingSession } from './training-session.js';
 
 const PLANNED_MUSCLES = {
   chest: 3,
@@ -525,8 +526,12 @@ export function renderTrainingView() {
 
     main.querySelector('#training-start')?.addEventListener('click', () => {
       persist();
-      const note = main.querySelector('#training-note');
-      if (note) note.textContent = 'Чек-ин сохранён. Разминка и сессия — следующий шаг.';
+      renderTrainingSession({
+        onExit: () => {
+          screen = 'checkin';
+          render();
+        }
+      });
     });
 
     main.querySelector('#training-exercises')?.addEventListener('click', () => {

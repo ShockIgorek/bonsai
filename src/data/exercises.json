@@ -216,6 +216,102 @@
     }
   },
   {
+    "id": "kettlebell-one-arm-clean-and-jerk",
+    "name": "Взятие гири на грудь и толчок одной рукой",
+    "aliases": [
+      "Толчок гири одной рукой",
+      "Взятие и толчок гири одной рукой",
+      "Лонг-цикл с гирей"
+    ],
+    "level": 4,
+    "levelLabel": "Продвинутый",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "При взятии гиря должна обогнуть кисть, а не перевернуться через неё. Продевай руку в рукоять, когда гиря достигает груди, чтобы не ударить предплечье.",
+    "steps": [
+      "Встань, поставив стопы на ширине таза, и держи одну гирю одной рукой между ног.",
+      "Отведи таз назад, слегка согнув колени, и позволь гире уйти назад между бёдрами.",
+      "Подай таз вперёд и направь гирю близко к корпусу в положение у плеча, на предплечье и груди.",
+      "Слегка присядь, затем мощно выпрями ноги, направляя гирю вверх.",
+      "Снова согни колени, поймай гирю на прямой руке и выпрямись.",
+      "Опусти гирю к плечу, затем отведи таз назад, пока она возвращается между ног.",
+      "Выполни заданное число повторений одной стороной, затем смени руку."
+    ],
+    "mistakes": [
+      {
+        "text": "Выжимаешь вместо толчка",
+        "fix": "Толкни гирю ногами и поймай её под собой, прежде чем выпрямиться."
+      },
+      {
+        "text": "Поясница прогибается над головой",
+        "fix": "Держи рёбра над тазом."
+      }
+    ],
+    "cues": [
+      "Держи гирю близко",
+      "Подсядь, вытолкни, поймай",
+      "Выпрямись под гирей"
+    ],
+    "muscles": {
+      "abs": 1,
+      "biceps": 1,
+      "calves": 1,
+      "forearms": 1,
+      "glutes": 1,
+      "hamstrings": 1,
+      "quads": 1,
+      "shoulders": 1,
+      "triceps": 1
+    },
+    "shares": {
+      "quads": 25,
+      "biceps": 5,
+      "forearms": 5,
+      "shoulders": 15,
+      "calves": 5,
+      "glutes": 20,
+      "hamstrings": 10,
+      "abs": 5,
+      "triceps": 10
+    },
+    "primary": [
+      "quads",
+      "glutes",
+      "shoulders"
+    ],
+    "secondary": [
+      "hamstrings",
+      "triceps",
+      "abs",
+      "calves",
+      "forearms",
+      "biceps"
+    ],
+    "volume": {
+      "novice": "2 x 10-12",
+      "medium": "3 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-one-arm-clean-and-jerk.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F4bcc98ecad13e66f44e93c8706fb3680a9623b7a3dd77066f3b88f2c407460ea.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-one-arm-clean-and-jerk",
+    "personal": {
+      "role": "base",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Фулбади, многосуставное",
+      "note": "Хорошо для фулбади тренировок",
+      "priority": 5,
+      "group": "fullbody",
+      "featured": false
+    }
+  },
+  {
     "id": "hyperextension",
     "name": "Гиперэкстензия",
     "aliases": [
@@ -798,6 +894,82 @@
       "target": "30 в 2 подхода",
       "goal": "Для закрепления",
       "note": "База, включать как можно чаще"
+    }
+  },
+  {
+    "id": "diamond-push-up",
+    "name": "Отжимания 'Алмаз'",
+    "aliases": [
+      "Отжимания узким хватом",
+      "Треугольные отжимания"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "bodyweight",
+    "equipmentLabel": "Собственный вес",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Если не можешь подняться, не нарушая линию тела, сначала отработай Отжимания 'Алмаз' с опорой на колени. Так нагрузка уменьшится, но схема жима узким хватом сохранится.",
+    "steps": [
+      "Поставь ладони вместе под грудью, образуя ромб большими и указательными пальцами.",
+      "Вытяни ноги назад, удерживая прямое тело на ладонях и носках.",
+      "Вдохни, согни руки в локтях и опусти грудь к ладоням.",
+      "Остановись на комфортной глубине, сохраняя одновременное движение груди и таза.",
+      "Выдохни и оттолкнись обеими ладонями, пока руки не выпрямятся.",
+      "Повтори заданное количество раз, не опуская колени на пол."
+    ],
+    "mistakes": [
+      {
+        "text": "Локти расходятся в стороны",
+        "fix": "При опускании направляй их назад, к рёбрам."
+      },
+      {
+        "text": "Голова опускается к ладоням",
+        "fix": "Держи шею на одной линии с позвоночником."
+      }
+    ],
+    "cues": [
+      "Сохраняй форму ромба",
+      "Локти назад",
+      "Двигайся единым блоком"
+    ],
+    "muscles": {
+      "chest": 0.5,
+      "shoulders": 0.5,
+      "triceps": 1
+    },
+    "shares": {
+      "triceps": 60,
+      "shoulders": 15,
+      "chest": 25
+    },
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "shoulders",
+      "chest"
+    ],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/diamond-push-up.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2128f83384e73b91c886fd3be7dc84b8714e559fad9170e985940bfdbb5c4dbf.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/diamond-push-up",
+    "personal": {
+      "role": "base",
+      "load": null,
+      "current": null,
+      "target": null,
+      "goal": "Трицепс + грудь",
+      "note": "Когда грудь и трицепс готовы к работе",
+      "priority": 7,
+      "group": "triceps",
+      "featured": false
     }
   },
   {
@@ -1576,6 +1748,75 @@
     }
   },
   {
+    "id": "double-kettlebell-overhead-triceps-extension",
+    "name": "Разгибание рук на трицепс над головой с двумя гирями",
+    "aliases": [
+      "Разгибание рук с двумя гирями над головой",
+      "Французский жим с двумя гирями"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "bilateral",
+    "lateralityLabel": "Билатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Держи локти на комфортной ширине, не прижимая их к голове. Сильное сведение локтей может ухудшить контроль над положением над головой.",
+    "steps": [
+      "Встань, поставив стопы на ширину таза, и возьми по одной гире за рукоять в каждую руку.",
+      "Подними обе гири над головой, развернув ладони друг к другу и почти полностью выпрямив руки.",
+      "Одновременно согни локти и опусти гири за голову, не двигая плечами.",
+      "Остановись, почувствовав комфортное растяжение, не позволяя гирям коснуться головы.",
+      "Одновременно выпрями локти и подними гири над головой.",
+      "Выполни нужное количество повторений, контролируя каждое опускание."
+    ],
+    "mistakes": [
+      {
+        "text": "Прогибаешься в пояснице",
+        "fix": "Опусти рёбра вниз и уменьши вес."
+      },
+      {
+        "text": "Запястья прогибаются под рукоятями",
+        "fix": "Держи костяшки на одной линии с предплечьями."
+      }
+    ],
+    "cues": [
+      "Плечи неподвижны",
+      "Рёбра вниз",
+      "Одновременно выпрями локти"
+    ],
+    "muscles": {
+      "triceps": 1
+    },
+    "shares": {
+      "triceps": 100
+    },
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [],
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/double-kettlebell-overhead-triceps-extension.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fcf9bc5af9f41b8fed1badf7889d9b280d315b13c0f7211b31a3e11a4f4bb2aa9.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/double-kettlebell-overhead-triceps-extension",
+    "personal": {
+      "role": "finisher",
+      "load": "12 кг",
+      "current": null,
+      "target": null,
+      "goal": "Трицепс",
+      "note": "Делаю с одной гирей",
+      "priority": 6,
+      "group": "triceps",
+      "featured": false
+    }
+  },
+  {
     "id": "corner-wall-chest-stretch",
     "name": "Растяжка грудных мышц в углу стены",
     "aliases": [
@@ -1711,6 +1952,79 @@
     }
   },
   {
+    "id": "dumbbell-concentration-curl",
+    "name": "Сгибание рук с гантелями на концентрацию",
+    "aliases": [
+      "Концентрированное сгибание руки с гантелью",
+      "Сгибание руки с гантелью сидя на концентрацию"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Держи запястье на одной линии с предплечьем, не заворачивай его внутрь. Представь, что кисть лишь крюк, а движение выполняет сгибание локтя.",
+    "steps": [
+      "Сядь на горизонтальную скамью или устойчивый стул, поставь стопы на пол и разведи ноги.",
+      "Наклонись вперёд, прижав рабочую руку к внутренней стороне бедра, а противоположную руку положи на другое бедро.",
+      "Возьми гантель нижним хватом; рабочая рука почти выпрямлена, ладонь смотрит вперёд.",
+      "Подними гантель к плечу, не отрывая плечо от бедра.",
+      "Медленно опусти гантель, почти полностью выпрямив локоть.",
+      "Выполни заданное количество повторений этой рукой, затем смени сторону."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус отклоняется назад",
+        "fix": "Держи грудь неподвижно и возьми гантель легче."
+      },
+      {
+        "text": "Локоть упирается в бедро",
+        "fix": "Прижми к бедру заднюю поверхность плеча."
+      }
+    ],
+    "cues": [
+      "Плечо прижато",
+      "Не двигай грудью",
+      "Запястье прямое"
+    ],
+    "muscles": {
+      "biceps": 1,
+      "forearms": 0.5
+    },
+    "shares": {
+      "biceps": 85,
+      "forearms": 15
+    },
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearms"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-concentration-curl.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F7919f59d1404c2208396c4ecdd47e23aa159d10677487839179f6b95eff5ac7d.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-concentration-curl",
+    "personal": {
+      "role": "finisher",
+      "load": "10 кг",
+      "current": null,
+      "target": null,
+      "goal": "Изоляция на бицепс",
+      "note": "Давно не делал, данных нет",
+      "priority": 4,
+      "group": "biceps",
+      "featured": false
+    }
+  },
+  {
     "id": "superman",
     "name": "Супермен",
     "aliases": [
@@ -1777,6 +2091,151 @@
       "target": null,
       "goal": "Поясница без инвентаря",
       "note": "На полу"
+    }
+  },
+  {
+    "id": "dumbbell-alternate-biceps-curl",
+    "name": "Чередующиеся сгибания рук с гантелями",
+    "aliases": [
+      "Попеременные сгибания рук с гантелями",
+      "Сгибания рук с гантелями стоя"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Сохраняй костяшки пальцев на одной линии с предплечьем во время разворота. Поворачивай предплечье, а не сгибай кисть, чтобы поднять гантель выше.",
+    "steps": [
+      "Встань прямо, удерживая по гантели в каждой руке, ладони направлены к бёдрам.",
+      "Расположи локти рядом с корпусом, оставив руки свободно выпрямленными.",
+      "Согни одну руку, поднимая гантель к плечу и разворачивая ладонь вверх.",
+      "Опускай гантель подконтрольно, разворачивая ладонь обратно к бедру.",
+      "Повтори другой рукой и продолжай попеременно заданное количество раз."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус раскачивается",
+        "fix": "Уменьши вес и сохраняй тело неподвижным."
+      },
+      {
+        "text": "Локти уходят вперёд",
+        "fix": "Прекращай подъём до того, как плечо оторвётся от корпуса."
+      }
+    ],
+    "cues": [
+      "Ладони внутрь, затем вверх",
+      "Локти рядом",
+      "Опускай подконтрольно"
+    ],
+    "muscles": {
+      "biceps": 1,
+      "forearms": 0.5
+    },
+    "shares": {
+      "biceps": 85,
+      "forearms": 15
+    },
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearms"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-alternate-biceps-curl.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F05ed24162919b0271e0fe7254dd2ad000be7be87c189b871055750079f9592df.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-alternate-biceps-curl",
+    "personal": {
+      "role": "finisher",
+      "load": null,
+      "current": null,
+      "target": null,
+      "goal": "Аналог молотков",
+      "note": "Молотки предпочтительнее",
+      "priority": 3,
+      "group": "biceps",
+      "featured": false
+    }
+  },
+  {
+    "id": "dumbbell-alternating-hammer-curl",
+    "name": "Чередующийся молотковый подъем гантелей",
+    "aliases": [
+      "Попеременное молотковое сгибание рук с гантелями",
+      "Молотки с гантелями попеременно",
+      "Попеременные молотки"
+    ],
+    "level": 2,
+    "levelLabel": "Легкий",
+    "laterality": "unilateral",
+    "lateralityLabel": "Чередование",
+    "equipment": "dumbbell",
+    "equipmentLabel": "Гантель",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "Не позволяй плечу завершать движение вместо локтя. Прекрати подъём до того, как плечо начнёт уходить вперёд, чтобы поднять гантель выше.",
+    "steps": [
+      "Встаньте, удобно расставив стопы, и держите по гантели рядом с каждым бедром.",
+      "Разверните ладони к бёдрам и держите локти рядом с рёбрами.",
+      "Поднимите одну гантель к плечу, пока другая рука остаётся опущенной.",
+      "Под контролем опустите гантель, вернув руку в исходное положение.",
+      "Повторите другой рукой и продолжайте попеременно работать сторонами заданное количество повторений."
+    ],
+    "mistakes": [
+      {
+        "text": "Корпус раскачивается при каждом подъёме",
+        "fix": "Уменьши вес и держи тело неподвижно."
+      },
+      {
+        "text": "Кисти сгибаются во время подъёма",
+        "fix": "Держи костяшки на одной линии с предплечьями."
+      }
+    ],
+    "cues": [
+      "Большие пальцы вверх",
+      "Локти у рёбер",
+      "Опусти перед сменой"
+    ],
+    "muscles": {
+      "biceps": 1,
+      "forearms": 0.5
+    },
+    "shares": {
+      "biceps": 75,
+      "forearms": 25
+    },
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "forearms"
+    ],
+    "volume": {
+      "novice": "3 x 12-15",
+      "medium": "3 x 10-12",
+      "advanced": "4 x 8-10"
+    },
+    "image": "/exercises/dumbbell-alternating-hammer-curl.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2F2dbd2574b50af52be847b23ea104f274b39d820b7cde015855ab8870b808acc1.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/dumbbell-alternating-hammer-curl",
+    "personal": {
+      "role": "base",
+      "load": null,
+      "current": null,
+      "target": null,
+      "goal": "База для бицепса",
+      "note": "8–12 на каждую руку",
+      "priority": 7,
+      "group": "biceps",
+      "featured": false
     }
   }
 ]

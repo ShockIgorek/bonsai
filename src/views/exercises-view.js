@@ -1,5 +1,6 @@
 import { EXERCISES, getExercise } from '../data/exercises.js';
 import { muscleLabel } from './muscle-map.js';
+import { musclePriority } from '../data/muscle-priorities.js';
 
 const ROLE_ORDER = { warmup: 0, base: 1, harder: 2, finisher: 3, stretch: 4 };
 const ROLE_LABELS = {
@@ -18,6 +19,13 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#39;'
   }[ch]));
+}
+
+function sectionSubtitle(filter, count, exercises) {
+  if (filter === 'all') return `${count} шт · база для сессии`;
+  if (filter === 'warmup') return `${count} шт · разминка`;
+  if (filter === 'stretch') return `${count} шт · растяжка`;
+  return `${count} шт · ${muscleLabel(filter)} · важность группы ${musclePriority(filter)}/10`;
 }
 
 function sortedExercises() {
@@ -228,7 +236,7 @@ export function renderExercisesView(options = {}) {
           <div>
             <div class="training-kicker">Тренировка</div>
             <h1 class="training-title">Упражнения</h1>
-            <div class="training-subtitle">${exercises.length} шт · база для сессии</div>
+            <div class="training-subtitle">${sectionSubtitle(filter, visible.length, exercises)}</div>
           </div>
           <button class="training-back" type="button" data-exercises-close>К чек-ину</button>
         </div>

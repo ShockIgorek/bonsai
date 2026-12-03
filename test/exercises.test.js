@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EXERCISES, getExercise, exercisesForMuscle } from '../src/data/exercises.js';
 import { MUSCLE_LABELS } from '../src/views/muscle-map.js';
+import { MUSCLE_PRIORITY } from '../src/data/muscle-priorities.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -56,6 +57,13 @@ test('personal notes have a known role', () => {
     const priority = exercise.personal.priority;
     assert.ok(priority === null || priority === undefined || (Number.isFinite(priority) && priority >= 1 && priority <= 10), `${exercise.id} priority must be 1..10`);
     assert.ok(exercise.personal.featured === undefined || typeof exercise.personal.featured === 'boolean', `${exercise.id} featured must be boolean`);
+  }
+});
+
+test('muscle group priorities are valid', () => {
+  for (const [muscle, value] of Object.entries(MUSCLE_PRIORITY)) {
+    assert.ok(MUSCLE_LABELS[muscle], `unknown muscle priority ${muscle}`);
+    assert.ok(value >= 1 && value <= 10, `${muscle} priority out of range`);
   }
 });
 

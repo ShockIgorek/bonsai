@@ -910,6 +910,8 @@ export function renderTinderView() {
     return {
       defaultMinutes,
       defaultTasks,
+      averageMinutes: naturalMinutes,
+      averageTasks: naturalTasks,
       averageText: parts.join(' · ')
     };
   }
@@ -926,6 +928,8 @@ export function renderTinderView() {
         mode: options.mode,
         defaultMinutes: options.defaultMinutes || defaults.defaultMinutes,
         defaultTasks: options.defaultTasks || defaults.defaultTasks,
+        averageMinutes: defaults.averageMinutes,
+        averageTasks: defaults.averageTasks,
         averageText: defaults.averageText,
         dayBoundaryMinutes,
         onSave: choice => {

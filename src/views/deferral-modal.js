@@ -47,6 +47,12 @@ export function openDeferralModal(options = {}) {
   const reason = options.reason || 'completed';
   const defaultMinutes = Math.max(1, Math.round(Number(options.defaultMinutes) || 24 * 60));
   const defaultTasks = Math.max(1, Math.round(Number(options.defaultTasks) || 10));
+  const averageMinutes = Number.isFinite(Number(options.averageMinutes)) && Number(options.averageMinutes) > 0
+    ? Math.round(Number(options.averageMinutes))
+    : null;
+  const averageTasks = Number.isFinite(Number(options.averageTasks)) && Number(options.averageTasks) > 0
+    ? Math.round(Number(options.averageTasks))
+    : null;
   let mode = options.mode === 'tasks' ? 'tasks' : 'time';
   let minutes = defaultMinutes;
   let tasks = defaultTasks;
@@ -59,6 +65,7 @@ export function openDeferralModal(options = {}) {
   const boundaryLabel = formatBoundaryMinutes(boundaryMinutes);
   const timeParts = splitMinutes(minutes);
   const dayPresets = [
+    ...(averageMinutes ? [{ label: `Среднее · ${formatInterval(averageMinutes)}`, value: averageMinutes }] : []),
     { label: '2 часа', value: 120 },
     { label: '6 часов', value: 360 },
     { label: `Завтра · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 0), dayOffset: 0 },
@@ -122,6 +129,11 @@ export function openDeferralModal(options = {}) {
             </div>
             <button type="button" data-step-tasks="1">+</button>
           </div>
+          ${averageTasks ? `
+            <div class="deferral-presets">
+              <button type="button" data-average-tasks="${averageTasks}">Среднее · ${averageTasks} задач</button>
+            </div>
+          ` : ''}
           <div style="font-size:11px; line-height:1.4; color:var(--text-muted);">
             Считаем только выполненные задачи. Это удобно, когда день непредсказуем по времени.
           </div>
@@ -239,6 +251,12 @@ export function openDeferralModal(options = {}) {
       taskNumber.value = String(tasks);
       refresh();
     });
+  });
+
+  overlay.querySelector('[data-average-tasks]')?.addEventListener('click', (event) => {
+    tasks = Math.max(1, Number(event.currentTarget.dataset.averageTasks) || defaultTasks);
+    taskNumber.value = String(tasks);
+    refresh();
   });
 
   overlay.querySelectorAll('[data-action="close"]').forEach(button => {

@@ -1,4 +1,5 @@
 import { formatInterval } from '../utils/format-time.js';
+import { getNextDayBoundary, formatBoundaryMinutes } from '../logic/day-boundary.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -19,6 +20,12 @@ function formatMinutes(minutes) {
   return formatInterval(value);
 }
 
+function minutesUntilDayBoundary(now, boundaryMinutes, offsetDays = 0) {
+  const next = getNextDayBoundary(now, boundaryMinutes, { inclusive: false });
+  const target = next + offsetDays * 24 * 60 * 60 * 1000;
+  return Math.max(1, Math.round((target - now) / 60000));
+}
+
 export function openDeferralModal(options = {}) {
   const task = options.task || {};
   const onSave = options.onSave;
@@ -28,6 +35,19 @@ export function openDeferralModal(options = {}) {
   let mode = options.mode === 'tasks' ? 'tasks' : 'time';
   let minutes = defaultMinutes;
   let tasks = defaultTasks;
+  const now = Date.now();
+  const boundaryMinutes = Number.isFinite(Number(options.dayBoundaryMinutes))
+    ? Number(options.dayBoundaryMinutes)
+    : 4 * 60;
+  const boundaryLabel = formatBoundaryMinutes(boundaryMinutes);
+  const dayPresets = [
+    { label: '2 часа', value: 120 },
+    { label: '6 часов', value: 360 },
+    { label: `Завтра · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 0) },
+    { label: `Через 2 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 1) },
+    { label: `Через 3 дня · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 2) },
+    { label: `Через неделю · ${boundaryLabel}`, value: minutesUntilDayBoundary(now, boundaryMinutes, 6) }
+  ];
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
@@ -60,14 +80,8 @@ export function openDeferralModal(options = {}) {
             <button type="button" data-step-time="1">+</button>
           </div>
           <div class="deferral-presets">
-            ${[
-              ['2 ч', 120],
-              ['6 ч', 360],
-              ['Завтра', 1440],
-              ['3 дня', 4320],
-              ['Неделя', 10080]
-            ].map(([label, value]) => `
-              <button type="button" data-time-preset="${value}">${label}</button>
+            ${dayPresets.map(preset => `
+              <button type="button" data-time-preset="${preset.value}">${preset.label}</button>
             `).join('')}
           </div>
         </div>

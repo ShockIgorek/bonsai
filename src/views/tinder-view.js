@@ -26,6 +26,8 @@ import {
   setTaskDeferral
 } from '../data/deferral-store.js';
 import { getNaturalCompletionGap } from '../logic/completion-gap.js';
+import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
+import { getActivityHistogram } from '../data/activity-store.js';
 import { appendActivity } from '../data/activity-store.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import {
@@ -716,6 +718,10 @@ export function renderTinderView() {
   const recoveryEnabled = isRecoveryMigrationDone();
   let recoveryStates = new Map();
   let deferralStates = new Map();
+  const dayBoundaryMinutes = getEffectiveDayBoundaryMinutes(
+    getDayBoundarySettings(),
+    getActivityHistogram({ days: 30, bucketMinutes: 5 })
+  );
 
   function collectLeaves() {
     const result = [];
@@ -932,6 +938,7 @@ export function renderTinderView() {
         defaultMinutes: options.defaultMinutes || defaults.defaultMinutes,
         defaultTasks: options.defaultTasks || defaults.defaultTasks,
         averageText: defaults.averageText,
+        dayBoundaryMinutes,
         onSave: choice => {
           const deferral = choice.mode === 'tasks'
             ? setTaskDeferral(taskId, {

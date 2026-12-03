@@ -43,6 +43,24 @@ export function renderTrainingView() {
 
   function persist() {
     checkin = saveTrainingCheckin(checkin);
+    const state = main.querySelector('.training-checkin-state');
+    if (state) state.textContent = 'сохранено';
+  }
+
+  function updateSorenessSummary() {
+    const summary = main.querySelector('#training-soreness-summary');
+    if (summary) summary.textContent = sorenessSummary(checkin.soreness);
+  }
+
+  function updateMuscleSegments(muscle) {
+    const map = main.querySelector('#training-muscle-map');
+    if (!map) return;
+    const intensity = Number(checkin.soreness[muscle]) || 0;
+    map.querySelectorAll(`.muscle-segment[data-muscle="${muscle}"]`).forEach(segment => {
+      if (intensity > 0) segment.dataset.intensity = String(intensity);
+      else segment.removeAttribute('data-intensity');
+    });
+    updateSorenessSummary();
   }
 
   function scale(selected, key) {
@@ -148,7 +166,11 @@ export function renderTrainingView() {
           const key = group.dataset.scale;
           checkin[key] = Number(button.dataset.scaleValue) || 3;
           persist();
-          render();
+          group.querySelectorAll('[data-scale-value]').forEach(item => {
+            item.classList.toggle('is-selected', item === button);
+          });
+          const head = group.closest('.training-field')?.querySelector('.training-field-head strong');
+          if (head) head.textContent = `${checkin[key]}/5`;
         });
       });
     });
@@ -156,28 +178,46 @@ export function renderTrainingView() {
     main.querySelectorAll('[data-muscle-side]').forEach(button => {
       button.addEventListener('click', () => {
         side = button.dataset.muscleSide === 'back' ? 'back' : 'front';
-        render();
+        main.querySelectorAll('[data-muscle-side]').forEach(item => {
+          item.classList.toggle('is-active', item === button);
+        });
+        const map = main.querySelector('#training-muscle-map');
+        if (map) {
+          map.innerHTML = renderMuscleMap({
+            side,
+            intensities: checkin.soreness,
+            tone: 'soreness',
+            interactive: true
+          });
+        }
       });
     });
 
     const map = main.querySelector('#training-muscle-map');
-    map?.querySelectorAll('.muscle-segment').forEach(segment => {
-      const change = () => {
-        const muscle = segment.dataset.muscle;
-        if (!muscle) return;
-        const next = ((Number(checkin.soreness[muscle]) || 0) + 1) % 4;
-        if (next === 0) delete checkin.soreness[muscle];
-        else checkin.soreness[muscle] = next;
-        persist();
-        render();
-      };
-      segment.addEventListener('click', change);
-      segment.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          change();
-        }
-      });
+    map?.addEventListener('click', (event) => {
+      const segment = event.target.closest('.muscle-segment');
+      if (!segment || !map.contains(segment)) return;
+      const muscle = segment.dataset.muscle;
+      if (!muscle) return;
+      const next = ((Number(checkin.soreness[muscle]) || 0) + 1) % 4;
+      if (next === 0) delete checkin.soreness[muscle];
+      else checkin.soreness[muscle] = next;
+      persist();
+      updateMuscleSegments(muscle);
+    });
+
+    map?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const segment = event.target.closest('.muscle-segment');
+      if (!segment || !map.contains(segment)) return;
+      event.preventDefault();
+      const muscle = segment.dataset.muscle;
+      if (!muscle) return;
+      const next = ((Number(checkin.soreness[muscle]) || 0) + 1) % 4;
+      if (next === 0) delete checkin.soreness[muscle];
+      else checkin.soreness[muscle] = next;
+      persist();
+      updateMuscleSegments(muscle);
     });
 
     main.querySelector('#training-start')?.addEventListener('click', () => {

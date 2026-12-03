@@ -752,6 +752,59 @@
     "source": "https://fitaiapp.com/ru/exercise/glute-bridge"
   },
   {
+    "id": "kettlebell-standing-one-arm-extension",
+    "name": "Одноармное разгибание руки с гирей стоя",
+    "aliases": [
+      "Разгибание руки с гирей над головой одной рукой",
+      "Французский жим с гирей стоя"
+    ],
+    "level": 3,
+    "levelLabel": "Средний",
+    "laterality": "unilateral",
+    "lateralityLabel": "Унилатерально",
+    "equipment": "kettlebell",
+    "equipmentLabel": "Гиря",
+    "type": "strength",
+    "typeLabel": "Сила",
+    "tip": "При необходимости слегка отведи локоть в сторону. Не прижимай его силой к голове, чтобы не создавать дискомфорт в положении над головой.",
+    "steps": [
+      "Встань, поставив стопы на ширину таза, и крепко возьмись одной рукой за рукоять гири.",
+      "Подними гирю над головой, расположив плечо рядом с головой.",
+      "Согни локоть и опусти гирю за голову в комфортной амплитуде.",
+      "Выпрями локоть и подними гирю над головой, сохраняя плечо неподвижным.",
+      "Выполни нужное количество повторений одной рукой, затем поменяй сторону."
+    ],
+    "mistakes": [
+      {
+        "text": "Прогибаешься в пояснице",
+        "fix": "Напряги живот и держи рёбра над тазом."
+      },
+      {
+        "text": "Запястье прогибается под гирей",
+        "fix": "Держи костяшки на одной линии с предплечьем."
+      }
+    ],
+    "cues": [
+      "Плечо неподвижно",
+      "Рёбра вниз",
+      "Выпрямляй без рывка"
+    ],
+    "muscles": {
+      "triceps": 1
+    },
+    "shares": {
+      "triceps": 100
+    },
+    "volume": {
+      "novice": "3 x 10-12",
+      "medium": "4 x 8-10",
+      "advanced": "4 x 6-8"
+    },
+    "image": "/exercises/kettlebell-standing-one-arm-extension.png",
+    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fad4fca884ddb6489990d86dd15061869d0fcc15fabe9838c716dbe2d8f5a5a73.mp4?alt=media",
+    "source": "https://fitaiapp.com/ru/exercise/kettlebell-standing-one-arm-extension"
+  },
+  {
     "id": "push-up",
     "name": "Отжимание",
     "aliases": [
@@ -1391,60 +1444,6 @@
     "image": "/exercises/jump-squat.png",
     "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fc190df689c02709acf92a7d8ed3f3e46471bd23a27038ad06eb89dbd25f9f018.mp4?alt=media",
     "source": "https://fitaiapp.com/ru/exercise/jump-squat"
-  },
-  {
-    "id": "double-kettlebell-overhead-triceps-extension",
-    "name": "Разгибание рук на трицепс над головой с двумя гирями",
-    "aliases": [
-      "Разгибание рук с двумя гирями над головой",
-      "Французский жим с двумя гирями"
-    ],
-    "level": 3,
-    "levelLabel": "Средний",
-    "laterality": "bilateral",
-    "lateralityLabel": "Билатерально",
-    "equipment": "kettlebell",
-    "equipmentLabel": "Гиря",
-    "type": "strength",
-    "typeLabel": "Сила",
-    "tip": "Держи локти на комфортной ширине, не прижимая их к голове. Сильное сведение локтей может ухудшить контроль над положением над головой.",
-    "steps": [
-      "Встань, поставив стопы на ширину таза, и возьми по одной гире за рукоять в каждую руку.",
-      "Подними обе гири над головой, развернув ладони друг к другу и почти полностью выпрямив руки.",
-      "Одновременно согни локти и опусти гири за голову, не двигая плечами.",
-      "Остановись, почувствовав комфортное растяжение, не позволяя гирям коснуться головы.",
-      "Одновременно выпрями локти и подними гири над головой.",
-      "Выполни нужное количество повторений, контролируя каждое опускание."
-    ],
-    "mistakes": [
-      {
-        "text": "Прогибаешься в пояснице",
-        "fix": "Опусти рёбра вниз и уменьши вес."
-      },
-      {
-        "text": "Запястья прогибаются под рукоятями",
-        "fix": "Держи костяшки на одной линии с предплечьями."
-      }
-    ],
-    "cues": [
-      "Плечи неподвижны",
-      "Рёбра вниз",
-      "Одновременно выпрями локти"
-    ],
-    "muscles": {
-      "triceps": 1
-    },
-    "shares": {
-      "triceps": 100
-    },
-    "volume": {
-      "novice": "3 x 10-12",
-      "medium": "4 x 8-10",
-      "advanced": "4 x 6-8"
-    },
-    "image": "/exercises/double-kettlebell-overhead-triceps-extension.png",
-    "video": "https://firebasestorage.googleapis.com/v0/b/fitness-prod-50d0e.appspot.com/o/videos%2Fcf9bc5af9f41b8fed1badf7889d9b280d315b13c0f7211b31a3e11a4f4bb2aa9.mp4?alt=media",
-    "source": "https://fitaiapp.com/ru/exercise/double-kettlebell-overhead-triceps-extension"
   },
   {
     "id": "cat-cow-stretch",

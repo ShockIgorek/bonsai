@@ -205,18 +205,19 @@ export function openDeferralModal(options = {}) {
   timeUnit.addEventListener('change', () => {
     timeKind = 'custom';
     dayOffset = null;
-    syncTimeInputs();
+    readTimeFromInputs();
     refresh();
   });
   taskNumber.addEventListener('input', refresh);
 
   overlay.querySelectorAll('[data-step-time]').forEach(button => {
     button.addEventListener('click', () => {
-      const step = minutes < 120 ? 15 : (minutes < 1440 ? 30 : (minutes < MONTH_MINUTES ? 60 : 1440));
-      minutes = clamp(minutes + Number(button.dataset.stepTime) * step, 1, 3650 * DAY_MINUTES);
+      const currentValue = Math.max(1, Math.round(Number(timeNumber.value) || 1));
+      const nextValue = clamp(currentValue + Number(button.dataset.stepTime), 1, 3650 * 31);
+      timeNumber.value = String(nextValue);
       timeKind = 'custom';
       dayOffset = null;
-      syncTimeInputs();
+      minutes = toMinutes(nextValue, timeUnit.value);
       refresh();
     });
   });

@@ -4,6 +4,7 @@ import { stripBase64Images } from '../utils/strip-images.js';
 import { refreshConnectionBoosts, clearConnectionBoosts } from './connection-store.js';
 import { appendActivity } from './activity-store.js';
 import { clearForcedReturn } from './recovery-store.js';
+import { clearDeferral, incrementCompletionCount } from './deferral-store.js';
 import {
   findFolderByPath,
   removeNodeById,
@@ -208,6 +209,8 @@ export function logCompletion(task, moodId, extra = {}) {
 
   appendActivity('complete', { id: task.id, moodId });
   clearForcedReturn(task.id);
+  clearDeferral(task.id);
+  incrementCompletionCount();
 
   try {
     refreshConnectionBoosts(

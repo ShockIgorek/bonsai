@@ -17,8 +17,15 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
-import { getRecoveryState } from '../logic/recovery.js';
+import { getRecoveryState, getNaturalGapMinutes, getRecoveryMinutes } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
+import {
+  getDeferral,
+  getDeferralState,
+  setTimeDeferral,
+  setTaskDeferral
+} from '../data/deferral-store.js';
+import { getNaturalCompletionGap } from '../logic/completion-gap.js';
 import { appendActivity } from '../data/activity-store.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import {
@@ -708,17 +715,23 @@ export function renderTinderView() {
   let connectionGraph = buildConnectionGraph([], { now: Date.now() });
   const recoveryEnabled = isRecoveryMigrationDone();
   let recoveryStates = new Map();
+  let deferralStates = new Map();
 
   function collectLeaves() {
     const result = [];
     const now = Date.now();
     recoveryStates = new Map();
+    deferralStates = new Map();
 
     nav.byId.forEach(node => {
       if (!node.isLeaf || isTaskHiddenForMood(activeMoodId, node.id)) return;
 
-      if (recoveryEnabled && node.type === 'cyclic') {
-        recoveryStates.set(node.id, getRecoveryState(node, { now }));
+      if (node.type === 'cyclic') {
+        const deferral = getDeferral(node.id, now);
+        if (deferral) deferralStates.set(node.id, deferral);
+        if (recoveryEnabled) {
+          recoveryStates.set(node.id, getRecoveryState(node, { now }));
+        }
       }
 
       result.push(node);
@@ -743,9 +756,10 @@ export function renderTinderView() {
       let value = 0;
       let connectionEligible = true;
       const recovery = recoveryStates.get(task.id);
+      const deferral = deferralStates.get(task.id);
 
-      if (recovery) {
-        value = base * recovery.multiplier;
+      if (deferral || recovery) {
+        value = base * (deferral ? deferral.multiplier : recovery.multiplier);
       } else if (isQuotaTask(task)) {
         const quotaState = getQuotaSessionState(task, now);
         if (quotaState && quotaState.isDone) {
@@ -865,43 +879,77 @@ export function renderTinderView() {
     }
   }
 
-  /**
-   * После выполнения показывает, когда задача вернётся и когда получит
-   * обычный вес. Отсюда же можно изменить отдых.
-   */
-  function showRecoveryResult(taskId) {
-    if (!recoveryEnabled || !taskId) return;
+  function horizonDefaults(task) {
+    const naturalMinutes = getNaturalGapMinutes(task);
+    const naturalTasks = getNaturalCompletionGap(getLog(), task.id);
+    const defaultMinutes = naturalMinutes || getRecoveryMinutes(task);
+    const defaultTasks = naturalTasks || 10;
+    const parts = [];
 
-    const tree = getTasksTree();
-    const node = findNodeById(tree, taskId);
-    if (!node) return;
+    if (naturalMinutes) parts.push(`обычно раз в ${formatInterval(naturalMinutes)}`);
+    if (naturalTasks) parts.push(`обычно после ${naturalTasks} задач`);
+    if (!parts.length) parts.push(`по умолчанию ${formatInterval(defaultMinutes)}`);
+
+    return {
+      defaultMinutes,
+      defaultTasks,
+      averageText: parts.join(' · ')
+    };
+  }
+
+  function showDeferralResult(taskId, deferral) {
+    const node = findNodeById(getTasksTree(), taskId);
+    if (!node || !deferral) return;
 
     const state = getRecoveryState(node, { now: Date.now() });
-    if (!state.lastCompletionAt) return;
-
     import('./recovery-result-modal.js').then(({ openRecoveryResultModal }) => {
       openRecoveryResultModal({
         task: node,
         state,
+        deferral,
         onEdit: () => {
-          import('./recovery-settings-modal.js').then(({ openRecoverySettingsModal }) => {
-            openRecoverySettingsModal(node, async next => {
-              try {
-                const freshTree = getTasksTree();
-                const freshNode = findNodeById(freshTree, taskId);
-                if (!freshNode) return;
-                freshNode.minRestMinutes = next.minRestMinutes;
-                freshNode.recoveryMinutes = next.recoveryMinutes;
-                freshNode.refreshOnNextDay = next.refreshOnNextDay;
-                await saveTasksTreeWithRecovery(freshTree);
-                render();
-                showRecoveryResult(taskId);
-              } catch (err) {
-                console.error('Не удалось изменить отдых', err);
-                alert('Не удалось сохранить настройки отдыха. Попробуй ещё раз.');
-              }
-            });
+          openHorizonForTask(taskId, {
+            reason: deferral.reason,
+            mode: deferral.mode,
+            defaultMinutes: deferral.minutes || undefined,
+            defaultTasks: deferral.targetTasks || undefined
           });
+        }
+      });
+    });
+  }
+
+  function openHorizonForTask(taskId, options = {}) {
+    const node = findNodeById(getTasksTree(), taskId);
+    if (!node) return;
+
+    const defaults = horizonDefaults(node);
+    import('./deferral-modal.js').then(({ openDeferralModal }) => {
+      openDeferralModal({
+        task: node,
+        reason: options.reason || 'completed',
+        mode: options.mode,
+        defaultMinutes: options.defaultMinutes || defaults.defaultMinutes,
+        defaultTasks: options.defaultTasks || defaults.defaultTasks,
+        averageText: defaults.averageText,
+        onSave: choice => {
+          const deferral = choice.mode === 'tasks'
+            ? setTaskDeferral(taskId, {
+              tasks: choice.tasks,
+              reason: choice.reason
+            })
+            : setTimeDeferral(taskId, {
+              minutes: choice.minutes,
+              reason: choice.reason
+            });
+
+          appendActivity('defer', {
+            id: taskId,
+            mode: choice.mode,
+            reason: choice.reason
+          });
+          render();
+          showDeferralResult(taskId, getDeferralState(deferral));
         }
       });
     });
@@ -955,6 +1003,7 @@ export function renderTinderView() {
     const leafDifficulty = getEffectiveDifficulty(leaf);
     const isCyclic = leaf.type === 'cyclic';
     const recovery = recoveryStates.get(leaf.id) || null;
+    const deferral = deferralStates.get(leaf.id) || null;
     const rawQuota = getQuota(leaf);
     const isQuota = recovery ? false : !!rawQuota;
     const quota = isQuota ? rawQuota : null;
@@ -1011,8 +1060,11 @@ export function renderTinderView() {
     const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
-    const taskStatus = recovery
-      ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : (recovery.multiplier < 1 ? 'recovering' : 'queued')))
+    const recoveryMultiplier = deferral
+      ? deferral.multiplier
+      : (recovery ? recovery.multiplier : 1);
+    const taskStatus = (recovery || deferral)
+      ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : (recoveryMultiplier < 1 ? 'recovering' : 'queued')))
       : getTaskStatus(leaf, { timer: taskTimer });
     const taskStatusLabel = TASK_STATUS_LABELS[taskStatus];
     const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
@@ -1048,7 +1100,7 @@ export function renderTinderView() {
       bonusActive: isBonus,
       timerBoost,
       quotaDone: isQuotaDone,
-      recoveryMultiplier: recovery ? recovery.multiplier : 1,
+      recoveryMultiplier: deferral ? deferral.multiplier : (recovery ? recovery.multiplier : 1),
       connectionMultiplier
     });
     const ratingData = {
@@ -1079,6 +1131,7 @@ export function renderTinderView() {
       },
       connections,
       recovery,
+      deferral,
       modifiers: {
         connection: connectionBoost,
         recovery,
@@ -1261,7 +1314,7 @@ export function renderTinderView() {
 
             <!-- Кнопки (наполовину поверх картинки) -->
             <div style="display: flex; justify-content: space-evenly; align-items: center; margin-top: -32px; margin-bottom: 8px;">
-              <button id="tinder-hide" class="tinder-action-btn" style="background: ${isNormalMode ? 'var(--bg-panel)' : 'var(--danger)'}; border: 3px solid ${isNormalMode ? 'var(--border)' : 'var(--danger)'}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${isNormalMode ? 'not-allowed' : 'pointer'}; display: flex; align-items: center; justify-content: center; opacity: ${isNormalMode ? '0.3' : '1'}; pointer-events: ${isNormalMode ? 'none' : 'auto'};" title="Скрыть">${ICONS.x}</button>
+              <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить или скрыть">${ICONS.x}</button>
               <button id="tinder-timer-main" class="tinder-action-btn tinder-timer-btn ${timerButtonClass}" style="background: ${timerButtonBg}; border: 3px solid ${timerButtonBorder}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${canUseTimer ? 'pointer' : 'not-allowed'}; display: flex; align-items: center; justify-content: center; opacity: ${canUseTimer ? '1' : '0.3'}; pointer-events: ${canUseTimer ? 'auto' : 'none'};" title="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
               <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling || isQuotaBlocked ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
             </div>
@@ -1770,7 +1823,7 @@ export function renderTinderView() {
           recordTempoEvidence();
           advanceAfterCompletion(completedId, nextId);
           render();
-          showRecoveryResult(completedId);
+          openHorizonForTask(completedId, { reason: 'completed' });
         }, { forceQuotaRestart });
       });
     }
@@ -1818,10 +1871,29 @@ export function renderTinderView() {
 
     main.querySelector('#tinder-hide')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      hideTaskForMood(activeMoodId, leaf.id);
-      leaves = collectLeaves();
-      if (currentIndex >= leaves.length) currentIndex = Math.max(0, leaves.length - 1);
-      render();
+      import('./skip-reason-modal.js').then(({ openSkipReasonModal }) => {
+        openSkipReasonModal({
+          taskName: leaf.name,
+          canHideForMood: activeMoodId !== 'default',
+          onSelect: (reason) => {
+            appendActivity('skip', { id: leaf.id, moodId: activeMoodId, mode: reason });
+            const defaultMinutes = (
+              reason === 'too_long' || reason === 'too_hard'
+                ? 6 * 60
+                : (reason === 'done_already' || reason === 'not_yet' || reason === 'not_now'
+                  ? 24 * 60
+                  : undefined)
+            );
+            openHorizonForTask(leaf.id, { reason, defaultMinutes });
+          },
+          onHideForMood: () => {
+            hideTaskForMood(activeMoodId, leaf.id);
+            leaves = collectLeaves();
+            if (currentIndex >= leaves.length) currentIndex = Math.max(0, leaves.length - 1);
+            render();
+          }
+        });
+      });
     });
 
     main.querySelector('#tinder-open-in-nav')?.addEventListener('click', (e) => {

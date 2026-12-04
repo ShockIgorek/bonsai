@@ -79,17 +79,6 @@ test('rating keeps deck modifiers outside the base value', () => {
   assert.equal(rating.deckScore, 1004.19);
 });
 
-test('closed quota sends the deck score to the end', () => {
-  const rating = buildTaskRating({
-    importance: 5,
-    timeScore: 5,
-    difficulty: 5
-  }, undefined, { quotaDone: true });
-
-  assert.equal(rating.deckScore, -1);
-  assert.equal(rating.quotaDone, true);
-});
-
 test('time profile summary finds current match and peak', () => {
   const summary = summarizeTimeProfile(baseProfile());
 

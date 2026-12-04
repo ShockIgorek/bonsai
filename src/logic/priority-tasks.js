@@ -4,7 +4,6 @@ import { getMoods } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { getAverageActualMinutes } from './task-time.js';
 import { getDifficultyRatings, getEffectiveDifficulty } from './cyclic-schedule.js';
-import { isQuotaTask } from './task-schedule.js';
 import { getTaskDurationMinutes } from '../utils/format-time.js';
 import {
   getObjectiveClockMinutes,
@@ -57,7 +56,6 @@ export function getMoodTasks(moodId) {
     const actualMinutes = getAverageActualMinutes(node);
     const difficultyRatings = getDifficultyRatings(node);
     const timeMinutes = getTaskDurationMinutes(node.duration) ?? 20;
-    const timeEligible = !isQuotaTask(node);
 
     const objectiveClock = getObjectiveClockMinutes(node);
     const subjectiveClock = getSubjectiveClockMinutes(node, moodId);
@@ -90,22 +88,21 @@ export function getMoodTasks(moodId) {
         difficulty: 0,
         clock: 0
       },
-      timeEligible,
-      timeMinutes: timeEligible ? timeMinutes : null,
-      timeScore: timeEligible ? (Number.isFinite(node.timeScore) ? node.timeScore : 5) : null,
-      timeIsActual: timeEligible && actualMinutes !== null,
-      timeCalibrated: timeEligible && !!(node.duration && node.duration.calibrated),
+      timeMinutes,
+      timeScore: Number.isFinite(node.timeScore) ? node.timeScore : 5,
+      timeIsActual: actualMinutes !== null,
+      timeCalibrated: !!(node.duration && node.duration.calibrated),
       difficulty: getEffectiveDifficulty(node),
       difficultyIsActual: difficultyRatings.length > 0,
       difficultyCalibrated: !!node.difficultyCalibrated,
       anchors: {
-        time: timeEligible && actualMinutes !== null,
+        time: actualMinutes !== null,
         difficulty: difficultyRatings.length > 0,
         clock: objectiveClockCount >= 10
       },
       values: {
         importance: resolver.resolve(node.id),
-        time: timeEligible ? timeMinutes : null,
+        time: timeMinutes,
         difficulty: getEffectiveDifficulty(node)
       }
     });

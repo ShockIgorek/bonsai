@@ -35,20 +35,15 @@ test('session creates ratings and counts for all dimensions', () => {
   assert.equal(session.dimensions.time.ratings.a, 1000 + (10 - 0.8) * 20);
 });
 
-test('quota tasks are excluded from the time dimension', () => {
+test('time dimension includes all tasks', () => {
   const session = createCalibrationSession([
     baseTask('a'),
     baseTask('b'),
-    baseTask('water', { timeEligible: false, timeMinutes: null, timeScore: null })
+    baseTask('water')
   ]);
 
   const progress = getCalibrationProgress(session);
-  assert.equal(progress.dimensions.time.eligible, 2);
-
-  const timePair = pickNextPair(session);
-  if (timePair && timePair.dimension === 'time') {
-    assert.ok(timePair.pair.every(task => task.id !== 'water'));
-  }
+  assert.equal(progress.dimensions.time.eligible, 3);
 });
 
 test('two anchored tasks cannot be compared in their dimension', () => {

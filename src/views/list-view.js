@@ -18,11 +18,7 @@ import {
   formatMetricValue,
   formatAverage
 } from '../logic/list-sorting.js';
-import {
-  getQuota,
-  getQuotaSessionState
-} from '../logic/task-schedule.js';
-import { getProgressSegmentEntries } from '../logic/progress-segments.js';
+import { getDisplayStreakSegmentEntries } from '../logic/streak.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
@@ -64,7 +60,7 @@ function escapeHtml(value) {
 function renderMiniProgress(task) {
   if (task.type !== 'cyclic') return '';
 
-  const entries = getProgressSegmentEntries(task, Date.now());
+  const entries = getDisplayStreakSegmentEntries(task, Date.now());
 
   return `
     <div class="list-row-progress" aria-hidden="true">
@@ -76,39 +72,22 @@ function renderMiniProgress(task) {
   `;
 }
 
-function canCompleteTask(task) {
-  if (task.type !== 'cyclic') return true;
-  if (!getQuota(task)) return true;
-  const state = getQuotaSessionState(task, Date.now());
-  return !!(state && state.canComplete);
+function canCompleteTask() {
+  return true;
 }
 
 function completeButtonTitle(task) {
-  if (canCompleteTask(task)) {
-    return task.type === 'cyclic' ? 'Выполнить' : 'Выполнить и отправить в архив';
-  }
-
-  const state = getQuotaSessionState(task, Date.now());
-  if (state && state.isDone) return 'Квота закрыта до дедлайна';
-  return 'Минимальный интервал ещё не прошёл';
+  return task.type === 'cyclic' ? 'Выполнить' : 'Выполнить и отправить в архив';
 }
 
 function getTaskVisualState(task) {
-  const quota = getQuota(task);
-  const isQuota = !!quota;
-  const quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
-  const cooldown = task.type === 'cyclic' && !isQuota
+  const cooldown = task.type === 'cyclic'
     ? getCooldownState(task, Date.now())
     : null;
   const timer = getTimerForTask(task.id);
   const recovery = getTaskRecoveryState(task);
-  const isQuotaDone = !!(quotaState && quotaState.isDone);
-  const isQuotaGap = !!(quotaState && quotaState.minGapRemainingMs > 0);
 
   return {
-    quota,
-    isQuota,
-    quotaState,
     cooldown,
     timer,
     timerRunning: !!(timer && !timer.isPaused),
@@ -116,12 +95,7 @@ function getTaskVisualState(task) {
     recovery,
     isResting: !!(recovery && recovery.inRest),
     isCooling: !!(cooldown && cooldown.isCooling && !recovery),
-    isBonus: !!(cooldown && !cooldown.isCooling && cooldown.bonusActive),
-    isQuotaDone,
-    isQuotaGap,
-    quotaGapPercent: isQuotaGap && quotaState.minGapMs > 0
-      ? Math.round(100 - (quotaState.minGapRemainingMs / quotaState.minGapMs) * 100)
-      : 0
+    isBonus: !!(cooldown && !cooldown.isCooling && cooldown.bonusActive)
   };
 }
 
@@ -231,8 +205,7 @@ export function renderListView() {
     });
     const statusLabel = TASK_STATUS_LABELS[status];
     const tinderDisabled = task.hidden ? 'disabled' : '';
-    const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);
-    const canStart = canCompleteTask(task) || earlyQuotaRestart;
+    const canStart = canCompleteTask(task);
     const completeDisabled = canStart ? '' : 'disabled';
     const hideDisabled = !task.hidden && activeMoodId === 'default' ? 'disabled' : '';
     const metric = formatMetricValue(task, sort.key);
@@ -245,7 +218,6 @@ export function renderListView() {
       'list-row',
       task.hidden ? 'is-hidden' : '',
       visual.isCooling ? 'is-cooling' : '',
-      visual.isQuotaDone ? 'is-quota-done' : '',
       visual.timerRunning ? 'has-timer-running' : '',
       visual.timerPaused ? 'has-timer-paused' : ''
     ].filter(Boolean).join(' ');
@@ -258,38 +230,16 @@ export function renderListView() {
           <strong>${Math.round(visual.cooldown.ratio * 100)}%</strong>
         </span>
       `;
-    } else if (visual.isQuotaDone) {
-      thumbOverlay = `
-        <span class="list-row-thumb-overlay is-done">
-          ${ICONS.check}
-          <strong>готово</strong>
-        </span>
-      `;
-    } else if (visual.isQuotaGap) {
-      thumbOverlay = `
-        <span class="list-row-thumb-overlay">
-          ${ICONS.timer}
-          <strong>${visual.quotaGapPercent}%</strong>
-        </span>
-      `;
     }
 
-    const repeatAction = visual.isCooling || earlyQuotaRestart;
+    const repeatAction = visual.isCooling;
     const completeIcon = repeatAction ? ICONS.cyclic : ICONS.check;
     const completeClass = repeatAction ? 'is-repeat' : 'is-complete';
-    const completeTitle = earlyQuotaRestart
-      ? 'Начать новую квоту досрочно'
-      : (visual.isCooling ? 'Выполнить повторно' : completeButtonTitle(task));
+    const completeTitle = visual.isCooling ? 'Выполнить повторно' : completeButtonTitle(task);
 
     const statusItems = [];
     if (visual.isCooling) {
       statusItems.push(`<span class="list-row-status">${ICONS.timer} восстановится ${formatShortDateTime(visual.cooldown.nextAt)} · ${formatCountdown(visual.cooldown.remainingMs)}</span>`);
-    }
-    if (visual.isQuotaDone) {
-      statusItems.push(`<span class="list-row-status">${ICONS.check} готово ${visual.quotaState.completed}/${visual.quotaState.count} · до ${formatShortDateTime(visual.quotaState.deadline)}</span>`);
-    }
-    if (visual.isQuotaGap) {
-      statusItems.push(`<span class="list-row-status">${ICONS.timer} следующий раз через ${formatCountdown(visual.quotaState.minGapRemainingMs)}</span>`);
     }
     if (visual.isBonus) {
       statusItems.push(`<span class="list-row-status is-bonus">${ICONS.cyclic} бонус +25% до ${formatShortDateTime(visual.cooldown.bonusEndsAt)}</span>`);
@@ -395,15 +345,11 @@ export function renderListView() {
         }
 
         if (action === 'complete') {
-          const visual = getTaskVisualState(task);
-          const earlyQuotaRestart = !!(visual.isQuotaDone && visual.quotaState.minGapRemainingMs <= 0);
-          if (!canCompleteTask(task) && !earlyQuotaRestart) return;
+          if (!canCompleteTask(task)) return;
 
           if (task.type === 'cyclic') {
             import('./completion-modal.js').then(({ openCompletionModal }) => {
-              openCompletionModal(task, activeMoodId, () => renderItems(), {
-                forceQuotaRestart: earlyQuotaRestart
-              });
+              openCompletionModal(task, activeMoodId, () => renderItems());
             });
             return;
           }

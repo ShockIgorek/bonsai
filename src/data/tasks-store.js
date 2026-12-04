@@ -30,6 +30,66 @@ function ensureIds(node, state) {
 }
 
 /**
+ * Квота удалена как механика. Старые задачи с квотой переводим в интервал:
+ * средний шаг = период / количество, но не чаще минимального интервала.
+ */
+function ensureSchedules(node, state) {
+  const isLeaf = !Array.isArray(node.children) || node.children.length === 0;
+
+  if (isLeaf && node.quota && typeof node.quota === 'object') {
+    const count = Math.max(1, Math.min(99, Math.floor(Number(node.quota.count) || 1)));
+    const period = ['day', 'week', 'month'].includes(node.quota.period)
+      ? node.quota.period
+      : 'custom';
+    const periodMinutes = period === 'week'
+      ? 7 * 1440
+      : (period === 'month'
+        ? 30 * 1440
+        : (period === 'custom'
+          ? Math.max(1, Math.floor(Number(node.quota.periodMinutes) || 1440))
+          : 1440));
+
+    let intervalMinutes = Math.max(1, Math.round(periodMinutes / count));
+    const minGap = node.quota.minGap || {};
+
+    if (minGap.mode === 'percent') {
+      intervalMinutes = Math.max(
+        intervalMinutes,
+        Math.round(periodMinutes * (Math.max(0, Number(minGap.value) || 0) / 100))
+      );
+    } else {
+      intervalMinutes = Math.max(
+        intervalMinutes,
+        Math.round(Math.max(0, Number(minGap.value) || 0))
+      );
+    }
+
+    node.interval = {
+      ...(node.interval && typeof node.interval === 'object' ? node.interval : {}),
+      totalMinutes: Math.max(1, intervalMinutes)
+    };
+    node.type = 'cyclic';
+
+    if (!node.duration || typeof node.duration !== 'object') {
+      node.duration = { estimated: 20, actual: null };
+    } else if (!Number.isFinite(Number(node.duration.estimated))) {
+      node.duration.estimated = 20;
+    }
+
+    if (!Number.isFinite(Number(node.timeScore))) {
+      node.timeScore = 0.8;
+    }
+
+    delete node.quota;
+    state.changed = true;
+  }
+
+  if (Array.isArray(node.children)) {
+    node.children.forEach(child => ensureSchedules(child, state));
+  }
+}
+
+/**
  * Старые задачи могли не иметь type. Если есть интервал — это циклическая,
  * иначе одноразовая. Папкам type не нужен.
  */
@@ -79,6 +139,7 @@ export function getTasksTree() {
 
   collectIds(tree, state.used);
   ensureIds(tree, state);
+  ensureSchedules(tree, state);
   ensureTypes(tree, state);
 
   if (needsSave || state.changed) {

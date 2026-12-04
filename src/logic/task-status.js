@@ -1,5 +1,4 @@
 import { getCooldownState } from './cyclic-schedule.js';
-import { getQuota, getQuotaSessionState } from './task-schedule.js';
 import { getTimerForTask } from '../data/timer-store.js';
 
 export const TASK_STATUS_LABELS = {
@@ -18,13 +17,6 @@ export function resolveTaskStatus(task, { hidden = false, timer = null, now = Da
   if (hidden) return 'hidden';
   if (resting) return 'resting';
   if (recovering) return 'recovering';
-
-  const quota = getQuota(task);
-  if (quota) {
-    const state = getQuotaSessionState(task, now);
-    if (state && state.isDone) return 'done';
-    return 'queued';
-  }
 
   if (task && task.type === 'cyclic') {
     const cooldown = getCooldownState(task, now);

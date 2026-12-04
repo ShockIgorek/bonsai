@@ -68,13 +68,6 @@ function renderCriterion(criterion, meta) {
 }
 
 function queueState(rating, modifiers = {}) {
-  if (rating.quotaDone) {
-    return {
-      label: 'в конце',
-      note: 'План на период выполнен — карточка ждёт следующий период.'
-    };
-  }
-
   if (rating.timerBoost >= 2000) {
     return {
       label: 'в начале',
@@ -181,14 +174,6 @@ function renderModifiers(rating, modifiers) {
       note: via
         ? `Связь ${via}. Наблюдений: ${connection.count || 0}.`
         : 'Связь между задачами.'
-    });
-  }
-
-  if (rating.quotaDone) {
-    rows.push({
-      label: 'План на период',
-      value: 'выполнен',
-      note: 'Карточка уходит в конец, пока не начнётся новый период.'
     });
   }
 

@@ -1,7 +1,6 @@
 import { getTasksTree } from '../data/tasks-store.js';
 import { buildNavIndex } from '../store.js';
 import { getMoods } from '../data/moods-store.js';
-import { getQuota } from '../logic/task-schedule.js';
 
 export const UI_STATES = [
   {
@@ -24,7 +23,6 @@ export const UI_STATES = [
     group: 'Просмотры',
     items: [
       ['view-task-interval', 'Задача: интервал'],
-      ['view-task-quota', 'Задача: квота'],
       ['view-task-single', 'Задача: одноразовая'],
       ['view-task-folder', 'Папка'],
       ['view-archive-list', 'Архив'],
@@ -45,10 +43,7 @@ export const UI_STATES = [
       ['modal-description', 'Описание'],
       ['modal-image-picker', 'Фото'],
       ['modal-schedule-interval', 'Расписание: интервал'],
-      ['modal-schedule-quota', 'Расписание: квота'],
-      ['modal-schedule-error', 'Расписание: ошибка'],
       ['modal-completion-interval', 'Выполнение: интервал'],
-      ['modal-completion-quota', 'Выполнение: квота'],
       ['modal-timer', 'Таймер'],
       ['modal-add-task-panel', 'Панель создания']
     ]
@@ -70,8 +65,7 @@ function context() {
     folder,
     root: nav.byId.get(nav.rootId),
     leaves,
-    quotaTask: leaves.find(node => getQuota(node)),
-    intervalTask: leaves.find(node => node.type === 'cyclic' && !getQuota(node)),
+    intervalTask: leaves.find(node => node.type === 'cyclic'),
     singleTask: leaves.find(node => node.type === 'single'),
     anyTask: leaves[0]
   };
@@ -89,26 +83,12 @@ function syntheticTask(overrides = {}) {
     timeScore: 5,
     duration: { estimated: overrides.estimated ?? 20, actual: null },
     interval: overrides.interval || { totalMinutes: 8 * 60 },
-    quota: overrides.quota || null,
     deadline: overrides.deadline || null,
     completionHistory: overrides.completionHistory || [],
     priority: 6
   };
 }
 
-function quotaTask(ctx) {
-  return ctx.quotaTask || syntheticTask({
-    name: 'Вода',
-    quota: {
-      count: 5,
-      period: 'day',
-      minGap: { mode: 'time', value: 120 },
-      sessionStartedAt: Date.now() - 60 * 60 * 1000,
-      sessionDeadline: Date.now() + 9 * 60 * 60 * 1000
-    },
-    completionHistory: [{ at: Date.now() - 30 * 60 * 1000, difficulty: 3 }]
-  });
-}
 
 function intervalTask(ctx) {
   return ctx.intervalTask || syntheticTask({
@@ -147,17 +127,8 @@ function withListOptions(options, action) {
   }
 }
 
-function scheduleDraft(mode) {
-  return {
-    mode,
-    intervalMinutes: 8 * 60,
-    quota: {
-      count: 5,
-      period: 'day',
-      periodMinutes: 1440,
-      minGap: { mode: 'time', value: 120 }
-    }
-  };
+function scheduleDraft() {
+  return { intervalMinutes: 8 * 60 };
 }
 
 /**
@@ -219,12 +190,6 @@ export async function openUiState(id) {
     case 'view-task-interval': {
       const { openTaskView } = await import('../views/task-view.js');
       openTaskView(intervalTask(ctx));
-      return;
-    }
-
-    case 'view-task-quota': {
-      const { openTaskView } = await import('../views/task-view.js');
-      openTaskView(quotaTask(ctx));
       return;
     }
 
@@ -315,38 +280,13 @@ export async function openUiState(id) {
 
     case 'modal-schedule-interval': {
       const { openScheduleModal } = await import('../views/schedule-modal.js');
-      openScheduleModal(scheduleDraft('interval'));
-      return;
-    }
-
-    case 'modal-schedule-quota': {
-      const { openScheduleModal } = await import('../views/schedule-modal.js');
-      openScheduleModal(scheduleDraft('quota'));
-      return;
-    }
-
-    case 'modal-schedule-error': {
-      const { openScheduleModal } = await import('../views/schedule-modal.js');
-      const draft = scheduleDraft('quota');
-      draft.quota = {
-        count: 5,
-        period: 'custom',
-        periodMinutes: 10 * 60,
-        minGap: { mode: 'time', value: 3 * 60 }
-      };
-      openScheduleModal(draft);
+      openScheduleModal(scheduleDraft());
       return;
     }
 
     case 'modal-completion-interval': {
       const { openCompletionModal } = await import('../views/completion-modal.js');
       openCompletionModal(intervalTask(ctx), mood && mood.id);
-      return;
-    }
-
-    case 'modal-completion-quota': {
-      const { openCompletionModal } = await import('../views/completion-modal.js');
-      openCompletionModal(quotaTask(ctx), mood && mood.id);
       return;
     }
 

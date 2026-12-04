@@ -2,18 +2,14 @@ import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import { getMoods, hideTaskForMood, isTaskHiddenForMood } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
-import { formatTaskDuration, formatLastCompleted, formatCountdown, formatShortDateTime } from '../utils/format-time.js';
+import { formatTaskDuration, formatLastCompleted, formatCountdown } from '../utils/format-time.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
   getCooldownState,
   getLastCompletionAt,
   getDifficultyBreakdown
 } from '../logic/cyclic-schedule.js';
-import {
-  getQuota,
-  getQuotaSessionState,
-  getScheduleSummary
-} from '../logic/task-schedule.js';
+import { getScheduleSummary } from '../logic/task-schedule.js';
 import { completeSingleTask } from '../data/archive-store.js';
 import { getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
@@ -49,14 +45,9 @@ export function openTaskView(task, onChanged) {
   const isHidden = isTaskHiddenForMood(activeMoodId, task.id);
   const isFolder = !task.isLeaf;
   const isCyclic = !isFolder && task.type === 'cyclic';
-  const quota = isCyclic ? getQuota(task) : null;
-  const isQuota = !!quota;
-  const quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
-  const isQuotaDone = !!(quotaState && quotaState.isDone);
-  const isQuotaGap = !!(quotaState && quotaState.minGapRemainingMs > 0);
-  const canComplete = !isFolder && !isQuotaDone && !isQuotaGap;
+  const canComplete = !isFolder;
   const cooldown = getCooldownState(task);
-  const isCooling = isCyclic && !isQuota && cooldown.isCooling;
+  const isCooling = isCyclic && cooldown.isCooling;
   const lastCompletedAt = getLastCompletionAt(task);
   const nav = buildNavIndex(getTasksTree());
   const priority = createPriorityResolver(nav, activeMoodId).resolve(task.id);
@@ -90,12 +81,10 @@ export function openTaskView(task, onChanged) {
 
       <!-- Инфо-блок -->
       <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border);">
-        ${isQuota ? '' : `
-          <div style="display: flex; justify-content: space-between;">
-            <span style="color: var(--text-secondary);">Время</span>
-            <span data-metric="time" style="font-weight: 600; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">${formatTaskDuration(task.duration)}</span>
-          </div>
-        `}
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Время</span>
+          <span data-metric="time" style="font-weight: 600; color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">${formatTaskDuration(task.duration)}</span>
+        </div>
         <div style="display: flex; justify-content: space-between;">
           <span style="color: var(--text-secondary);">Важность</span>
           <span data-metric="priority" style="font-weight: 600; color: var(--accent);">
@@ -123,35 +112,16 @@ export function openTaskView(task, onChanged) {
             <span style="color: var(--text-secondary);">Расписание</span>
             <span style="font-weight: 600; color: var(--accent); text-align: right;">${getScheduleSummary(task)}</span>
           </div>
-          ${isQuota ? `
+          <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: var(--text-secondary);">Последнее выполнение</span>
+            <span style="font-weight: 600; text-align: right;">${formatLastCompleted(lastCompletedAt)}</span>
+          </div>
+          ${isCooling ? `
             <div style="display: flex; justify-content: space-between; gap: 12px;">
-              <span style="color: var(--text-secondary);">Квота</span>
-              <span style="font-weight: 600; text-align: right;">${quotaState.completed} / ${quota.count}</span>
+              <span style="color: var(--text-secondary);">Восстановление через</span>
+              <span style="font-weight: 600; color: var(--accent); text-align: right;">${formatCountdown(cooldown.remainingMs)}</span>
             </div>
-            ${quotaState.active ? `
-              <div style="display: flex; justify-content: space-between; gap: 12px;">
-                <span style="color: var(--text-secondary);">Дедлайн сессии</span>
-                <span style="font-weight: 600; text-align: right;">${formatShortDateTime(quotaState.deadline)}</span>
-              </div>
-            ` : ''}
-            ${isQuotaGap ? `
-              <div style="display: flex; justify-content: space-between; gap: 12px;">
-                <span style="color: var(--text-secondary);">Следующий раз через</span>
-                <span style="font-weight: 600; color: var(--accent); text-align: right;">${formatCountdown(quotaState.minGapRemainingMs)}</span>
-              </div>
-            ` : ''}
-          ` : `
-            <div style="display: flex; justify-content: space-between; gap: 12px;">
-              <span style="color: var(--text-secondary);">Последнее выполнение</span>
-              <span style="font-weight: 600; text-align: right;">${formatLastCompleted(lastCompletedAt)}</span>
-            </div>
-            ${isCooling ? `
-              <div style="display: flex; justify-content: space-between; gap: 12px;">
-                <span style="color: var(--text-secondary);">Восстановление через</span>
-                <span style="font-weight: 600; color: var(--accent); text-align: right;">${formatCountdown(cooldown.remainingMs)}</span>
-              </div>
-            ` : ''}
-          `}
+          ` : ''}
         ` : ''}
         <div style="display: flex; justify-content: space-between;">
           <span style="color: var(--text-secondary);">Скрыта для настроения</span>
@@ -168,11 +138,7 @@ export function openTaskView(task, onChanged) {
         ` : ''}
         
         <button id="tv-complete" class="btn-save" style="background: var(--accent); color: var(--bg-main); ${canComplete ? '' : 'opacity: 0.45; cursor: not-allowed;'}" ${canComplete ? '' : 'disabled'}>
-          ${canComplete
-            ? 'Выполнить'
-            : (isFolder
-              ? 'Сначала закрой подзадачи'
-              : (isQuotaDone ? 'Квота закрыта до дедлайна' : 'Минимальный интервал ещё не прошёл'))}
+          ${canComplete ? 'Выполнить' : 'Сначала закрой подзадачи'}
         </button>
         
         <button id="tv-edit" class="btn-save" style="background: var(--bg-panel); color: var(--text-main);">

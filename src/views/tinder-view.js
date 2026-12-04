@@ -30,13 +30,6 @@ import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic
 import { getActivityHistogram } from '../data/activity-store.js';
 import { appendActivity } from '../data/activity-store.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
-import {
-  getQuota,
-  getQuotaSessionState,
-  getQuotaBarSegments,
-  getQuotaSummary,
-  isQuotaTask
-} from '../logic/task-schedule.js';
 import { getTimeProfile } from '../logic/time-profile.js';
 import { renderTimeEq } from './time-eq.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
@@ -779,18 +772,6 @@ export function renderTinderView() {
 
       if (deferral || recovery) {
         value = base * (deferral ? deferral.multiplier : recovery.multiplier);
-      } else if (isQuotaTask(task)) {
-        const quotaState = getQuotaSessionState(task, now);
-        if (quotaState && quotaState.isDone) {
-          // Закрытая квота всегда уходит в самый конец колоды.
-          value = -1;
-          connectionEligible = false;
-        } else {
-          const gap = !!(quotaState && quotaState.minGapRemainingMs > 0);
-          const multiplier = gap ? 0.5 : 1;
-          value = base * multiplier;
-          if (gap) connectionEligible = false;
-        }
       } else {
         const cooldown = getCooldownState(task, now);
         value = base * cooldown.multiplier;
@@ -1014,55 +995,27 @@ export function renderTinderView() {
     const recoveryMultiplier = deferral
       ? deferral.multiplier
       : (recovery ? recovery.multiplier : 1);
-    const rawQuota = getQuota(leaf);
-    const isQuota = recovery ? false : !!rawQuota;
-    const quota = isQuota ? rawQuota : null;
-    const quotaState = isQuota ? getQuotaSessionState(leaf, Date.now()) : null;
-    const isInterval = isCyclic && !isQuota;
-    const cooldown = !recovery && isInterval ? getCooldownState(leaf, Date.now()) : null;
-    const isCooling = !recovery && isInterval && cooldown.isCooling;
-    const isBonus = !recovery && isInterval && !isCooling && !!cooldown.bonusActive;
+    const cooldown = !recovery && isCyclic ? getCooldownState(leaf, Date.now()) : null;
+    const isCooling = !recovery && isCyclic && cooldown.isCooling;
+    const isBonus = !recovery && isCyclic && !isCooling && !!cooldown.bonusActive;
     const bonusUntil = isBonus && cooldown.bonusEndsAt
       ? ` до ${formatShortDateTime(cooldown.bonusEndsAt)}`
       : '';
-    const isQuotaDone = !recovery && !!(isQuota && quotaState && quotaState.isDone);
-    const isQuotaGap = !recovery && !!(isQuota && quotaState && quotaState.minGapRemainingMs > 0);
-    const canRestartQuota = !recovery && !!(isQuotaDone && quotaState && quotaState.minGapRemainingMs <= 0);
-    const isQuotaBlocked = !recovery && (isQuotaDone || isQuotaGap);
     const recoveryOpacity = recoveryMultiplier < 1
       ? 0.3 + 0.7 * Math.pow(recoveryMultiplier, 1.4)
       : 1;
     const cardOpacity = recoveryMultiplier < 1
       ? recoveryOpacity
-      : (isCooling
-        ? cooldown.opacity
-        : (isQuotaDone ? 0.45 : (isQuotaGap ? 0.7 : 1)));
-    const overlayRatio = isCooling
-      ? cooldown.ratio
-      : (isQuotaGap ? 1 - quotaState.minGapRemainingMs / Math.max(1, quotaState.minGapMs) : 0);
-    const showCooldownOverlay = isCooling || isQuotaGap;
-    const overlayNextAt = isCooling
-      ? cooldown.nextAt
-      : (isQuotaGap ? quotaState.lastCompletedAt + quotaState.minGapMs : null);
-    const overlayRemainingMs = isCooling
-      ? cooldown.remainingMs
-      : (isQuotaGap ? quotaState.minGapRemainingMs : 0);
-    const overlayRestoreLabel = isCooling ? 'восстановится' : 'следующий раз';
-    const overlayCountdownLabel = isCooling ? 'до восстановления' : 'через';
-    const quotaLabel = isQuota && quotaState
-      ? `${quotaState.completed} / ${quotaState.count}`
-      : '';
-    const quotaPeriodLabel = isQuota && quota
-      ? (quotaState && quotaState.active
-        ? getQuotaSummary(quota).replace(/^\d+\s+(раз|раза)\s+/, '')
-        : 'начнётся с первого выполнения')
-      : '';
-    const quotaDeadlineText = isQuota && quotaState && quotaState.deadline
-      ? `до ${formatShortDateTime(quotaState.deadline)}`
-      : '';
+      : (isCooling ? cooldown.opacity : 1);
+    const overlayRatio = isCooling ? cooldown.ratio : 0;
+    const showCooldownOverlay = isCooling;
+    const overlayNextAt = isCooling ? cooldown.nextAt : null;
+    const overlayRemainingMs = isCooling ? cooldown.remainingMs : 0;
+    const overlayRestoreLabel = 'восстановится';
+    const overlayCountdownLabel = 'до восстановления';
     const lastCompletedAt = getLastCompletionAt(leaf);
     const timeProfile = getTimeProfile(leaf, { activeMoodId, now: Date.now() });
-    const connectionBoost = !isCooling && !isQuotaBlocked
+    const connectionBoost = !isCooling
       ? (connectionBoosts.get(leaf.id) || null)
       : null;
     const connectionMultiplier = connectionBoost
@@ -1072,15 +1025,15 @@ export function renderTinderView() {
     const availableIds = leaves.map(item => item.id);
     const previousLinks = pickConnectionLinks(connections, availableIds, leaf.id, 'prev', 2);
     const nextLinks = pickConnectionLinks(connections, availableIds, leaf.id, 'next', 2);
-    const taskTimer = isQuota ? null : getTimerForTask(leaf.id);
+    const taskTimer = getTimerForTask(leaf.id);
     const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
     const taskStatus = (recovery || deferral)
       ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : (recoveryMultiplier < 1 ? 'recovering' : 'queued')))
       : getTaskStatus(leaf, { timer: taskTimer });
     const taskStatusLabel = TASK_STATUS_LABELS[taskStatus];
-    const canUseTimer = !isQuota && (isCyclic || !!taskTimer);
-    const canComplete = leaf.type === 'single' || (isCyclic && !isQuotaBlocked);
+    const canUseTimer = isCyclic || !!taskTimer;
+    const canComplete = leaf.type === 'single' || isCyclic;
     const timeIsActual = getAverageActualMinutes(leaf) !== null;
     const timeIsCalibrated = !!(leaf.duration && leaf.duration.calibrated)
       || Number.isFinite(calibratedTimeScore);
@@ -1096,9 +1049,7 @@ export function renderTinderView() {
     // поэтому в разборе отделяем его от самого множителя восстановления.
     const cooldownMultiplier = recovery
       ? 1
-      : (isQuota
-        ? (isQuotaDone ? 0 : (isQuotaGap ? 0.5 : 1))
-        : (cooldown ? Math.min(1, cooldown.multiplier) : 1));
+      : (cooldown ? Math.min(1, cooldown.multiplier) : 1);
     const timerBoost = timerIsRunning ? 2000 : (timerIsPaused ? 1000 : 0);
     const importanceSource = priorityResolver.source
       ? priorityResolver.source(leaf.id)
@@ -1118,7 +1069,6 @@ export function renderTinderView() {
       cooldownMultiplier,
       bonusActive: isBonus,
       timerBoost,
-      quotaDone: isQuotaDone,
       recoveryMultiplier: deferral ? deferral.multiplier : (recovery ? recovery.multiplier : 1),
       connectionMultiplier
     });
@@ -1155,9 +1105,7 @@ export function renderTinderView() {
       modifiers: {
         connection: connectionBoost,
         recovery,
-        cooldownNote: isQuota
-          ? (isQuotaGap ? 'Сейчас действует минимальный интервал между выполнениями.' : 'План на период не снижает приоритет.')
-          : (isCooling ? 'Пока задача восстанавливается, карточка идёт ниже.' : 'Задача уже восстановилась.')
+        cooldownNote: isCooling ? 'Пока задача восстанавливается, карточка идёт ниже.' : 'Задача уже восстановилась.'
       },
       facts: [
         { label: 'Тип задачи', value: leaf.type === 'cyclic' ? 'циклическая' : 'одноразовая' },
@@ -1197,22 +1145,20 @@ export function renderTinderView() {
     const timerButtonIcon = timerIsRunning
       ? ICONS.pause
       : (timerIsPaused ? ICONS.play : ICONS.timer);
-    const timerButtonTitle = isQuota
-      ? 'Таймер недоступен для задач с квотой'
-      : (!canUseTimer
-        ? 'Таймер доступен для циклических задач'
-        : (taskTimer
-          ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
-          : 'Таймер'));
+    const timerButtonTitle = !canUseTimer
+      ? 'Таймер доступен для циклических задач'
+      : (taskTimer
+        ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
+        : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1235,7 +1181,7 @@ export function renderTinderView() {
                    <span class="tinder-placeholder" style="display: flex;">${ICONS.sprout}</span>
                  </div>`
             }
-            ${interactive && !leaf.image && !showCooldownOverlay && !isQuotaDone ? `
+            ${interactive && !leaf.image && !showCooldownOverlay ? `
               <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото">${ICONS.plus}</button>
             ` : ''}
             <div style="position: absolute; top: 0; left: 0; right: 0; height: 26%; z-index: 1; background: linear-gradient(to bottom, var(--bg-main), transparent); pointer-events: none;"></div>
@@ -1253,13 +1199,8 @@ export function renderTinderView() {
               style="display: ${showCooldownOverlay ? 'block' : 'none'}; position: absolute; left: 50%; top: 0; bottom: 50%; width: 2px; margin-left: -1px; transform-origin: 50% 100%; transform: rotate(${showCooldownOverlay ? cooldownSweepDegrees(overlayRatio) : 0}deg); background: color-mix(in srgb, var(--text-main) 30%, transparent); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--bg-main) 95%, transparent); z-index: 3; pointer-events: none; will-change: transform;"
             ></div>
 
-            <!-- Полоса прогресса: серия циклов или квота за период -->
+            <!-- Полоса прогресса: серия циклов -->
             ${isCyclic ? `
-              <div id="tinder-quota-label" style="display: ${isQuota ? 'flex' : 'none'}; position: absolute; bottom: calc(48px + min(38%, 120px)); left: 0; right: 0; justify-content: space-between; align-items: baseline; z-index: 3; pointer-events: none; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-                <span>${quotaLabel}</span>
-                <span>${quotaPeriodLabel}</span>
-              </div>
-
               <div class="tinder-eq" style="position: absolute; left: 0; right: 0; bottom: 40px; height: min(38%, 120px); z-index: 3;">
                 ${renderTimeEq(timeProfile, { interactive, animate: interactive })}
               </div>
@@ -1282,14 +1223,6 @@ export function renderTinderView() {
                 </div>
               </div>
 
-              ${isQuotaDone ? `
-                <div id="tinder-quota-done" style="position: absolute; top: 50%; left: 16px; right: 16px; transform: translateY(-50%); z-index: 4; display: flex; justify-content: center; pointer-events: none;">
-                  <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 200px; padding: 13px 18px; border-radius: 17px; background: color-mix(in srgb, var(--bg-main) 76%, transparent); text-align: center; box-shadow: 0 4px 18px rgba(0,0,0,0.3); backdrop-filter: blur(3px);">
-                    <div style="font-size: 22px; font-weight: 800; color: var(--accent);">Готово ${quotaState.completed}/${quotaState.count}</div>
-                    <div style="font-size: 13px; color: var(--text-secondary);">до ${formatShortDateTime(quotaState.deadline)}</div>
-                  </div>
-                </div>
-              ` : ''}
             ` : ''}
           </div>
 
@@ -1342,24 +1275,13 @@ export function renderTinderView() {
             <div style="display: flex; justify-content: space-evenly; align-items: center; margin-top: -32px; margin-bottom: 8px;">
               <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить или скрыть">${ICONS.x}</button>
               <button id="tinder-timer-main" class="tinder-action-btn tinder-timer-btn ${timerButtonClass}" style="background: ${timerButtonBg}; border: 3px solid ${timerButtonBorder}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${canUseTimer ? 'pointer' : 'not-allowed'}; display: flex; align-items: center; justify-content: center; opacity: ${canUseTimer ? '1' : '0.3'}; pointer-events: ${canUseTimer ? 'auto' : 'none'};" title="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
-              <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling || isQuotaBlocked ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
+              <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
             </div>
 
-            ${isCyclic && !isQuota ? `
+            ${isCyclic ? `
               <button id="tinder-repeat" type="button" style="display: ${isCooling ? 'block' : 'none'}; width: 100%; margin: 0 0 10px; padding: 10px; border: none; border-radius: 12px; background: var(--accent); color: var(--bg-main); font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer;">
                 Выполнить повторно
               </button>
-            ` : ''}
-
-            ${isQuotaDone ? `
-              <div style="width: 100%; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-secondary); text-align: center; font-size: 13px; font-weight: 700;">
-                Квота закрыта · до ${formatShortDateTime(quotaState.deadline)}
-              </div>
-              ${canRestartQuota ? `
-                <button id="tinder-repeat-quota" type="button" style="display: block; width: 100%; margin: 0 0 10px; padding: 10px; border: none; border-radius: 12px; background: var(--accent); color: var(--bg-main); font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer;">
-                  Начать новую квоту досрочно
-                </button>
-              ` : ''}
             ` : ''}
 
             <!-- Текст -->
@@ -1370,8 +1292,6 @@ export function renderTinderView() {
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
-                ${isQuota ? `<span style="color: var(--accent);" title="Расписание">${ICONS.cyclic} ${getQuotaSummary(quota)}</span>` : ''}
-                ${quotaDeadlineText ? `<span style="color: var(--accent);" title="Дедлайн сессии">${ICONS.calendar} ${quotaDeadlineText}</span>` : ''}
                 ${leaf.deadline ? `<span style="color: var(--accent);" title="Дедлайн">${ICONS.calendar} ${leaf.deadline}</span>` : ''}
                 ${leaf.interval ? `<span style="color: var(--accent);" title="Интервал">${ICONS.timer} ${formatInterval(leaf.interval.totalMinutes)}</span>` : ''}
                 ${recovery && recovery.naturalGapMinutes ? `
@@ -1687,7 +1607,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, quota, isQuota, quotaState, isInterval, cooldown, isCooling, isBonus, bonusUntil, isQuotaDone, isQuotaGap, canRestartQuota, isQuotaBlocked, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, quotaLabel, quotaPeriodLabel, quotaDeadlineText, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1837,12 +1757,10 @@ export function renderTinderView() {
     }
 
     // ===== Выполнение циклической задачи =====
-    function openCompletion(forceQuotaRestart = false) {
+    function openCompletion() {
       const completedId = leaf.id;
       const nextId = leaves[currentIndex + 1] ? leaves[currentIndex + 1].id : null;
-      const completionTask = recovery
-        ? { ...leaf, quota: null, interval: null }
-        : leaf;
+      const completionTask = recovery ? { ...leaf, interval: null } : leaf;
 
       import('./completion-modal.js').then(({ openCompletionModal }) => {
         openCompletionModal(completionTask, activeMoodId, () => {
@@ -1850,7 +1768,7 @@ export function renderTinderView() {
           advanceAfterCompletion(completedId, nextId);
           render();
           openHorizonForTask(completedId, { reason: 'completed' });
-        }, { forceQuotaRestart });
+        });
       });
     }
 
@@ -1888,11 +1806,6 @@ export function renderTinderView() {
     main.querySelector('#tinder-repeat')?.addEventListener('click', (e) => {
       e.stopPropagation();
       openCompletion();
-    });
-
-    main.querySelector('#tinder-repeat-quota')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openCompletion(true);
     });
 
     main.querySelector('#tinder-hide')?.addEventListener('click', (e) => {
@@ -2056,7 +1969,6 @@ export function renderTinderView() {
     // порядок колоды — раз в минуту, чтобы карточка не прыгала под пальцем.
     let wasCooling = isCooling;
     let wasBonus = isBonus;
-    let wasQuotaState = quotaState;
 
     const updateRecoveryVisuals = () => {
       const current = leaves[currentIndex];
@@ -2120,52 +2032,6 @@ export function renderTinderView() {
         return;
       }
 
-      if (isQuotaTask(current)) {
-        const now = Date.now();
-        const nextState = getQuotaSessionState(current, now);
-        const previous = wasQuotaState;
-        wasQuotaState = nextState;
-
-        const sessionExpired = !!(previous && previous.active && !nextState.active);
-        const gapEnded = !!(previous
-          && previous.minGapRemainingMs > 0
-          && nextState.minGapRemainingMs <= 0);
-        const becameDone = !!(previous && !previous.isDone && nextState.isDone);
-
-        if (sessionExpired || gapEnded || becameDone) {
-          refreshAfterTimer();
-          render();
-          return;
-        }
-
-        if (nextState.minGapRemainingMs > 0) {
-          const ratio = 1 - nextState.minGapRemainingMs / Math.max(1, nextState.minGapMs);
-          const restoreAtEl = main.querySelector('#tinder-restore-at');
-          if (restoreAtEl) {
-            restoreAtEl.textContent = `следующий раз ${formatShortDateTime(nextState.lastCompletedAt + nextState.minGapMs)}`;
-          }
-
-          const percentEl = main.querySelector('#tinder-cooldown-percent');
-          if (percentEl) percentEl.textContent = `${cooldownPercent(ratio)}%`;
-
-          const countdownEl = main.querySelector('#tinder-countdown');
-          if (countdownEl) {
-            countdownEl.textContent = `через ${formatCountdown(nextState.minGapRemainingMs)}`;
-          }
-
-          const shadeEl = main.querySelector('#tinder-cooldown-shade');
-          if (shadeEl) shadeEl.style.background = cooldownShadeBackground(ratio);
-
-          const handEl = main.querySelector('#tinder-cooldown-hand');
-          if (handEl) {
-            handEl.style.display = 'block';
-            handEl.style.transform = `rotate(${cooldownSweepDegrees(ratio)}deg)`;
-          }
-        }
-        return;
-      }
-
-      wasQuotaState = null;
       const state = getCooldownState(current, Date.now());
 
       if (!state.isCooling) {

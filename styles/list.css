@@ -421,10 +421,6 @@
   background: color-mix(in srgb, var(--bg-card) 68%, var(--bg-panel));
 }
 
-.list-row.is-quota-done {
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg-panel));
-}
-
 .list-row.has-timer-paused {
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-panel));
   border-color: var(--accent);

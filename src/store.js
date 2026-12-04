@@ -1,7 +1,6 @@
 import { getEffectiveDifficulty } from './logic/cyclic-schedule.js';
 import { getAverageActualMinutes } from './logic/task-time.js';
 import { timeToScore } from './logic/task-metrics.js';
-import { isQuotaTask } from './logic/task-schedule.js';
 
 export function buildNavIndex(root) {
   const byId = new Map();
@@ -12,15 +11,11 @@ export function buildNavIndex(root) {
     const id = node.id || `n${++counter}`;
     const fullPath = [...path, node.name];
     const isLeaf = !node.children || node.children.length === 0;
-    const quotaTask = isQuotaTask(node);
-    // У задач с квотой время не спрашивается и не влияет на сортировку.
-    const actualAverage = quotaTask ? null : getAverageActualMinutes(node);
-    const duration = quotaTask
-      ? { estimated: null, actual: null }
-      : (actualAverage !== null
-        ? { ...(node.duration || { estimated: null, actual: null }), actual: actualAverage }
-        : (node.duration || { estimated: null, actual: null }));
-    const sortTimeScore = !quotaTask && actualAverage === null && node.sortTimeScore !== undefined && node.sortTimeScore !== null
+    const actualAverage = getAverageActualMinutes(node);
+    const duration = actualAverage !== null
+      ? { ...(node.duration || { estimated: null, actual: null }), actual: actualAverage }
+      : (node.duration || { estimated: null, actual: null });
+    const sortTimeScore = actualAverage === null && node.sortTimeScore !== undefined && node.sortTimeScore !== null
       ? Number(node.sortTimeScore)
       : null;
     
@@ -33,17 +28,14 @@ export function buildNavIndex(root) {
       priority: node.priority !== undefined ? node.priority : 5.0,
       difficulty: Number.isFinite(Number(node.difficulty)) ? Number(node.difficulty) : 5.0,
       effectiveDifficulty: getEffectiveDifficulty(node),
-      timeScore: quotaTask
-        ? 5.0
-        : (actualAverage !== null
-          ? timeToScore(actualAverage)
-          : (node.timeScore !== undefined ? node.timeScore : 5.0)),
+      timeScore: actualAverage !== null
+        ? timeToScore(actualAverage)
+        : (node.timeScore !== undefined ? node.timeScore : 5.0),
       sortTimeScore,
       duration,
       difficultyCalibrated: !!node.difficultyCalibrated,
       deadline: node.deadline || null,
       interval: node.interval || null,
-      quota: node.quota || null,
       completionHistory: Array.isArray(node.completionHistory) ? node.completionHistory : [],
       series: node.series || 0,
       ref: node,

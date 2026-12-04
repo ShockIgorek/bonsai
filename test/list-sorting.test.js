@@ -6,7 +6,6 @@ import {
   sortTasks,
   buildGroups,
   buildFolderTree,
-  getMetricValue,
   formatAverage
 } from '../src/logic/list-sorting.js';
 
@@ -82,8 +81,9 @@ function makeTree() {
         id: 'water',
         name: 'Вода',
         type: 'cyclic',
-        quota: { count: 5, period: 'day' },
-        difficulty: 2
+        duration: { estimated: 20, actual: null },
+        difficulty: 2,
+        interval: { totalMinutes: 288 }
       }
     ]
   };
@@ -111,11 +111,11 @@ test('importance sorting puts the most important first', () => {
   );
 });
 
-test('time sorting ignores quota tasks and puts them last', () => {
+test('time sorting uses duration', () => {
   const { tasks } = navAndTasks();
   const sorted = sortTasks(tasks, option('time-asc'), resolver);
   assert.equal(sorted[0].id, 'root1');
-  assert.equal(sorted[sorted.length - 1].id, 'water');
+  assert.equal(sorted[sorted.length - 1].id, 'work2');
 });
 
 test('interval sorting uses interval length', () => {
@@ -123,8 +123,8 @@ test('interval sorting uses interval length', () => {
   const sorted = sortTasks(tasks, option('interval-asc'), resolver);
   assert.equal(sorted[0].id, 'root1');
   assert.equal(sorted[1].id, 'work1');
-  assert.equal(sorted[2].id, 'home1');
-  assert.equal(sorted[3].id, 'water');
+  assert.equal(sorted[2].id, 'water');
+  assert.equal(sorted[3].id, 'home1');
   assert.ok(['work2', 'home2'].includes(sorted[sorted.length - 1].id));
 });
 
@@ -207,13 +207,6 @@ test('name sorting is alphabetical and can reverse', () => {
   const desc = sortTasks(tasks, option('name-desc'), resolver);
   assert.deepEqual(asc.map(task => task.name), [...asc.map(task => task.name)].sort((a, b) => a.localeCompare(b, 'ru')));
   assert.equal(desc[0].name, asc[asc.length - 1].name);
-});
-
-test('metric values expose missing time for quota', () => {
-  const { tasks } = navAndTasks();
-  const water = tasks.find(task => task.id === 'water');
-  assert.equal(getMetricValue(water, 'time', resolver), null);
-  assert.equal(getMetricValue(water, 'importance', resolver), 5);
 });
 
 test('average formatting is human readable', () => {

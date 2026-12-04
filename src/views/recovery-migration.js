@@ -7,7 +7,6 @@ import {
   saveRecoveryMigrationDraft
 } from '../data/recovery-store.js';
 import { getLastCompletionAt } from '../logic/recovery.js';
-import { getQuotaSummary } from '../logic/task-schedule.js';
 import { formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { durationToMinutes, splitDuration } from '../logic/time-units.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
@@ -32,7 +31,7 @@ function collectScheduleTasks(tree) {
     const nextPath = [...path, node.name];
     const isLeaf = !node.children || node.children.length === 0;
 
-    if (isLeaf && (node.interval || node.quota) && !node.recoveryMinutes) {
+    if (isLeaf && node.interval && !node.recoveryMinutes) {
       result.push({
         id: String(node.id),
         name: node.name,
@@ -40,7 +39,6 @@ function collectScheduleTasks(tree) {
         image: node.image || '',
         path: nextPath.slice(0, -1).join(' / '),
         interval: node.interval || null,
-        quota: node.quota || null,
         lastCompletedAt: getLastCompletionAt(node)
       });
     }
@@ -58,9 +56,6 @@ const splitMinutes = splitDuration;
 const toMinutes = durationToMinutes;
 
 function oldScheduleText(task) {
-  if (task.quota) {
-    return `Квота: ${getQuotaSummary(task.quota)}`;
-  }
   if (task.interval) {
     return `Интервал: ${formatInterval(task.interval.totalMinutes)}`;
   }

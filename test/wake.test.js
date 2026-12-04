@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getWakeCandidates, applyWakeAdjustment } from '../src/logic/wake.js';
-import { getQuotaSessionState } from '../src/logic/task-schedule.js';
 import { getCooldownState } from '../src/logic/cyclic-schedule.js';
 
 const H = 3600000;
@@ -25,37 +24,17 @@ function intervalTask(id, hoursSinceCompletion, intervalHours = 24) {
   };
 }
 
-function quotaTask(id, deadlineInHours, completed = 1, count = 3) {
-  const start = BASE - 2 * H;
-  return {
-    id,
-    name: `Квота ${id}`,
-    type: 'cyclic',
-    quota: {
-      count,
-      period: 'day',
-      minGap: { mode: 'time', value: 0 },
-      sessionStartedAt: start,
-      sessionDeadline: BASE + deadlineInHours * H
-    },
-    completionHistory: Array.from({ length: completed }, (_, index) => ({
-      at: start + index * H
-    }))
-  };
-}
 
 test('wake lists only tasks due within six hours', () => {
   const tree = makeTree([
     intervalTask('soon', 20),
-    intervalTask('later', 1),
-    quotaTask('quota-soon', 3),
-    quotaTask('quota-later', 10)
+    intervalTask('later', 1)
   ]);
 
   const candidates = getWakeCandidates(tree, BASE);
   assert.deepEqual(
-    candidates.map(candidate => candidate.id).sort(),
-    ['quota-soon', 'soon']
+    candidates.map(candidate => candidate.id),
+    ['soon']
   );
 
   // Служебные ссылки на родителей не должны попасть в сохранение.
@@ -84,19 +63,6 @@ test('wake adjustment shortens the visible cooldown before it happens', () => {
   const half = getCooldownState(task, BASE - 10 * H);
   assert.equal(half.isCooling, true);
   assert.ok(Math.abs(half.ratio - 0.5) < 1e-9);
-});
-
-test('wake adjustment closes an active quota session early', () => {
-  const tree = makeTree([quotaTask('quota-soon', 3, 2)]);
-  const task = tree.children[0];
-
-  assert.equal(applyWakeAdjustment(tree, BASE), 1);
-  assert.equal(task.quota.sessionDeadline, BASE);
-
-  const state = getQuotaSessionState(task, BASE);
-  assert.equal(state.active, false);
-  assert.equal(state.canComplete, true);
-  assert.equal(state.completed, 0);
 });
 
 test('already adjusted task is not listed again', () => {

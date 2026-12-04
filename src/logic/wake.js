@@ -1,9 +1,5 @@
 import { getIntervalMinutes, getLastCompletionAt } from './cyclic-schedule.js';
-import {
-  WAKE_GRACE_MS,
-  getQuota,
-  getQuotaSessionState
-} from './task-schedule.js';
+import { WAKE_GRACE_MS } from './task-schedule.js';
 
 function pathOf(node) {
   const path = [];
@@ -39,26 +35,6 @@ export function getWakeCandidates(root, now = Date.now()) {
   for (const task of leaves) {
     if (!task || task.type !== 'cyclic') continue;
 
-    const quota = getQuota(task);
-    if (quota) {
-      const state = getQuotaSessionState(task, now);
-      if (!state.active || !state.deadline) continue;
-      const remaining = state.deadline - now;
-      if (remaining > 0 && remaining <= WAKE_GRACE_MS) {
-        candidates.push({
-          id: task.id,
-          name: task.name,
-          path: pathOf(task),
-          kind: 'quota',
-          nextAt: state.deadline,
-          remainingMs: remaining,
-          completed: state.completed,
-          count: state.count
-        });
-      }
-      continue;
-    }
-
     const intervalMinutes = getIntervalMinutes(task);
     const lastAt = getLastCompletionAt(task);
     if (!intervalMinutes || !lastAt) continue;
@@ -86,7 +62,7 @@ export function getWakeCandidates(root, now = Date.now()) {
 }
 
 /**
- * Досрочно завершает кулдауны и сессии квот, до которых осталось ≤ 6 часов.
+ * Досрочно завершает кулдауны, до которых осталось ≤ 6 часов.
  * Мутирует дерево, вызывающий сохраняет его.
  */
 export function applyWakeAdjustment(root, now = Date.now()) {
@@ -96,15 +72,8 @@ export function applyWakeAdjustment(root, now = Date.now()) {
 
   function walk(node) {
     if (!node) return;
-    if (ids.has(node.id)) {
-      const quota = getQuota(node);
-      if (quota) {
-        // Сессия закрывается в момент пробуждения. Следующая начнётся
-        // с первого выполнения и получит новый дедлайн.
-        if (node.quota) node.quota.sessionDeadline = now;
-      } else if (node.interval) {
-        node.interval.wakeAdjustedAt = now;
-      }
+    if (ids.has(node.id) && node.interval) {
+      node.interval.wakeAdjustedAt = now;
     }
     if (node.children) node.children.forEach(walk);
   }

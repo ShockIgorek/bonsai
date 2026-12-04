@@ -26,7 +26,6 @@ export function escapeHtml(value) {
 
 function renderMetric(task, dimension) {
   if (!dimension) return '';
-  if (dimension === 'time' && task.timeEligible === false) return '';
 
   let label = '';
   let value = '';

@@ -79,9 +79,8 @@ test('mood tasks expose actual/subjective time and difficulty', () => {
   assert.deepEqual(measured.pathArray, ['Мои задачи', 'Дом', 'С замером']);
 
   const water = tasks.find(task => task.id === 'water');
-  assert.equal(water.timeEligible, false);
-  assert.equal(water.timeMinutes, null);
-  assert.equal(water.timeScore, null);
+  assert.equal(water.timeMinutes, 20);
+  assert.equal(water.timeScore, 0.8);
   assert.equal(water.anchors.time, false);
 
   assert.equal(subjective.timeIsActual, false);

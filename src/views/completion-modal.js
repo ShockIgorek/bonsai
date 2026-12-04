@@ -3,11 +3,6 @@ import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compacti
 import { logCompletion } from '../data/archive-store.js';
 import { getDifficultyBreakdown } from '../logic/cyclic-schedule.js';
 import { DIFFICULTY_LEVELS } from '../logic/difficulty.js';
-import {
-  getQuota,
-  getQuotaSessionState,
-  ensureQuotaSession
-} from '../logic/task-schedule.js';
 import { applyActualTimeStats } from '../logic/task-time.js';
 import {
   getTimerForTask,
@@ -36,35 +31,14 @@ function escapeHtml(value) {
  * Модалка выполнения циклической задачи.
  * Сложность обязательна: легко / средне / тяжело.
  */
-export function openCompletionModal(task, moodId, onDone, options = {}) {
-  const forceQuotaRestart = !!options.forceQuotaRestart;
+export function openCompletionModal(task, moodId, onDone) {
   const difficultyInfo = getDifficultyBreakdown(task);
   let selectedDifficulty = null;
-
-  const quota = getQuota(task);
-  const isQuota = !!quota;
-  let quotaState = isQuota ? getQuotaSessionState(task, Date.now()) : null;
-
-  if (isQuota && forceQuotaRestart) {
-    quotaState = {
-      ...(quotaState || {}),
-      active: false,
-      completed: 0,
-      remaining: quota.count,
-      isDone: false,
-      canComplete: true,
-      deadline: null,
-      minGapRemainingMs: 0
-    };
-  }
 
   const estimateMinutes = getTaskEstimateMinutes(task.duration);
   const prefillMinutes = Math.max(1, Math.round(estimateMinutes));
 
-  // У задач с квотой таймер не используется.
-  if (isQuota && getTimerForTask(task.id)) stopTimer(task.id);
-
-  let activeTimer = isQuota ? null : getTimerForTask(task.id);
+  let activeTimer = getTimerForTask(task.id);
   const resumeAfterCancel = !!(activeTimer && !activeTimer.isPaused);
   if (resumeAfterCancel) {
     pauseTimer(task.id);
@@ -86,22 +60,7 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
           ${task.path && task.path.length ? `<div class="completion-task-path">${escapeHtml(task.path.slice(0, -1).join(' / '))}</div>` : ''}
         </div>
 
-        ${isQuota ? `
-          <div class="completion-section">
-            <div class="completion-section-title">Квота</div>
-            <div class="completion-quota-line">
-              <strong>${quotaState ? quotaState.completed : 0} / ${quota ? quota.count : 0}</strong>
-              <span>${quotaState && quotaState.remaining > 1
-                ? `осталось ${quotaState.remaining}`
-                : (quotaState && quotaState.remaining === 1 ? 'последнее выполнение' : '')}</span>
-            </div>
-            <div class="completion-time-hint">
-              ${forceQuotaRestart
-                ? 'Досрочное восстановление: новая квота начнётся с этого выполнения.'
-                : 'Время для задач с квотой не записывается.'}
-            </div>
-          </div>
-        ` : `
+
           <div class="completion-section">
             <div class="completion-section-title">Время</div>
 
@@ -130,7 +89,6 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
               </label>
             </div>
           </div>
-        `}
 
         <div class="completion-section">
           <div class="completion-section-title">Сложность</div>
@@ -201,7 +159,6 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
   }
 
   function getActualMinutesForSave() {
-    if (isQuota) return null;
     const timer = getTimerForTask(task.id);
     const useTimer = useTimerEl ? useTimerEl.checked : false;
 
@@ -259,25 +216,6 @@ export function openCompletionModal(task, moodId, onDone, options = {}) {
 
       const node = findById(tree);
       if (node) {
-        if (isQuota) {
-          if (forceQuotaRestart && node.quota) {
-            node.quota.sessionStartedAt = null;
-            node.quota.sessionDeadline = null;
-          }
-          ensureQuotaSession(node, now);
-          const state = getQuotaSessionState(node, now);
-          if (state.isDone) {
-            saving = false;
-            close({ resume: false });
-            return;
-          }
-          if (state.minGapRemainingMs > 0) {
-            saving = false;
-            window.alert('Слишком рано: минимальный интервал между выполнениями ещё не прошёл.');
-            return;
-          }
-        }
-
         if (!Array.isArray(node.completionHistory)) node.completionHistory = [];
         node.completionHistory.push({
           at: now,

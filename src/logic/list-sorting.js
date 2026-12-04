@@ -1,11 +1,5 @@
 import { getIntervalMinutes, getEffectiveDifficulty } from './cyclic-schedule.js';
 import {
-  getQuota,
-  getQuotaSummary,
-  getQuotaSessionState,
-  getQuotaPeriodMinutes
-} from './task-schedule.js';
-import {
   formatTaskDuration,
   formatInterval,
   formatShortDateTime,
@@ -37,11 +31,6 @@ export const METRIC_LABELS = {
 };
 
 export function getDeadlineTimestamp(task) {
-  if (task.quota) {
-    const state = getQuotaSessionState(task, Date.now());
-    return state && state.active ? state.deadline : null;
-  }
-
   if (!task.deadline) return null;
   const raw = String(task.deadline);
   const value = raw.length === 10
@@ -57,7 +46,6 @@ export function getDeadlineTimestamp(task) {
 export function getMetricValue(task, key, resolver) {
   if (key === 'importance') return resolver.resolve(task.id);
   if (key === 'time') {
-    if (getQuota(task)) return null;
     const minutes = getTaskDurationMinutes(task.duration);
     return Number.isFinite(minutes) ? minutes : null;
   }
@@ -65,8 +53,6 @@ export function getMetricValue(task, key, resolver) {
     return getEffectiveDifficulty(task);
   }
   if (key === 'interval') {
-    const quota = getQuota(task);
-    if (quota) return getQuotaPeriodMinutes(quota);
     const minutes = getIntervalMinutes(task);
     return minutes > 0 ? minutes : null;
   }
@@ -108,8 +94,6 @@ export function formatMetricValue(task, key) {
   if (key === 'time') return formatTaskDuration(task.duration);
   if (key === 'difficulty') return getEffectiveDifficulty(task).toFixed(1);
   if (key === 'interval') {
-    const quota = getQuota(task);
-    if (quota) return getQuotaSummary(quota);
     const minutes = getIntervalMinutes(task);
     return minutes > 0 ? formatInterval(minutes) : '—';
   }

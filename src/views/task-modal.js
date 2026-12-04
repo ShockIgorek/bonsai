@@ -7,8 +7,8 @@ import { timeToScore } from '../logic/task-metrics.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import { formatTaskDuration } from '../utils/format-time.js';
 import { normalizeRecoveryDraft, recoverySummary } from './recovery-settings-modal.js';
-import { getTimers, getTimerForTask, stopTimer } from '../data/timer-store.js';
-import { getQuota, getScheduleSummary } from '../logic/task-schedule.js';
+import { getTimers, stopTimer } from '../data/timer-store.js';
+import { getScheduleSummary } from '../logic/task-schedule.js';
 import { DIFFICULTY_LEVELS } from '../logic/difficulty.js';
 import { getDifficultyBreakdown } from '../logic/cyclic-schedule.js';
 import {
@@ -25,54 +25,19 @@ function saveErrorMessage(err, subject) {
   return `Не удалось сохранить ${subject}. Попробуй ещё раз.`;
 }
 
-function defaultQuotaDraft() {
-  return {
-    count: 1,
-    period: 'day',
-    periodMinutes: 1440,
-    minGap: { mode: 'time', value: 0 }
-  };
-}
-
 function scheduleDraftFromTask(task) {
-  const quota = getQuota(task);
   return {
-    mode: quota ? 'quota' : 'interval',
-    intervalMinutes: Math.max(1, Number(task && task.interval && task.interval.totalMinutes) || 1440),
-    quota: quota || defaultQuotaDraft()
+    intervalMinutes: Math.max(1, Number(task && task.interval && task.interval.totalMinutes) || 1440)
   };
 }
 
 function scheduleSummaryForDraft(draft) {
   if (!draft) return '';
-  return getScheduleSummary(draft.mode === 'quota'
-    ? { quota: draft.quota }
-    : { interval: { totalMinutes: draft.intervalMinutes } });
+  return getScheduleSummary({ interval: { totalMinutes: draft.intervalMinutes } });
 }
 
-function scheduleFieldsForDraft(draft, previousQuota) {
-  if (draft.mode !== 'quota') {
-    return { interval: { totalMinutes: Math.max(1, Number(draft.intervalMinutes) || 1) } };
-  }
-
-  const quota = {
-    ...draft.quota,
-    sessionStartedAt: null,
-    sessionDeadline: null
-  };
-
-  // Меняем период или количество — начинаем сессию заново.
-  const samePeriod = previousQuota
-    && previousQuota.count === quota.count
-    && previousQuota.period === quota.period
-    && (quota.period !== 'custom' || previousQuota.periodMinutes === quota.periodMinutes);
-
-  if (samePeriod) {
-    quota.sessionStartedAt = previousQuota.sessionStartedAt || null;
-    quota.sessionDeadline = previousQuota.sessionDeadline || null;
-  }
-
-  return { quota };
+function scheduleFieldsForDraft(draft) {
+  return { interval: { totalMinutes: Math.max(1, Number(draft.intervalMinutes) || 1) } };
 }
 
 function attachScheduleEditor(button, summaryEl, getDraft, setDraft) {
@@ -159,7 +124,7 @@ export function openAddTaskModal(folder, onSaved) {
           <span aria-hidden="true">›</span>
         </button>
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
-          Интервал, квота за период и минимальная частота — внутри.
+          Интервал повтора — внутри.
         </div>
         <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
           <span id="task-recovery-summary">Примерное восстановление</span>
@@ -241,9 +206,7 @@ export function openAddTaskModal(folder, onSaved) {
   const cyclicFields = screen.querySelector('#task-cyclic-fields');
   const singleFields = screen.querySelector('#task-single-fields');
   let scheduleDraft = {
-    mode: 'interval',
-    intervalMinutes: 1440,
-    quota: defaultQuotaDraft()
+    intervalMinutes: 1440
   };
   let recoveryDraft = normalizeRecoveryDraft(null);
   const timeEditor = screen.querySelector('#task-time-editor');
@@ -263,8 +226,7 @@ export function openAddTaskModal(folder, onSaved) {
 
   function refreshTimeVisibility() {
     if (!timeEditor) return;
-    const quota = typeCyclic.checked && scheduleDraft.mode === 'quota';
-    timeEditor.style.display = quota ? 'none' : 'flex';
+    timeEditor.style.display = 'flex';
   }
 
   attachScheduleEditor(
@@ -481,21 +443,16 @@ export function openAddTaskModal(folder, onSaved) {
     try {
       const priority = priorityValue;
 
-      const isQuota = type === 'cyclic' && scheduleDraft.mode === 'quota';
       const taskData = {
         id: 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
         name, desc, type, priority,
         difficulty: difficultyValue,
         image: currentImageData,
-        ...(isQuota
-          ? {}
-          : {
-            timeScore: timeToScore(timeMinutes),
-            duration: { estimated: timeMinutes, actual: null }
-          }),
+        timeScore: timeToScore(timeMinutes),
+        duration: { estimated: timeMinutes, actual: null },
         ...(type === 'cyclic'
           ? {
-            ...scheduleFieldsForDraft(scheduleDraft, null),
+            ...scheduleFieldsForDraft(scheduleDraft),
             minRestMinutes: recoveryDraft.minRestMinutes,
             recoveryMinutes: recoveryDraft.recoveryMinutes,
             refreshOnNextDay: recoveryDraft.refreshOnNextDay
@@ -589,7 +546,7 @@ export function openEditTaskModal(task, onSaved) {
           <span aria-hidden="true">›</span>
         </button>
         <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
-          Интервал, квота за период и минимальная частота — внутри.
+          Интервал повтора — внутри.
         </div>
         <button class="input-field" id="task-recovery-btn" type="button" style="text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
           <span id="task-recovery-summary">Примерное восстановление</span>
@@ -754,8 +711,7 @@ export function openEditTaskModal(task, onSaved) {
 
   function refreshTimeVisibility() {
     if (!timeEditor) return;
-    const quota = typeCyclic.checked && scheduleDraft.mode === 'quota';
-    timeEditor.style.display = quota ? 'none' : 'flex';
+    timeEditor.style.display = 'flex';
   }
 
   attachScheduleEditor(
@@ -829,14 +785,9 @@ export function openEditTaskModal(task, onSaved) {
     saving = true;
 
     try {
-      const previousQuota = getQuota(task);
       const scheduleFields = type === 'cyclic'
-        ? scheduleFieldsForDraft(scheduleDraft, previousQuota)
+        ? scheduleFieldsForDraft(scheduleDraft)
         : null;
-
-      if (type === 'cyclic' && scheduleFields.quota && getTimerForTask(task.id)) {
-        stopTimer(task.id);
-      }
 
       const tree = getTasksTree();
       function findAndUpdate(node, oldName) {
@@ -846,15 +797,8 @@ export function openEditTaskModal(task, onSaved) {
           node.image = currentImageData;
           node.type = type;
           if (type === 'cyclic') {
-            if (scheduleFields.quota) {
-              node.quota = scheduleFields.quota;
-              delete node.interval;
-              delete node.duration;
-              delete node.timeScore;
-            } else {
-              node.interval = scheduleFields.interval;
-              delete node.quota;
-            }
+            node.interval = scheduleFields.interval;
+            delete node.quota;
             delete node.deadline;
             node.minRestMinutes = recoveryDraft.minRestMinutes;
             node.recoveryMinutes = recoveryDraft.recoveryMinutes;

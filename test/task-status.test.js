@@ -41,28 +41,6 @@ test('interval cooldown has done status', () => {
   assert.equal(resolveTaskStatus(task, { now: NOW }), 'done');
 });
 
-test('completed quota has done status', () => {
-  const start = NOW - H;
-  const task = {
-    id: 'water',
-    type: 'cyclic',
-    quota: {
-      count: 3,
-      period: 'day',
-      minGap: { mode: 'time', value: 0 },
-      sessionStartedAt: start,
-      sessionDeadline: start + 24 * H
-    },
-    completionHistory: [
-      { at: start + 1 },
-      { at: start + 2 },
-      { at: start + 3 }
-    ]
-  };
-
-  assert.equal(resolveTaskStatus(task, { now: NOW }), 'done');
-});
-
 test('active task has queued status', () => {
   assert.equal(resolveTaskStatus(intervalTask(), { now: NOW }), 'queued');
 });

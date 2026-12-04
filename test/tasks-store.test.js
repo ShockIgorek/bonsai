@@ -78,3 +78,32 @@ test('legacy demo root name becomes "Мои задачи"', () => {
   const tree = getTasksTree();
   assert.equal(tree.name, 'Мои задачи');
 });
+
+test('старая квота переводится в интервал', () => {
+  const memory = installMemoryStorage({
+    'bonsai-tasks-tree': {
+      name: 'Корень',
+      children: [
+        {
+          id: 'water',
+          name: 'Вода',
+          type: 'cyclic',
+          quota: { count: 5, period: 'day', minGap: { mode: 'time', value: 120 } }
+        }
+      ]
+    }
+  });
+
+  const tree = getTasksTree();
+  const task = tree.children[0];
+
+  assert.equal(task.quota, undefined);
+  assert.equal(task.type, 'cyclic');
+  assert.equal(task.interval.totalMinutes, 288);
+  assert.equal(task.duration.estimated, 20);
+  assert.equal(task.timeScore, 0.8);
+
+  const saved = JSON.parse(memory.storage.getItem('bonsai-tasks-tree'));
+  assert.equal(saved.children[0].quota, undefined);
+  assert.equal(saved.children[0].interval.totalMinutes, 288);
+});

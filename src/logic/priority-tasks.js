@@ -86,7 +86,8 @@ export function getMoodTasks(moodId) {
       calibrationCounts: calibrationCountsByDimension[node.id] || {
         importance: 0,
         time: 0,
-        difficulty: 0
+        difficulty: 0,
+        clock: 0
       },
       timeEligible,
       timeMinutes: timeEligible ? timeMinutes : null,

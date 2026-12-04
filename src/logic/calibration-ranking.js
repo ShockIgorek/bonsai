@@ -4,8 +4,12 @@
 
 export const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
 export const TEST_START_RATING = 1000;
-export const TEST_K_FACTOR = 64;
+export const TEST_K_MAX = 32;
+export const TEST_K_MIN = 8;
 export const MAX_ACCURACY_LEVEL = 3;
+
+const POINTS_PER_RATING = 20;
+const MINUTES_PER_RATING = 2;
 
 function clamp(value, min = 0, max = 10) {
   const number = Number(value);
@@ -18,20 +22,22 @@ function round(value, decimals = 1) {
   return Math.round(value * factor) / factor;
 }
 
-function median(values) {
-  if (!values.length) return 0;
-  const sorted = values.slice().sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  if (sorted.length % 2) return sorted[middle];
-  return (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 function pairKey(a, b) {
   return [a, b].sort().join('|');
 }
 
 function randomFrom(array) {
   return array[Math.floor(Math.random() * array.length)];
+}
+
+/**
+ * Прогрессивный шаг обучения: новая задача двигается быстро,
+ * много раз сравнённая — медленно и осторожно.
+ * @param {number} count — сколько раз задачу уже сравнивали в этом измерении
+ */
+export function learningRate(count = 0) {
+  const comparisons = Math.max(0, Number(count) || 0);
+  return TEST_K_MIN + (TEST_K_MAX - TEST_K_MIN) / (1 + comparisons);
 }
 
 function isAnchor(task, dimension) {
@@ -226,24 +232,32 @@ export function createCalibrationSession(tasks) {
   };
 }
 
-function updateRatings(state, winnerId, loserId, score) {
+function updateRatings(state, winnerId, loserId, score, winnerK, loserK) {
   const winnerRating = state.ratings[winnerId];
   const loserRating = state.ratings[loserId];
   if (!Number.isFinite(winnerRating) || !Number.isFinite(loserRating)) return false;
 
   const expected = 1 / (1 + Math.pow(10, (loserRating - winnerRating) / 400));
-  const delta = TEST_K_FACTOR * (score - expected);
+  const result = score - expected;
 
   const winner = state.winnerAnchor;
   const loser = state.loserAnchor;
 
-  if (!winner) state.ratings[winnerId] = winnerRating + delta;
-  if (!loser) state.ratings[loserId] = loserRating - delta;
+  if (!winner) state.ratings[winnerId] = winnerRating + winnerK * result;
+  if (!loser) state.ratings[loserId] = loserRating - loserK * result;
 
   state.counts[winnerId] = (state.counts[winnerId] || 0) + 1;
   state.counts[loserId] = (state.counts[loserId] || 0) + 1;
   state.comparisons += 1;
   return true;
+}
+
+function kFor(task, state, dimension) {
+  const lifetime = Number(task && task.calibrationCounts && task.calibrationCounts[dimension]) || 0;
+  const session = Number(state.counts[task.id]) || 0;
+  // Статистика за всё время и счётчик сессии могут пересекаться:
+  // берём большее, чтобы не считать одно сравнение дважды.
+  return learningRate(Math.max(lifetime, session));
 }
 
 export function isCalibrationPairValid(session, dimension, aId, bId) {
@@ -334,7 +348,14 @@ export function applyCalibrationChoice(session, dimension, winnerId, loserId) {
 
   state.winnerAnchor = winnerAnchor;
   state.loserAnchor = loserAnchor;
-  const updated = updateRatings(state, winnerId, loserId, 1);
+  const updated = updateRatings(
+    state,
+    winnerId,
+    loserId,
+    1,
+    kFor(winner, state, dimension),
+    kFor(loser, state, dimension)
+  );
   delete state.winnerAnchor;
   delete state.loserAnchor;
   if (!updated) return false;
@@ -362,7 +383,14 @@ export function applyCalibrationDraw(session, dimension, aId, bId) {
 
   state.winnerAnchor = aAnchor;
   state.loserAnchor = bAnchor;
-  const updated = updateRatings(state, aId, bId, 0.5);
+  const updated = updateRatings(
+    state,
+    aId,
+    bId,
+    0.5,
+    kFor(a, state, dimension),
+    kFor(b, state, dimension)
+  );
   delete state.winnerAnchor;
   delete state.loserAnchor;
   if (!updated) return false;
@@ -373,6 +401,26 @@ export function applyCalibrationDraw(session, dimension, aId, bId) {
   session.lastPairIds = [String(aId), String(bId)];
   session.lastDimension = dimension;
   session.comparisons += 1;
+  return true;
+}
+
+/**
+ * Пропускает пару без ответа: больше не предлагать её в этом измерении.
+ * Рейтинги и счётчики сравнений не меняются.
+ */
+export function skipCalibrationPair(session, dimension, aId, bId) {
+  const state = dimensionState(session, dimension);
+  if (!state) return false;
+
+  const a = session.tasks.find(task => task.id === aId);
+  const b = session.tasks.find(task => task.id === bId);
+  if (!a || !b || aId === bId) return false;
+
+  const key = pairKey(aId, bId);
+  state.lastPairKey = key;
+  state.seenPairs.add(key);
+  session.lastPairIds = [String(aId), String(bId)];
+  session.lastDimension = dimension;
   return true;
 }
 
@@ -556,82 +604,19 @@ export function pickNextPair(session) {
   return null;
 }
 
-function normalizeByRank(tasks, ratings, max = 10, decimals = 1) {
-  if (!tasks.length) return {};
-  if (tasks.length === 1) return { [tasks[0].id]: max / 2 };
-
-  const sorted = [...tasks].sort((a, b) => ratings[a.id] - ratings[b.id]);
-  const result = {};
-  let index = 0;
-
-  while (index < sorted.length) {
-    let end = index;
-    while (
-      end + 1 < sorted.length
-      && Math.abs(ratings[sorted[end + 1].id] - ratings[sorted[index].id]) < 0.0001
-    ) {
-      end += 1;
-    }
-
-    const averageRank = (index + end) / 2;
-    const value = (averageRank / (sorted.length - 1)) * max;
-
-    for (let i = index; i <= end; i += 1) {
-      result[sorted[i].id] = round(value, decimals);
-    }
-    index = end + 1;
-  }
-
-  return result;
+function ratingToPoints(rating) {
+  return clamp((Number(rating) - TEST_START_RATING) / POINTS_PER_RATING);
 }
 
-function interpolateValues(tasks, ratings, anchors, getAnchorValue) {
-  const sorted = [...tasks].sort((a, b) => ratings[b.id] - ratings[a.id]);
-  const anchorSet = new Set(anchors.map(anchor => anchor.id));
-  const anchorValues = new Map(anchors.map(anchor => [anchor.id, getAnchorValue(anchor)]));
-  const anchorIndexes = [];
-
-  sorted.forEach((task, index) => {
-    if (anchorSet.has(task.id)) anchorIndexes.push(index);
-  });
-
-  if (anchorIndexes.length < 2) return {};
+function buildImportanceResult(session) {
+  const state = dimensionState(session, 'importance');
+  if (!state || state.comparisons === 0) return null;
 
   const result = {};
-
-  for (let index = 0; index < sorted.length; index += 1) {
-    const task = sorted[index];
-
-    if (anchorSet.has(task.id)) {
-      result[task.id] = getAnchorValue(task);
-      continue;
-    }
-
-    let previous = -1;
-    let next = -1;
-
-    for (const anchorIndex of anchorIndexes) {
-      if (anchorIndex < index) previous = anchorIndex;
-      else if (anchorIndex > index) {
-        next = anchorIndex;
-        break;
-      }
-    }
-
-    if (previous >= 0 && next >= 0) {
-      const previousTask = sorted[previous];
-      const nextTask = sorted[next];
-      const previousValue = anchorValues.get(previousTask.id);
-      const nextValue = anchorValues.get(nextTask.id);
-      const fraction = (index - previous) / (next - previous);
-      result[task.id] = previousValue + (nextValue - previousValue) * fraction;
-    } else if (next >= 0) {
-      result[task.id] = anchorValues.get(sorted[next].id);
-    } else if (previous >= 0) {
-      result[task.id] = anchorValues.get(sorted[previous].id);
-    }
+  for (const task of session.tasks) {
+    if ((state.counts[task.id] || 0) === 0) continue;
+    result[task.id] = round(ratingToPoints(state.ratings[task.id]), 1);
   }
-
   return result;
 }
 
@@ -639,44 +624,7 @@ function buildTimeResult(session) {
   const state = dimensionState(session, 'time');
   if (!state || state.comparisons === 0) return null;
 
-  const anchors = anchorTasks(session, 'time');
   const result = {};
-
-  if (anchors.length >= 2) {
-    const interpolated = interpolateValues(
-      session.tasks,
-      state.ratings,
-      anchors,
-      task => task.timeMinutes
-    );
-
-    for (const task of session.tasks) {
-      if (isAnchor(task, 'time')) {
-        result[task.id] = {
-          minutes: round(task.timeMinutes, 1),
-          sortTimeScore: null,
-          source: 'fact',
-          calibrated: false
-        };
-      } else if ((state.counts[task.id] || 0) > 0 && interpolated[task.id] !== undefined) {
-        result[task.id] = {
-          minutes: Math.max(0, round(interpolated[task.id], 1)),
-          sortTimeScore: null,
-          source: 'calibration',
-          calibrated: true
-        };
-      }
-    }
-
-    return result;
-  }
-
-  const ranked = normalizeByRank(session.tasks, state.ratings);
-  const anchor = anchors[0];
-  const shift = anchor
-    ? clamp(anchor.timeScore) - (10 - ranked[anchor.id])
-    : 0;
-
   for (const task of session.tasks) {
     if (isAnchor(task, 'time')) {
       result[task.id] = {
@@ -685,16 +633,20 @@ function buildTimeResult(session) {
         source: 'fact',
         calibrated: false
       };
-    } else if ((state.counts[task.id] || 0) > 0) {
-      result[task.id] = {
-        minutes: round(task.timeMinutes, 1),
-        sortTimeScore: round(clamp(10 - ranked[task.id] + shift, 0, 10), 1),
-        source: 'calibration',
-        calibrated: true
-      };
+      continue;
     }
-  }
 
+    if ((state.counts[task.id] || 0) === 0) continue;
+
+    // Сравнение отвечает на вопрос «что быстрее», а не на точные минуты.
+    // Поэтому сохраняем относительный рейтинг, а оценку минут не трогаем.
+    result[task.id] = {
+      minutes: null,
+      sortTimeScore: round(10 - ratingToPoints(state.ratings[task.id]), 1),
+      source: 'calibration',
+      calibrated: true
+    };
+  }
   return result;
 }
 
@@ -702,42 +654,7 @@ function buildDifficultyResult(session) {
   const state = dimensionState(session, 'difficulty');
   if (!state || state.comparisons === 0) return null;
 
-  const anchors = anchorTasks(session, 'difficulty');
   const result = {};
-
-  if (anchors.length >= 2) {
-    const interpolated = interpolateValues(
-      session.tasks,
-      state.ratings,
-      anchors,
-      task => task.difficulty
-    );
-
-    for (const task of session.tasks) {
-      if (isAnchor(task, 'difficulty')) {
-        result[task.id] = {
-          value: round(task.difficulty, 1),
-          source: 'fact',
-          calibrated: false
-        };
-      } else if ((state.counts[task.id] || 0) > 0 && interpolated[task.id] !== undefined) {
-        result[task.id] = {
-          value: round(clamp(interpolated[task.id]), 1),
-          source: 'calibration',
-          calibrated: true
-        };
-      }
-    }
-
-    return result;
-  }
-
-  const ranked = normalizeByRank(session.tasks, state.ratings);
-  const anchor = anchors[0];
-  const shift = anchor
-    ? clamp(anchor.difficulty) - ranked[anchor.id]
-    : 0;
-
   for (const task of session.tasks) {
     if (isAnchor(task, 'difficulty')) {
       result[task.id] = {
@@ -745,15 +662,17 @@ function buildDifficultyResult(session) {
         source: 'fact',
         calibrated: false
       };
-    } else if ((state.counts[task.id] || 0) > 0) {
-      result[task.id] = {
-        value: round(clamp(ranked[task.id] + shift), 1),
-        source: 'calibration',
-        calibrated: true
-      };
+      continue;
     }
-  }
 
+    if ((state.counts[task.id] || 0) === 0) continue;
+
+    result[task.id] = {
+      value: round(ratingToPoints(state.ratings[task.id]), 1),
+      source: 'calibration',
+      calibrated: true
+    };
+  }
   return result;
 }
 
@@ -761,84 +680,32 @@ function buildClockResult(session) {
   const state = dimensionState(session, 'clock');
   if (!state || state.comparisons === 0) return null;
 
-  const anchors = anchorTasks(session, 'clock');
   const result = {};
-  const clockValue = task => {
-    const minutes = Number(task && task.clockMinutes);
-    return Number.isFinite(minutes) ? Math.max(0, Math.min(1440, minutes)) : 720;
-  };
-
-  if (anchors.length >= 2) {
-    const interpolated = interpolateValues(
-      session.tasks,
-      state.ratings,
-      anchors,
-      clockValue
-    );
-
-    for (const task of session.tasks) {
-      if (isAnchor(task, 'clock')) {
-        result[task.id] = {
-          minutes: Math.round(clockValue(task)),
-          source: 'fact',
-          comparisons: 0
-        };
-      } else if ((state.counts[task.id] || 0) > 0 && interpolated[task.id] !== undefined) {
-        result[task.id] = {
-          minutes: Math.round(Math.max(0, Math.min(1440, interpolated[task.id]))),
-          source: 'calibration',
-          comparisons: state.counts[task.id] || 0
-        };
-      }
-    }
-
-    return result;
-  }
-
-  const fractions = normalizeByRank(session.tasks, state.ratings, 1, 4);
-  const anchor = anchors[0];
-  const anchorFraction = anchor ? fractions[anchor.id] : 0.5;
-  const center = anchor
-    ? clockValue(anchor)
-    : median(session.tasks.map(clockValue));
-
   for (const task of session.tasks) {
     if (isAnchor(task, 'clock')) {
       result[task.id] = {
-        minutes: Math.round(clockValue(task)),
+        minutes: Math.round(Number(task.clockMinutes) || 720),
         source: 'fact',
         comparisons: 0
       };
-    } else if ((state.counts[task.id] || 0) > 0) {
-      const minutes = center + (fractions[task.id] - anchorFraction) * 480;
-      result[task.id] = {
-        minutes: Math.round(Math.max(0, Math.min(1440, minutes))),
-        source: 'calibration',
-        comparisons: state.counts[task.id] || 0
-      };
+      continue;
     }
-  }
 
+    if ((state.counts[task.id] || 0) === 0) continue;
+
+    const minutes = 720 + (state.ratings[task.id] - TEST_START_RATING) * MINUTES_PER_RATING;
+    result[task.id] = {
+      minutes: Math.round(clamp(minutes, 0, 1440)),
+      source: 'calibration',
+      comparisons: state.counts[task.id] || 0
+    };
+  }
   return result;
 }
 
 export function finalizeCalibrationSession(session) {
-  const importanceState = dimensionState(session, 'importance');
-  let importance = null;
-
-  if (importanceState && importanceState.comparisons > 0) {
-    const ranked = normalizeByRank(session.tasks, importanceState.ratings);
-    importance = {};
-
-    for (const task of session.tasks) {
-      if ((importanceState.counts[task.id] || 0) > 0) {
-        importance[task.id] = ranked[task.id];
-      }
-    }
-  }
-
   return {
-    importance,
+    importance: buildImportanceResult(session),
     time: buildTimeResult(session),
     difficulty: buildDifficultyResult(session),
     clock: buildClockResult(session),

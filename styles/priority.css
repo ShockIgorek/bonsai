@@ -245,6 +245,24 @@
   background: var(--bg-card);
 }
 
+.priority-skip {
+  grid-area: skip;
+  padding: 2px 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.priority-skip:hover {
+  color: var(--text-secondary);
+}
+
 /* Общая карточка задачи: картинка + текст */
 .priority-task-media {
   flex-shrink: 0;
@@ -425,6 +443,7 @@
     grid-template-areas:
       "a question b"
       "a equal b"
+      "a skip b"
       "a hint b";
     align-items: center;
     justify-items: center;
@@ -557,12 +576,13 @@
   .priority-pair {
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
     grid-template-areas:
       "question"
       "a"
       "equal"
-      "b";
+      "b"
+      "skip";
     align-items: stretch;
     justify-items: stretch;
     gap: 8px;

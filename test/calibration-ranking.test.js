@@ -5,7 +5,9 @@ import {
   applyCalibrationChoice,
   getCalibrationProgress,
   finalizeCalibrationSession,
-  pickNextPair
+  pickNextPair,
+  skipCalibrationPair,
+  learningRate
 } from '../src/logic/calibration-ranking.js';
 
 function baseTask(id, overrides = {}) {
@@ -71,7 +73,7 @@ test('anchor and subjective task can be compared, anchor stays fixed', () => {
   assert.equal(session.dimensions.time.comparisons, 1);
 });
 
-test('time interpolation uses anchored minutes and clamps outside', () => {
+test('time calibration keeps minutes and changes only the relative score', () => {
   const session = createCalibrationSession([
     baseTask('a', { anchors: { time: true, difficulty: false }, timeMinutes: 20 }),
     baseTask('b', { anchors: { time: true, difficulty: false }, timeMinutes: 10 }),
@@ -81,7 +83,7 @@ test('time interpolation uses anchored minutes and clamps outside', () => {
   ]);
 
   session.dimensions.time.ratings = {
-    fast: 1300,
+    fast: 1220,
     b: 1200,
     c: 1150,
     a: 1100,
@@ -96,9 +98,15 @@ test('time interpolation uses anchored minutes and clamps outside', () => {
   assert.equal(result.b.source, 'fact');
   assert.equal(result.a.minutes, 20);
   assert.equal(result.b.minutes, 10);
-  assert.equal(result.c.minutes, 15);
-  assert.equal(result.fast.minutes, 10);
-  assert.equal(result.slow.minutes, 20);
+
+  // Оценка минут не переписывается сравнением «кто быстрее».
+  assert.equal(result.c.minutes, null);
+  assert.equal(result.fast.minutes, null);
+  assert.equal(result.slow.minutes, null);
+
+  assert.equal(result.c.sortTimeScore, 2.5);
+  assert.equal(result.fast.sortTimeScore, 0);
+  assert.equal(result.slow.sortTimeScore, 10);
 });
 
 test('one time anchor shifts relative sort scores around the fact', () => {
@@ -119,7 +127,7 @@ test('one time anchor shifts relative sort scores around the fact', () => {
   assert.ok(result.slow.sortTimeScore > 0.8);
 });
 
-test('difficulty interpolation uses anchored values and clamps outside', () => {
+test('difficulty calibration maps rating to a bounded value', () => {
   const session = createCalibrationSession([
     baseTask('hard', { anchors: { time: false, difficulty: true }, difficulty: 8 }),
     baseTask('easy', { anchors: { time: false, difficulty: true }, difficulty: 2 }),
@@ -142,9 +150,54 @@ test('difficulty interpolation uses anchored values and clamps outside', () => {
 
   assert.equal(result.hard.source, 'fact');
   assert.equal(result.easy.source, 'fact');
-  assert.equal(result.middle.value, 5);
-  assert.equal(result.harder.value, 8);
-  assert.equal(result.easier.value, 2);
+  assert.equal(result.middle.value, 7.5);
+  assert.equal(result.harder.value, 10);
+  assert.equal(result.easier.value, 0);
+});
+
+test('learning rate slows down as a task gets more comparisons', () => {
+  assert.equal(learningRate(0), 32);
+  assert.equal(learningRate(1), 20);
+  assert.equal(learningRate(2), 16);
+  assert.ok(learningRate(5) > learningRate(10));
+  assert.ok(learningRate(1000) < 8.1);
+});
+
+test('one comparison moves importance less than a point', () => {
+  const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
+
+  applyCalibrationChoice(session, 'importance', 'a', 'b');
+  const importance = finalizeCalibrationSession(session).importance;
+
+  assert.equal(importance.a, 5.8);
+  assert.equal(importance.b, 4.2);
+});
+
+test('second comparison of the same task moves it less', () => {
+  const session = createCalibrationSession([baseTask('a'), baseTask('b'), baseTask('c')]);
+
+  applyCalibrationChoice(session, 'importance', 'a', 'b');
+  const afterFirst = session.dimensions.importance.ratings.a;
+  const firstDelta = afterFirst - 1100;
+
+  applyCalibrationChoice(session, 'importance', 'a', 'c');
+  const secondDelta = session.dimensions.importance.ratings.a - afterFirst;
+
+  assert.ok(secondDelta > 0);
+  assert.ok(secondDelta < firstDelta);
+});
+
+test('experienced task moves slower than a fresh one', () => {
+  const session = createCalibrationSession([
+    baseTask('veteran', { calibrationCounts: { importance: 14 } }),
+    baseTask('fresh')
+  ]);
+
+  applyCalibrationChoice(session, 'importance', 'veteran', 'fresh');
+  const importance = finalizeCalibrationSession(session).importance;
+
+  assert.equal(importance.veteran, 5.2);
+  assert.equal(importance.fresh, 4.2);
 });
 
 test('importance finalization only updates compared tasks', () => {
@@ -271,6 +324,19 @@ test('pair selection favors tasks with fewer comparisons in the same dimension',
   assert.ok(next.pair.some(task => task.id === 'fresh'));
 });
 
+
+test('skipped pair is remembered and does not count as an answer', () => {
+  const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
+
+  assert.equal(skipCalibrationPair(session, 'importance', 'a', 'b'), true);
+
+  const state = session.dimensions.importance;
+  assert.equal(state.counts.a, 0);
+  assert.equal(state.counts.b, 0);
+  assert.equal(state.comparisons, 0);
+  assert.equal(session.comparisons, 0);
+  assert.equal(state.seenPairs.has('a|b'), true);
+});
 
 test('next question does not repeat the exact same pair', () => {
   const session = createCalibrationSession([

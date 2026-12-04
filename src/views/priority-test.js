@@ -4,6 +4,7 @@ import {
   pickNextPair,
   applyCalibrationChoice,
   applyCalibrationDraw,
+  skipCalibrationPair,
   getCalibrationProgress,
   finalizeCalibrationSession
 } from '../logic/calibration-ranking.js';
@@ -17,8 +18,6 @@ import {
 import { incrementCalibrationCounts } from '../data/calibration-stats.js';
 import { getMoodSorting, getSortingPreferences } from '../logic/tinder-ranking.js';
 import { getTempoSummary } from '../logic/tempo-profile.js';
-import { saveMoodSorting } from '../data/mood-sorting.js';
-import { tuneSortingWeights } from '../logic/calibration-weights.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
@@ -193,26 +192,6 @@ export function openPriorityTest(mood, onDone) {
     }
   }
 
-  function tuneWeights(dimension, winner, loser) {
-    try {
-      const sorting = getMoodSorting(mood);
-      const nextWeights = tuneSortingWeights(sorting, dimension, winner, loser);
-      if (!nextWeights) return;
-
-      const saved = saveMoodSorting(mood.id, {
-        weights: nextWeights,
-        directions: sorting.directions,
-        baseDirections: sorting.baseDirections,
-        tempo: sorting.tempo,
-        presetId: null
-      });
-      if (saved) mood.sorting = saved;
-    } catch (err) {
-      // Автоподстройка весов не должна блокировать саму калибровку.
-      console.warn('Не удалось обновить веса сортировки', err);
-    }
-  }
-
   screen.innerHTML = `
     <div class="priority-header">
       <button class="back-btn" data-action="close" aria-label="Назад">←</button>
@@ -313,6 +292,7 @@ export function openPriorityTest(mood, onDone) {
       <div class="priority-center">
         <div class="priority-question">${QUESTION_HTML[dimension]}</div>
         <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
+        <button class="priority-skip" type="button" data-action="skip">Не сравнивать</button>
         <div class="priority-key-hint">← → выбрать · = одинаково</div>
       </div>
       ${renderChoice(b, dimension, 'b')}
@@ -344,6 +324,7 @@ export function openPriorityTest(mood, onDone) {
     });
 
     pairEl.querySelector('[data-action="equal"]')?.addEventListener('click', chooseEqual);
+    pairEl.querySelector('[data-action="skip"]')?.addEventListener('click', chooseSkip);
     updateProgress();
   }
 
@@ -355,7 +336,15 @@ export function openPriorityTest(mood, onDone) {
 
     if (applyCalibrationChoice(session, current.dimension, winner.id, loser.id)) {
       bumpLifetimeCounts(winner, loser, current.dimension);
-      tuneWeights(current.dimension, winner, loser);
+      renderPair();
+    }
+  }
+
+  function chooseSkip() {
+    if (!current) return;
+    const [a, b] = current.pair;
+
+    if (skipCalibrationPair(session, current.dimension, a.id, b.id)) {
       renderPair();
     }
   }

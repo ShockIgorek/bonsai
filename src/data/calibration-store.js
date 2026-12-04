@@ -1,5 +1,6 @@
 const SESSIONS_KEY = 'bonsai-calibration-sessions';
 const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
+const SESSION_VERSION = 2;
 
 function readAll() {
   try {
@@ -33,7 +34,7 @@ function serializeSession(session) {
   }
 
   return {
-    version: 1,
+    version: SESSION_VERSION,
     dimensions,
     comparisons: Number(session.comparisons) || 0,
     lastPairIds: Array.isArray(session.lastPairIds)
@@ -53,7 +54,11 @@ function serializeSession(session) {
 
 export function loadCalibrationSession(moodId) {
   const sessions = readAll();
-  return sessions[moodId] || null;
+  const session = sessions[moodId];
+  // Сессии старой математики могли накопить крайние рейтинги.
+  // Их прогресс не переносим: сохранённые результаты задач остаются.
+  if (!session || session.version !== SESSION_VERSION) return null;
+  return session;
 }
 
 export function saveCalibrationSession(moodId, session) {

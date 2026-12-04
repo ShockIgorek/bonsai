@@ -178,3 +178,18 @@ test('clock progress and last pair survive save and restore', () => {
   assert.equal(restored.dimensions.clock.comparisons, 1);
   assert.deepEqual(restored.lastPairIds, ['a', 'b']);
 });
+
+
+test('старая сессия калибровки не восстанавливается', () => {
+  installMemoryStorage({
+    'bonsai-calibration-sessions': {
+      default: {
+        version: 1,
+        dimensions: {},
+        comparisons: 5
+      }
+    }
+  });
+
+  assert.equal(loadCalibrationSession('default'), null);
+});

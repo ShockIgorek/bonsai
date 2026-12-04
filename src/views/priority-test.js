@@ -5,6 +5,8 @@ import {
   applyCalibrationChoice,
   applyCalibrationDraw,
   skipCalibrationPair,
+  captureCalibrationUndo,
+  undoCalibrationChoice,
   getCalibrationProgress,
   finalizeCalibrationSession
 } from '../logic/calibration-ranking.js';
@@ -15,7 +17,7 @@ import {
   saveCalibrationSession,
   clearCalibrationSession
 } from '../data/calibration-store.js';
-import { incrementCalibrationCounts } from '../data/calibration-stats.js';
+import { incrementCalibrationCounts, decrementCalibrationCounts } from '../data/calibration-stats.js';
 import { getMoodSorting, getSortingPreferences } from '../logic/tinder-ranking.js';
 import { getTempoSummary } from '../logic/tempo-profile.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
@@ -158,6 +160,7 @@ export function openPriorityTest(mood, onDone) {
   let session = restoreCalibrationSession(loadCalibrationSession(mood.id), tasks);
   let current = null;
   let saving = false;
+  const undoStack = [];
 
   function persistSession() {
     try {
@@ -173,6 +176,7 @@ export function openPriorityTest(mood, onDone) {
     const { tasks: freshTasks } = getMoodTasks(mood.id);
     session = restoreCalibrationSession(loadCalibrationSession(mood.id), freshTasks);
     current = null;
+    undoStack.length = 0;
     renderPair();
   }
 
@@ -196,6 +200,7 @@ export function openPriorityTest(mood, onDone) {
     <div class="priority-header">
       <button class="back-btn" data-action="close" aria-label="Назад">←</button>
       <h1 class="priority-title">Калибровка · ${escapeHtml(mood.name)}</h1>
+      <button class="priority-undo" type="button" data-action="undo" aria-label="Отменить ответ" title="Отменить ответ" disabled>${ICONS.undo}</button>
       <button class="priority-finish" type="button" data-action="finish" disabled>Завершить</button>
     </div>
     <div class="priority-progress">
@@ -230,6 +235,7 @@ export function openPriorityTest(mood, onDone) {
   const progressText = screen.querySelector('.priority-progress-text');
   const weightsEl = screen.querySelector('#priority-weights');
   const finishBtn = screen.querySelector('[data-action="finish"]');
+  const undoButton = screen.querySelector('[data-action="undo"]');
 
   function renderWeights() {
     const sorting = getMoodSorting(mood);
@@ -262,7 +268,12 @@ export function openPriorityTest(mood, onDone) {
     });
 
     renderWeights();
+    updateUndoButton();
     return progress;
+  }
+
+  function updateUndoButton() {
+    undoButton.disabled = undoStack.length === 0;
   }
 
   function renderPair({ resume = false } = {}) {
@@ -333,8 +344,10 @@ export function openPriorityTest(mood, onDone) {
     const [a, b] = current.pair;
     const winner = a.id === winnerId ? a : b;
     const loser = a.id === winnerId ? b : a;
+    const undo = captureCalibrationUndo(session, current.dimension, a.id, b.id);
 
     if (applyCalibrationChoice(session, current.dimension, winner.id, loser.id)) {
+      if (undo) undoStack.push(undo);
       bumpLifetimeCounts(winner, loser, current.dimension);
       renderPair();
     }
@@ -352,15 +365,54 @@ export function openPriorityTest(mood, onDone) {
   function chooseEqual() {
     if (!current) return;
     const [a, b] = current.pair;
+    const undo = captureCalibrationUndo(session, current.dimension, a.id, b.id);
 
     if (applyCalibrationDraw(session, current.dimension, a.id, b.id)) {
+      if (undo) undoStack.push(undo);
       bumpLifetimeCounts(a, b, current.dimension);
       renderPair();
     }
   }
 
+  function undo() {
+    if (saving) return;
+    const record = undoStack.pop();
+    if (!record) return;
+
+    try {
+      const next = decrementCalibrationCounts([record.aId, record.bId], record.dimension);
+      for (const task of session.tasks) {
+        if (task.id !== record.aId && task.id !== record.bId) continue;
+        task.calibrationCount = next[task.id] ?? 0;
+        if (task.calibrationCounts && record.dimension) {
+          task.calibrationCounts[record.dimension] = Math.max(
+            0,
+            (Number(task.calibrationCounts[record.dimension]) || 0) - 1
+          );
+        }
+      }
+    } catch (err) {
+      console.warn('Не удалось откатить счётчики калибровки', err);
+    }
+
+    const restored = undoCalibrationChoice(session, record);
+    session.currentPair = restored
+      ? { dimension: restored.dimension, pair: restored.pair }
+      : null;
+    current = session.currentPair;
+    renderPair({ resume: true });
+  }
+
   function onKeyDown(event) {
-    if (saving || !current) return;
+    if (saving) return;
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      undo();
+      return;
+    }
+
+    if (!current) return;
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -427,6 +479,7 @@ export function openPriorityTest(mood, onDone) {
 
   screen.querySelector('[data-action="close"]').addEventListener('click', requestClose);
   finishBtn.addEventListener('click', finish);
+  undoButton.addEventListener('click', undo);
 
   updateProgress();
   renderPair({ resume: true });

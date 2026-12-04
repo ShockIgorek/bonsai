@@ -15,7 +15,8 @@ import {
 import {
   getCalibrationCount,
   getAllCalibrationCountsByDimension,
-  incrementCalibrationCounts
+  incrementCalibrationCounts,
+  decrementCalibrationCounts
 } from '../src/data/calibration-stats.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 
@@ -192,4 +193,16 @@ test('старая сессия калибровки не восстанавли
   });
 
   assert.equal(loadCalibrationSession('default'), null);
+});
+
+
+test('отмена ответа уменьшает счётчики калибровки', () => {
+  installMemoryStorage();
+
+  incrementCalibrationCounts(['a', 'b'], 'importance');
+  const after = decrementCalibrationCounts(['a', 'b'], 'importance');
+
+  assert.deepEqual(after, { a: 0, b: 0 });
+  assert.equal(getCalibrationCount('a'), 0);
+  assert.equal(getCalibrationCount('b'), 0);
 });

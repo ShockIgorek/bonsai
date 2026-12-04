@@ -29,6 +29,30 @@
   white-space: nowrap;
 }
 
+.priority-undo {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.priority-undo svg {
+  width: 18px;
+  height: 18px;
+}
+
+.priority-undo:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .priority-finish {
   flex-shrink: 0;
   background: var(--accent);
@@ -552,6 +576,17 @@
   .priority-finish {
     padding: 7px 12px;
     font-size: 12px;
+  }
+
+  .priority-undo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  .priority-undo svg {
+    width: 16px;
+    height: 16px;
   }
 
   .priority-progress {

@@ -7,6 +7,8 @@ import {
   finalizeCalibrationSession,
   pickNextPair,
   skipCalibrationPair,
+  captureCalibrationUndo,
+  undoCalibrationChoice,
   learningRate
 } from '../src/logic/calibration-ranking.js';
 
@@ -336,6 +338,26 @@ test('pair selection favors tasks with fewer comparisons in the same dimension',
   assert.ok(next.pair.some(task => task.id === 'fresh'));
 });
 
+
+test('undo restores ratings, counters and the pair', () => {
+  const session = createCalibrationSession([baseTask('a'), baseTask('b'), baseTask('c')]);
+  const undo = captureCalibrationUndo(session, 'importance', 'a', 'b');
+
+  applyCalibrationChoice(session, 'importance', 'a', 'b');
+  assert.equal(session.comparisons, 1);
+  assert.equal(session.dimensions.importance.counts.a, 1);
+
+  const restored = undoCalibrationChoice(session, undo);
+
+  assert.equal(session.dimensions.importance.ratings.a, 1100);
+  assert.equal(session.dimensions.importance.ratings.b, 1100);
+  assert.equal(session.dimensions.importance.counts.a, 0);
+  assert.equal(session.dimensions.importance.comparisons, 0);
+  assert.equal(session.comparisons, 0);
+  assert.equal(session.dimensions.importance.seenPairs.has('a|b'), false);
+  assert.deepEqual(restored.pair.map(task => task.id), ['a', 'b']);
+  assert.equal(restored.dimension, 'importance');
+});
 
 test('skipped pair is remembered and does not count as an answer', () => {
   const session = createCalibrationSession([baseTask('a'), baseTask('b')]);

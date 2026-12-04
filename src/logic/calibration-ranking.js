@@ -406,6 +406,59 @@ export function applyCalibrationDraw(session, dimension, aId, bId) {
 }
 
 /**
+ * Снимок состояния перед ответом. Нужен для кнопки «Назад»:
+ * ошибочный ответ можно откатить вместе с рейтингами и счётчиками.
+ */
+export function captureCalibrationUndo(session, dimension, aId, bId) {
+  const state = dimensionState(session, dimension);
+  if (!state) return null;
+
+  return {
+    dimension,
+    aId,
+    bId,
+    aRating: state.ratings[aId],
+    bRating: state.ratings[bId],
+    aCount: state.counts[aId] || 0,
+    bCount: state.counts[bId] || 0,
+    comparisons: state.comparisons,
+    sessionComparisons: session.comparisons,
+    lastPairKey: state.lastPairKey,
+    lastPairIds: Array.isArray(session.lastPairIds) ? session.lastPairIds.slice() : [],
+    lastDimension: session.lastDimension,
+    pairKey: pairKey(aId, bId)
+  };
+}
+
+/**
+ * Откатывает последний ответ и возвращает пару, которую нужно показать снова.
+ */
+export function undoCalibrationChoice(session, undo) {
+  if (!undo) return null;
+
+  const state = dimensionState(session, undo.dimension);
+  if (!state) return null;
+
+  const a = session.tasks.find(task => task.id === undo.aId);
+  const b = session.tasks.find(task => task.id === undo.bId);
+  if (!a || !b) return null;
+
+  state.ratings[undo.aId] = undo.aRating;
+  state.ratings[undo.bId] = undo.bRating;
+  state.counts[undo.aId] = undo.aCount;
+  state.counts[undo.bId] = undo.bCount;
+  state.comparisons = undo.comparisons;
+  state.seenPairs.delete(undo.pairKey);
+  state.lastPairKey = undo.lastPairKey;
+
+  session.comparisons = undo.sessionComparisons;
+  session.lastPairIds = undo.lastPairIds.slice();
+  session.lastDimension = undo.lastDimension;
+
+  return { dimension: undo.dimension, pair: [a, b] };
+}
+
+/**
  * Пропускает пару без ответа: больше не предлагать её в этом измерении.
  * Рейтинги и счётчики сравнений не меняются.
  */

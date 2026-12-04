@@ -107,3 +107,34 @@ export function incrementCalibrationCounts(taskIds, dimension) {
   writeStats(stats);
   return result;
 }
+
+/**
+ * Откатывает счётчики участия задач в калибровке (кнопка «Назад»).
+ * Возвращает актуальные значения total для переданных задач.
+ */
+export function decrementCalibrationCounts(taskIds, dimension) {
+  const stats = readStats();
+  const result = {};
+
+  for (const taskId of taskIds) {
+    if (!taskId) continue;
+
+    const entry = stats[taskId];
+    if (!entry) continue;
+
+    entry.total = Math.max(0, entry.total - 1);
+    if (dimension && DIMENSIONS.includes(dimension)) {
+      entry[dimension] = Math.max(0, entry[dimension] - 1);
+    }
+
+    if (entry.total === 0) {
+      delete stats[taskId];
+    } else {
+      stats[taskId] = entry;
+    }
+    result[taskId] = entry.total;
+  }
+
+  writeStats(stats);
+  return result;
+}

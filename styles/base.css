@@ -144,7 +144,7 @@ iframe[id*="netlify"] {
 .tinder-photo-add {
   position: absolute;
   top: 16px;
-  left: 62px;
+  left: 76px;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -214,4 +214,28 @@ iframe[id*="netlify"] {
   .app-toast {
     bottom: 24px;
   }
+}
+
+/* Счётчик Тиндера: позиция, всего задач и доля восстанавливающихся */
+.tinder-counter {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  line-height: 1.05;
+}
+
+.tinder-counter-main {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tinder-counter-extra {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.tinder-counter-total {
+  opacity: 0.55;
 }

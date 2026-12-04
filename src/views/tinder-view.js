@@ -827,6 +827,7 @@ export function renderTinderView() {
   }
 
   let leaves = collectLeaves();
+  let counterData = null;
   let currentIndex = leaves.length ? 0 : -1;
 
   function pathKeyOf(leaf) {
@@ -1247,8 +1248,8 @@ export function renderTinderView() {
           </div>
 
           <!-- Счётчик (слева) -->
-          <div id="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; align-items: center; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
-            ${currentIndex + 1}/${leaves.length}
+          <div id="tinder-counter" class="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+            ${formatCounter(currentIndex)}
           </div>
 
           ${interactive && (previousLinks.length || nextLinks.length) ? `
@@ -1334,7 +1335,7 @@ export function renderTinderView() {
     const isCreateCard = index < 0;
     const isFinishCard = index >= leaves.length && leaves.length > 0;
     const hasTasks = leaves.length > 0;
-    const counter = `${index + 1}/${leaves.length}`;
+    const counter = formatCounter(index);
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
@@ -1346,7 +1347,7 @@ export function renderTinderView() {
 
     let contentHtml = `
 
-              <div id="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; align-items: center; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
+              <div id="tinder-counter" class="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
                 ${counter}
               </div>
 
@@ -1406,7 +1407,65 @@ export function renderTinderView() {
       && window.matchMedia('(min-width: 1000px)').matches;
   }
 
+  function buildCounterData() {
+    const now = Date.now();
+    const unavailableIds = new Set();
+
+    leaves.forEach(task => {
+      const recovery = recoveryStates.get(task.id);
+      if (recovery && recovery.multiplier < 1) unavailableIds.add(task.id);
+
+      const deferral = deferralStates.get(task.id);
+      if (deferral && (deferral.remainingMs > 0 || deferral.multiplier < 1)) {
+        unavailableIds.add(task.id);
+      }
+
+      if (task.type === 'cyclic') {
+        const cooldown = getCooldownState(task, now);
+        if (cooldown.isCooling) unavailableIds.add(task.id);
+      }
+    });
+
+    return {
+      total: leaves.length,
+      unavailable: unavailableIds.size,
+      available: Math.max(0, leaves.length - unavailableIds.size),
+      ids: unavailableIds
+    };
+  }
+
+  /**
+   * 1/63  — позиция среди доступных
+   * (73)  — всего задач, приглушённо
+   * 14%   — доля восстанавливающихся
+   */
+  function formatCounter(index) {
+    const data = counterData || buildCounterData();
+    const total = data.total;
+    const task = leaves[index];
+
+    if (!total || !task) {
+      const shown = Math.min(Math.max(index + 1, 0), total);
+      return `<span class="tinder-counter-main">${shown}/${total}</span>`;
+    }
+
+    const unavailable = data.ids.has(task.id);
+    const position = leaves.slice(0, index + 1).filter(item => (
+      unavailable ? data.ids.has(item.id) : !data.ids.has(item.id)
+    )).length;
+    const denominator = Math.max(1, unavailable ? data.unavailable : data.available);
+    const main = `${position}/${denominator}`;
+
+    if (!data.unavailable) {
+      return `<span class="tinder-counter-main">${main}</span>`;
+    }
+
+    const percent = Math.round((data.unavailable / total) * 100);
+    return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra">(<span class="tinder-counter-total">${total}</span>) ${percent}%</span>`;
+  }
+
   function render() {
+    counterData = buildCounterData();
     if (window.__tinderCleanup) {
       window.__tinderCleanup();
       window.__tinderCleanup = null;

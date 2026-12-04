@@ -435,10 +435,12 @@ export function renderNavView() {
         if (overBar) {
           result.descendEl = els.find(el => el.classList?.contains('nav-drag-descend')) || null;
           result.trashEl = els.find(el => el.classList?.contains('nav-drag-trash')) || null;
-          return result;
         }
 
+        // Папку ищем и под плашкой перетаскивания: иначе карточку в нижнем ряду
+        // нельзя навести — плашка перекрывает её.
         for (const el of els) {
+          if (navDragBar && (el === navDragBar || navDragBar.contains(el))) continue;
           if (!result.crumbEl && el.classList?.contains('nav-crumb')) {
             result.crumbEl = el;
           }

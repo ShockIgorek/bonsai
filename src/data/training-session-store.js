@@ -62,7 +62,9 @@ export function startSession(mode, now = Date.now()) {
     mode: SESSION_MODES[mode] ? mode : 'strength',
     startedAt: now,
     finishedAt: null,
-    exercises: []
+    exercises: [],
+    fatigue: {},
+    exerciseSets: {}
   };
   writeJSON(ACTIVE_KEY, session);
   return session;
@@ -100,6 +102,20 @@ export function updateLastSet(session, exerciseIndex, patch) {
   const last = entry.sets[entry.sets.length - 1];
   if (patch.reps != null) last.reps = Math.max(0, Math.round(Number(patch.reps) || 0));
   if (patch.weight != null) last.weight = Math.max(0, Number(patch.weight) || 0);
+  writeJSON(ACTIVE_KEY, session);
+}
+
+export function addSessionFatigue(session, exercise, sets = 1) {
+  if (!session || !exercise) return;
+  session.fatigue = session.fatigue || {};
+  session.exerciseSets = session.exerciseSets || {};
+  for (const muscle of exercise.primary || []) {
+    session.fatigue[muscle] = (session.fatigue[muscle] || 0) + sets;
+  }
+  for (const muscle of exercise.secondary || []) {
+    session.fatigue[muscle] = (session.fatigue[muscle] || 0) + sets * 0.5;
+  }
+  session.exerciseSets[exercise.id] = (session.exerciseSets[exercise.id] || 0) + sets;
   writeJSON(ACTIVE_KEY, session);
 }
 

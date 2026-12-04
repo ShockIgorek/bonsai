@@ -9,6 +9,7 @@ import {
   updateLastSet,
   setRestTime,
   setSessionActive,
+  addSessionFatigue,
   finishSession,
   cancelSession,
   getSessionHistory,
@@ -207,10 +208,18 @@ export function renderTrainingSession(options = {}) {
         if (isExerciseHidden(exercise.id, session.mode)) return false;
         return !primary.some(muscle => injuries[muscle]);
       })
-      .map(exercise => ({
-        ...exercise,
-        personal: { ...(exercise.personal || {}), priority: exercisePriority(exercise, session.mode) }
-      }));
+      .map(exercise => {
+        const priority = exercisePriority(exercise, session.mode);
+        const fatigue = session.fatigue || {};
+        const sets = (session.exerciseSets || {})[exercise.id] || 0;
+        const muscleFatigue = Math.max(0, ...(exercise.primary || []).map(muscle => fatigue[muscle] || 0));
+        const score = Math.max(0, priority - muscleFatigue * 2 - sets);
+        return {
+          ...exercise,
+          personal: { ...(exercise.personal || {}), priority: score },
+          _muscleFatigue: muscleFatigue
+        };
+      });
     return orderForDeck(sortExercises(available));
   }
 
@@ -275,6 +284,7 @@ export function renderTrainingSession(options = {}) {
           <div class="deck-badges">
             <span class="exercise-role is-${kindClass}">${kindLabel(kind)}</span>
             ${recoveryChip(exercise)}
+            ${exercise._muscleFatigue >= 1 ? `<span class="deck-fatigue">Усталость ${Math.round(exercise._muscleFatigue * 10) / 10}</span>` : ''}
           </div>
           <div class="deck-name">${escapeHtml(exercise.name)}</div>
           <div class="deck-meta">${escapeHtml([weight, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
@@ -474,6 +484,8 @@ export function renderTrainingSession(options = {}) {
       weight: inputs.weight,
       workMs
     });
+    const exercise = getExercises().find(item => item.id === entry.exerciseId);
+    if (exercise) addSessionFatigue(session, exercise, 1);
     restStartedAt = Date.now();
     phase = 'rest';
     render();

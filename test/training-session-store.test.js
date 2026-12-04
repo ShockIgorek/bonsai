@@ -11,7 +11,8 @@ import {
   finishSession,
   cancelSession,
   getSessionHistory,
-  sessionStats
+  sessionStats,
+  addSessionFatigue
 } from '../src/data/training-session-store.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 
@@ -63,6 +64,21 @@ test('session stats count sets, reps and tonnage', () => {
   assert.equal(stats.sets, 2);
   assert.equal(stats.reps, 18);
   assert.equal(stats.tonnage, 216);
+});
+
+test('session fatigue accumulates by muscle and exercise', () => {
+  installMemoryStorage();
+  const session = startSession('strength', 1000);
+  const pullUp = { id: 'pull-up', primary: ['lats', 'biceps'], secondary: ['forearms'] };
+
+  addSessionFatigue(session, pullUp, 1);
+  addSessionFatigue(session, pullUp, 1);
+
+  const active = getActiveSession();
+  assert.equal(active.fatigue.lats, 2);
+  assert.equal(active.fatigue.biceps, 2);
+  assert.equal(active.fatigue.forearms, 1);
+  assert.equal(active.exerciseSets['pull-up'], 2);
 });
 
 test('modes keep their rest windows', () => {

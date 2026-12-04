@@ -1970,3 +1970,13 @@
   font-weight: 700;
   color: var(--text-muted);
 }
+
+.deck-fatigue {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}

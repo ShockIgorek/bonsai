@@ -29,6 +29,7 @@ export function initRouter() {
     renderMainView(mode);
     appendActivity('screen', { mode });
   } else {
+    renderLayout({ showHeader: true, showTabs: true });
     renderActivitiesScreen({ startup: true });
   }
 }

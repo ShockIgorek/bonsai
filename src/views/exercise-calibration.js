@@ -89,7 +89,7 @@ export function renderExerciseCalibration(options = {}) {
     eligible = getExercises().filter(exercise => POOL[mode].includes(exerciseKind(exercise)));
     pairs = buildPairs(eligible.map(exercise => exercise.id), Math.min(PAIR_COUNT, Math.max(0, eligible.length - 1)));
     scores = {};
-    for (const exercise of eligible) scores[exercise.id] = 0;
+    for (const exercise of eligible) scores[exercise.id] = exercisePriority(exercise, mode);
     index = 0;
     step = 'compare';
     render();
@@ -114,7 +114,7 @@ export function renderExerciseCalibration(options = {}) {
     }
 
     const ranked = [...eligible].sort((a, b) => (
-      exercisePriority(b, mode) - exercisePriority(a, mode) || a.name.localeCompare(b.name, 'ru')
+      (scores[b.id] || 0) - (scores[a.id] || 0) || a.name.localeCompare(b.name, 'ru')
     ));
     const rankById = new Map(ranked.map((exercise, position) => [exercise.id, position + 1]));
 

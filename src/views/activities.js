@@ -110,12 +110,8 @@ export function renderActivitiesScreen({ startup = false } = {}) {
       if (!activity) return;
 
       updateHeaderActivityName();
-      if (startup) {
-        const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
-        import('../router.js').then(module => module.showMainView(mode));
-      } else {
-        renderActivitiesScreen({ startup });
-      }
+      const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+      import('../router.js').then(module => module.showMainView(mode));
     });
   });
 

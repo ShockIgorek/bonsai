@@ -1,4 +1,4 @@
-import { EXERCISES } from '../data/exercises.js';
+import { getExercises } from '../data/exercises-store.js';
 import { getTrainingCheckin } from '../data/training-store.js';
 import {
   SESSION_MODES,
@@ -196,7 +196,7 @@ export function renderTrainingSession(options = {}) {
   function pickExercises() {
     const checkin = getTrainingCheckin();
     const injuries = (checkin && checkin.injuries) || {};
-    const available = EXERCISES.filter(exercise => {
+    const available = getExercises().filter(exercise => {
       const role = exercise.personal?.role || 'base';
       if (!['base', 'harder', 'finisher'].includes(role)) return false;
       const primary = exercise.primary || [];
@@ -431,7 +431,7 @@ export function renderTrainingSession(options = {}) {
   }
 
   function startExercise(exerciseId) {
-    const exercise = EXERCISES.find(item => item.id === exerciseId);
+    const exercise = getExercises().find(item => item.id === exerciseId);
     if (!exercise) return;
     addExercise(session, exercise);
     setSessionActive(session, true);
@@ -472,7 +472,7 @@ export function renderTrainingSession(options = {}) {
     }
     const entry = currentExercise();
     if (entry && entry.sets.length) {
-      const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
+      const exercise = getExercises().find(item => item.id === entry.exerciseId);
       if (exercise) markExerciseDone(exercise);
     }
     setSessionActive(session, false);
@@ -488,7 +488,7 @@ export function renderTrainingSession(options = {}) {
       setRestTime(session, session.exercises.length - 1, now - restStartedAt);
     }
     if (entry && entry.sets.length) {
-      const exercise = EXERCISES.find(item => item.id === entry.exerciseId);
+      const exercise = getExercises().find(item => item.id === entry.exerciseId);
       if (exercise) markExerciseDone(exercise, now);
     }
     if (!session.exercises.length) {

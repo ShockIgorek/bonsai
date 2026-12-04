@@ -1,5 +1,5 @@
-import { EXERCISES, getExercise } from '../data/exercises.js';
-import { muscleLabel } from './muscle-map.js';
+import { getExercises, getExercise, saveExercisePersonal, addCustomExercise } from '../data/exercises-store.js';
+import { muscleLabel, MUSCLE_LABELS } from './muscle-map.js';
 import { musclePriority } from '../data/muscle-priorities.js';
 
 const ROLE_ORDER = { warmup: 0, base: 1, harder: 2, finisher: 3, stretch: 4 };
@@ -29,7 +29,7 @@ function sectionSubtitle(filter, count, exercises) {
 }
 
 function sortedExercises() {
-  return [...EXERCISES].sort((a, b) => {
+  return [...getExercises()].sort((a, b) => {
     const roleA = ROLE_ORDER[a.personal && a.personal.role] ?? 9;
     const roleB = ROLE_ORDER[b.personal && b.personal.role] ?? 9;
     if (roleA !== roleB) return roleA - roleB;
@@ -154,7 +154,10 @@ export function renderExerciseDetail(exercise) {
           <h1 class="training-title">${escapeHtml(exercise.name)}</h1>
           <div class="training-subtitle">${escapeHtml(exercise.equipmentLabel)} · ${escapeHtml(exercise.levelLabel || '')}</div>
         </div>
-        <button class="training-back" type="button" data-exercise-back>К списку</button>
+        <div class="exercise-head-actions">
+          <button class="training-back" type="button" data-exercise-edit>Изменить</button>
+          <button class="training-back" type="button" data-exercise-back>К списку</button>
+        </div>
       </div>
 
       <div class="exercise-detail-cover">
@@ -224,6 +227,113 @@ export function renderExercisesView(options = {}) {
   const onBack = typeof options.onBack === 'function' ? options.onBack : null;
   let filter = 'all';
   let openId = null;
+  let editor = null;
+
+  function renderEditor() {
+    const isNew = editor.mode === 'new';
+    const exercise = isNew ? null : getExercise(editor.id);
+    if (!isNew && !exercise) {
+      editor = null;
+      renderList();
+      return;
+    }
+    const personal = (exercise && exercise.personal) || {};
+    const groups = Object.entries(MUSCLE_LABELS).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+    const roles = [['base', 'База'], ['harder', 'Сложнее'], ['finisher', 'Добивка'], ['warmup', 'Разминка'], ['stretch', 'Растяжка']];
+
+    main.innerHTML = `
+      <div class="exercises-view">
+        <div class="exercises-header">
+          <div>
+            <div class="training-kicker">Упражнение</div>
+            <h1 class="training-title">${isNew ? 'Новое' : 'Настройки'}</h1>
+            <div class="training-subtitle">${escapeHtml(isNew ? 'Своё упражнение' : exercise.name)}</div>
+          </div>
+          <button class="training-back" type="button" data-editor-cancel>Отмена</button>
+        </div>
+
+        <div class="exercise-detail-card">
+          ${isNew ? `
+            <label class="exercise-field">Название
+              <input type="text" data-field="name" value="" placeholder="Например, жим гири стоя">
+            </label>
+            <label class="exercise-field">Группа
+              <select data-field="group">
+                <option value="">Выбери мышцу</option>
+                ${groups.map(([key, label]) => `<option value="${key}">${escapeHtml(label)}</option>`).join('')}
+              </select>
+            </label>
+          ` : ''}
+          <label class="exercise-field">Роль
+            <select data-field="role">
+              ${roles.map(([key, label]) => `<option value="${key}" ${personal.role === key ? 'selected' : ''}>${label}</option>`).join('')}
+            </select>
+          </label>
+          <label class="exercise-field">Снаряд
+            <input type="text" data-field="load" value="${escapeHtml(personal.load || '')}" placeholder="12 кг">
+          </label>
+          <div class="exercise-field-row">
+            <label class="exercise-field">Сейчас
+              <input type="text" data-field="current" value="${escapeHtml(personal.current || '')}" placeholder="8">
+            </label>
+            <label class="exercise-field">Цель
+              <input type="text" data-field="target" value="${escapeHtml(personal.target || '')}" placeholder="20">
+            </label>
+          </div>
+          <label class="exercise-field">Задача
+            <input type="text" data-field="goal" value="${escapeHtml(personal.goal || '')}" placeholder="Для закрепления">
+          </label>
+          <label class="exercise-field">Заметка
+            <input type="text" data-field="note" value="${escapeHtml(personal.note || '')}" placeholder="Что важно помнить">
+          </label>
+          <label class="exercise-field">Важность, 1–10
+            <input type="number" min="1" max="10" data-field="priority" value="${personal.priority ?? 5}">
+          </label>
+        </div>
+
+        <div class="exercise-form-actions">
+          <button class="session-primary" type="button" data-editor-save>Сохранить</button>
+          <button class="session-secondary" type="button" data-editor-cancel>Отмена</button>
+        </div>
+      </div>
+    `;
+
+    main.querySelectorAll('[data-editor-cancel]').forEach(button => {
+      button.addEventListener('click', () => {
+        editor = null;
+        if (openId) renderDetailView();
+        else renderList();
+      });
+    });
+
+    main.querySelector('[data-editor-save]')?.addEventListener('click', () => {
+      const values = {};
+      main.querySelectorAll('[data-field]').forEach(input => {
+        values[input.dataset.field] = input.value.trim();
+      });
+      if (isNew && (!values.name || !values.group)) {
+        const nameInput = main.querySelector('[data-field="name"]');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      if (isNew) {
+        const created = addCustomExercise(values);
+        openId = created.id;
+      } else {
+        saveExercisePersonal(exercise.id, {
+          role: values.role,
+          load: values.load || null,
+          current: values.current || null,
+          target: values.target || null,
+          goal: values.goal || null,
+          note: values.note || null,
+          priority: Number(values.priority) || 5
+        });
+      }
+      editor = null;
+      renderDetailView();
+    });
+  }
 
   function renderList() {
     const exercises = sortedExercises();
@@ -238,7 +348,10 @@ export function renderExercisesView(options = {}) {
             <h1 class="training-title">Упражнения</h1>
             <div class="training-subtitle">${sectionSubtitle(filter, visible.length, exercises)}</div>
           </div>
-          <button class="training-back" type="button" data-exercises-close>К чек-ину</button>
+          <div class="exercise-head-actions">
+            <button class="training-back" type="button" data-exercise-add>Добавить</button>
+            <button class="training-back" type="button" data-exercises-close>К чек-ину</button>
+          </div>
         </div>
 
         <div class="exercise-filters">
@@ -262,6 +375,11 @@ export function renderExercisesView(options = {}) {
 
     main.querySelector('[data-exercises-close]')?.addEventListener('click', () => {
       if (onBack) onBack();
+    });
+
+    main.querySelector('[data-exercise-add]')?.addEventListener('click', () => {
+      editor = { mode: 'new' };
+      renderEditor();
     });
 
     main.querySelectorAll('[data-exercise-filter]').forEach(button => {
@@ -296,6 +414,10 @@ export function renderExercisesView(options = {}) {
     main.querySelector('[data-exercise-back]')?.addEventListener('click', () => {
       openId = null;
       renderList();
+    });
+    main.querySelector('[data-exercise-edit]')?.addEventListener('click', () => {
+      editor = { mode: 'edit', id: openId };
+      renderEditor();
     });
   }
 

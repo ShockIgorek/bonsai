@@ -9,7 +9,8 @@ export const TEST_K_MIN = 8;
 export const MAX_ACCURACY_LEVEL = 3;
 
 const POINTS_PER_RATING = 20;
-const MINUTES_PER_RATING = 2;
+const CLOCK_RATING_PER_MINUTE = 5;
+const MINUTES_PER_RATING = 1 / CLOCK_RATING_PER_MINUTE;
 
 function clamp(value, min = 0, max = 10) {
   const number = Number(value);
@@ -57,7 +58,7 @@ function initialRating(task, dimension) {
   if (dimension === 'clock') {
     const minutes = Number(task.clockMinutes);
     const value = Number.isFinite(minutes) ? minutes : 720;
-    return TEST_START_RATING + (value - 720) * 0.5;
+    return TEST_START_RATING + (value - 720) * CLOCK_RATING_PER_MINUTE;
   }
 
   return TEST_START_RATING + clamp(task.values && task.values.importance) * 20;

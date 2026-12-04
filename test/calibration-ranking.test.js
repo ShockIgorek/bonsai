@@ -304,6 +304,18 @@ test('clock calibration turns ratings into subjective minutes', () => {
   assert.ok(clock.evening.minutes >= 0);
 });
 
+test('one clock comparison shifts time by minutes, not hours', () => {
+  const session = createCalibrationSession([
+    baseTask('morning', { clockMinutes: 9 * 60 }),
+    baseTask('evening', { clockMinutes: 18 * 60 })
+  ]);
+
+  applyCalibrationChoice(session, 'clock', 'morning', 'evening');
+  const minutes = finalizeCalibrationSession(session).clock.morning.minutes;
+
+  assert.ok(Math.abs(minutes - 9 * 60) < 30);
+});
+
 test('pair selection favors tasks with fewer comparisons in the same dimension', () => {
   const tasks = [
     baseTask('fresh', { calibrationCounts: { importance: 0, time: 0, difficulty: 0, clock: 0 } }),

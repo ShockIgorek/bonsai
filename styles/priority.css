@@ -501,23 +501,133 @@
   display: contents;
 }
 
-/* Мобильная раскладка: вопрос над карточками, «=» между ними */
+/* Мобильная раскладка: всё в один экран, без прокрутки */
 @media (max-width: 999px) {
+  .priority-header {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .priority-title {
+    font-size: 17px;
+  }
+
+  .priority-finish {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .priority-progress {
+    padding: 8px 14px 0;
+  }
+
+  .priority-progress-scale {
+    margin-top: 4px;
+    font-size: 8px;
+  }
+
+  .priority-progress-text {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  /* Веса — диагностика, во время ответов они только отнимают высоту */
+  .priority-weights {
+    display: none;
+  }
+
   .priority-pair {
     display: grid;
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
       "question"
       "a"
       "equal"
       "b";
-    justify-items: center;
-    gap: 10px;
+    align-items: stretch;
+    justify-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow: hidden;
+    min-height: 0;
   }
 
   .priority-choice.side-a { grid-area: a; }
   .priority-choice.side-b { grid-area: b; }
-  .priority-question { grid-area: question; padding: 0 16px; }
-  .priority-equal-choice { grid-area: equal; }
-  .priority-key-hint { display: none; }
+
+  .priority-choice {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    padding: 10px;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .priority-task-media {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+  }
+
+  .priority-task-body {
+    align-self: stretch;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .priority-task-name {
+    font-size: 16px;
+    line-height: 1.15;
+    -webkit-line-clamp: 2;
+  }
+
+  .priority-task-path {
+    font-size: 11px;
+  }
+
+  .priority-task-desc {
+    font-size: 12px;
+    line-height: 1.25;
+    -webkit-line-clamp: 1;
+  }
+
+  .priority-task-count {
+    display: none;
+  }
+
+  .priority-task-impact {
+    padding-top: 4px;
+  }
+
+  .priority-task-impact-weights {
+    display: none;
+  }
+
+  .priority-question {
+    grid-area: question;
+    min-height: 0;
+    padding: 2px 8px 0;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .priority-equal-choice {
+    grid-area: equal;
+    justify-self: center;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+
+  .priority-key-hint {
+    display: none;
+  }
+
+  .priority-footer {
+    display: none;
+  }
 }

@@ -43,6 +43,7 @@ function renderChoice(task, dimension, side = '') {
   return `
     <div class="priority-choice ${side ? `side-${side}` : ''}" role="button" tabindex="0" data-id="${escapeHtml(task.id)}">
       ${renderPriorityTaskContent(task, { dimension })}
+      <button class="priority-nav-open" type="button" data-nav-task="${escapeHtml(task.id)}" aria-label="Открыть в навигации" title="Открыть в навигации">${ICONS.folder}</button>
       <button class="priority-quick-add" type="button" data-quick-add="${escapeHtml(task.id)}" aria-label="Добавить рядом с задачей">${ICONS.plus}</button>
     </div>
   `;
@@ -322,14 +323,22 @@ export function openPriorityTest(mood, onDone) {
 
     pairEl.querySelectorAll('.priority-choice').forEach(card => {
       card.addEventListener('click', (event) => {
-        if (event.target.closest('[data-quick-add], [data-photo-add]')) return;
+        if (event.target.closest('[data-quick-add], [data-photo-add], [data-nav-task]')) return;
         choose(card.dataset.id);
       });
       card.addEventListener('keydown', (event) => {
-        if (event.target.closest('[data-quick-add], [data-photo-add]')) return;
+        if (event.target.closest('[data-quick-add], [data-photo-add], [data-nav-task]')) return;
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
         choose(card.dataset.id);
+      });
+    });
+
+    pairEl.querySelectorAll('[data-nav-task]').forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const task = [a, b].find(item => item.id === button.dataset.navTask);
+        if (task) goToNavigation(task);
       });
     });
 
@@ -362,6 +371,19 @@ export function openPriorityTest(mood, onDone) {
     pairEl.querySelector('[data-action="skip"]')?.addEventListener('click', chooseSkip);
     pairEl.querySelector('[data-action="undo"]')?.addEventListener('click', undo);
     updateProgress();
+  }
+
+  function goToNavigation(task) {
+    persistSession();
+
+    const targetPath = Array.isArray(task.pathArray) && task.pathArray.length
+      ? task.pathArray
+      : String(task.path || '').split(' / ').filter(Boolean);
+
+    localStorage.setItem('bonsai-nav-target-path', JSON.stringify(targetPath));
+    localStorage.setItem('bonsai-current-mode', 'navigation');
+    cleanup();
+    import('../router.js').then(router => router.showMainView('navigation'));
   }
 
   function choose(winnerId) {

@@ -69,6 +69,7 @@ export function getMoodTasks(moodId) {
       desc: node.desc || '',
       image: node.image || '',
       path: node.path.slice(0, -1).join(' / ') || node.path[0] || '',
+      pathArray: node.path.slice(),
       parentId: node.parentId,
       parentName: node.parentId && nav.byId.get(node.parentId)
         ? nav.byId.get(node.parentId).name

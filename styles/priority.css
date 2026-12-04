@@ -694,6 +694,7 @@
   }
 
   .priority-task-name {
+    padding-right: 30px;
     font-size: 16px;
     line-height: 1.15;
     -webkit-line-clamp: 2;
@@ -762,6 +763,33 @@
   .priority-footer {
     display: none;
   }
+}
+
+/* Переход к задаче в Навигации */
+.priority-nav-open {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.priority-nav-open:hover {
+  border-color: var(--accent);
+}
+
+.priority-nav-open svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* Кнопка быстрого добавления на карточке калибровки */

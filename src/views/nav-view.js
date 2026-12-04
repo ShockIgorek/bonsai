@@ -18,6 +18,7 @@ navSortStyle.textContent = `
   .nav-item-chosen { outline: 2px solid var(--accent); outline-offset: 2px; cursor: grabbing; }
   .nav-item-drag { opacity: 0.9; }
   .nav-item-drop-target { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nav-item-target { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 24%, transparent) !important; }
   .nav-crumb-drop-target { color: var(--accent) !important; }
 
   .nav-drag-bar {
@@ -163,6 +164,7 @@ export function renderNavView() {
 
   let tasksTree = getTasksTree();
   let nav = buildNavIndex(tasksTree);
+  let highlightId = null;
 
   // Точный переход из Списка: открываем папку задачи или саму папку.
   const navTargetPath = localStorage.getItem('bonsai-nav-target-path');
@@ -174,6 +176,7 @@ export function renderNavView() {
       ));
       if (target) {
         nav.currentId = target.isLeaf ? target.parentId : target.id;
+        highlightId = target.id;
       }
     } catch (e) {
       console.warn('Ошибка парсинга пути из Списка');
@@ -362,6 +365,17 @@ export function renderNavView() {
     `;
 
     hydrateImages(main);
+
+    if (highlightId) {
+      const targetItem = main.querySelector(`.nav-item[data-id="${highlightId}"]`);
+      if (targetItem) {
+        targetItem.classList.add('nav-item-target');
+        if (typeof targetItem.scrollIntoView === 'function') {
+          targetItem.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }
+      highlightId = null;
+    }
 
     // Клик по папке/листу
     main.querySelectorAll('.nav-item').forEach(item => {

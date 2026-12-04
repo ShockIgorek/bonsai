@@ -16,6 +16,8 @@ function setupDom() {
     window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   }
   window.document.body.innerHTML = '<div id="app"></div><main id="main-content"></main>';
+  globalThis.requestAnimationFrame = callback => callback();
+  globalThis.cancelAnimationFrame = () => {};
   return window;
 }
 
@@ -48,6 +50,11 @@ test('кнопка отмены включается после ответа и 
     [...actions.children].map(item => item.dataset.action),
     ['undo', 'equal', 'skip'],
     'порядок: отмена, «=», «не сравнивать»'
+  );
+
+  assert.ok(
+    document.querySelector('[data-nav-task]'),
+    'на карточке должен быть переход в навигацию'
   );
 
   const undo = () => document.querySelector('[data-action="undo"]');
@@ -97,3 +104,5 @@ test('плюс на месте фото открывает выбор фото �
     'клик по плюсу не должен считаться ответом'
   );
 });
+
+

@@ -298,7 +298,7 @@ export function renderNavView() {
       <div class="nav-view" style="padding: 16px; color: var(--text-main); display: flex; flex-direction: column; height: 100%; box-sizing: border-box;">
         
         <div class="nav-header" style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-shrink: 0;">
-          ${nav.currentId !== nav.rootId ? `<button id="nav-back" class="back-btn" aria-label="Назад">←</button>` : ''}
+          ${nav.currentId !== nav.rootId ? `<button id="nav-back" class="back-btn" aria-label="Назад">${ICONS.back}</button>` : ''}
           <div class="nav-breadcrumbs" style="font-size: 14px; color: var(--text-secondary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
             ${breadcrumbIds.map((id, i) => {
               const isLast = i === breadcrumbIds.length - 1;

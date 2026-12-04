@@ -28,9 +28,9 @@ export function renderMoodsScreen({ startup = false } = {}) {
 
   main.innerHTML = `
     <div class="moods-screen">
-      <div class="moods-header">
+      <div class="screen-header">
         <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
-        <h1 class="moods-title">Настроения</h1>
+        <h1 class="screen-header-title">Настроения</h1>
         <button class="help-btn" type="button" aria-label="Справка">${ICONS.help}</button>
       </div>
 

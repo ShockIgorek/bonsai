@@ -10,23 +10,8 @@
   box-sizing: border-box;
 }
 
-.priority-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.priority-title {
-  flex: 1;
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.priority-screen .screen-header {
+  padding: 10px 16px;
 }
 
 .priority-undo {
@@ -598,15 +583,6 @@
 
 /* Мобильная раскладка: всё в один экран, без прокрутки */
 @media (max-width: 999px) {
-  .priority-header {
-    gap: 8px;
-    padding: 10px 14px;
-  }
-
-  .priority-title {
-    font-size: 17px;
-  }
-
   .priority-finish {
     padding: 7px 12px;
     font-size: 12px;

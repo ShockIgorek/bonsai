@@ -54,8 +54,8 @@ export function openTaskView(task, onChanged) {
   const difficultyInfo = getDifficultyBreakdown(task);
 
   screen.innerHTML = `
-    <div class="task-view-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" data-action="close" aria-label="Назад">←</button>
+    <div class="screen-header screen-header--padded">
+      <button class="back-btn" data-action="close" aria-label="Назад">${ICONS.back}</button>
       <h1 id="task-view-title" class="task-view-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">${task.name}</h1>
     </div>
 

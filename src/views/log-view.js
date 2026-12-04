@@ -1,4 +1,5 @@
 import { getLog } from '../data/archive-store.js';
+import { ICONS } from '../utils/icons.js';
 import { getMoods } from '../data/moods-store.js';
 import { formatTaskDuration, formatDateTime } from '../utils/format-time.js';
 
@@ -31,9 +32,10 @@ export function openLogView() {
   `;
 
   screen.innerHTML = `
-    <div style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" type="button" data-action="close" aria-label="Назад">←</button>
-      <h1 style="font-size: 20px; font-weight: 700; margin: 0; flex: 1;">Лог выполнения</h1>
+    <div class="screen-header screen-header--padded">
+      <button class="back-btn" type="button" data-action="close" aria-label="Назад">${ICONS.back}</button>
+      <h1 class="screen-header-title">Лог выполнения</h1>
+      <span class="screen-header-side"></span>
     </div>
 
     <div style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">

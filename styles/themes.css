@@ -1,5 +1,5 @@
 .themes-screen {
-  padding: 10px 16px 24px;
+  padding: 0 16px 24px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -7,15 +7,6 @@
   color: var(--text-main);
   background: var(--bg-main);
   overflow-y: auto;
-}
-
-.themes-title {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0;
-  line-height: 1.1;
-  text-align: left;
-  color: var(--text-main);
 }
 
 .themes-list {
@@ -172,28 +163,6 @@
   text-shadow: none; /* Кнопка без тени */
 }
 
-.themes-header-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  min-height: 36px;
-}
-
-.themes-header-row .themes-title {
-  flex: 1;
-}
-
-.themes-header-row .back-btn {
-  margin-top: -4px;
-}
-
-.themes-header-row .back-btn svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 4;
-}
-
 .back-btn {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -212,8 +181,67 @@
 
 .back-btn:hover { background: var(--bg-panel); }
 
-/* Убираем старый отступ у заголовка, так как теперь он в строке */
-.themes-title {
-  margin: 0 !important;
-  text-align: left !important;
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+
+/* Единая шапка экранов: та же высота, цвет и стрелка, что у экрана занятий */
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  background: var(--bg-main);
+  color: var(--text-main);
+  flex-shrink: 0;
+}
+
+.screen-header--padded {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.screen-header .back-btn {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.screen-header .back-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 4;
+}
+
+.screen-header-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-header-side {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
 }

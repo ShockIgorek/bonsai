@@ -36,10 +36,10 @@ export function renderActivitiesScreen({ startup = false } = {}) {
 
   main.innerHTML = `
     <div class="moods-screen">
-      <div class="moods-header">
+      <div class="screen-header">
         <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
-        <h1 class="moods-title">Занятия</h1>
-        <span style="width:36px;"></span>
+        <h1 class="screen-header-title">Занятия</h1>
+        <span class="screen-header-side"></span>
       </div>
 
       <div class="moods-grid">

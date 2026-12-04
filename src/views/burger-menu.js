@@ -1,4 +1,5 @@
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
+import { ICONS } from '../utils/icons.js';
 import {
   createFullBackup,
   createFullBackupWithImages,
@@ -32,15 +33,17 @@ export function openBurgerMenu() {
     z-index: 1000;
     display: flex;
     flex-direction: column;
+    padding: 0 16px;
     box-sizing: border-box;
   `;
   screen.innerHTML = `
-    <div class="burger-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" id="burger-close" aria-label="Закрыть">←</button>
-      <h1 style="font-size: 20px; font-weight: 700; margin: 0; flex: 1;">Меню</h1>
+    <div class="screen-header">
+      <button class="back-btn" id="burger-close" type="button" aria-label="Закрыть">${ICONS.back}</button>
+      <h1 class="screen-header-title">Меню</h1>
+      <span class="screen-header-side"></span>
     </div>
 
-    <div class="burger-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px;">
+    <div class="burger-body" style="flex: 1; overflow-y: auto; padding: 4px 0 24px; display: flex; flex-direction: column; gap: 12px;">
       <button id="burger-log" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Лог выполнения
       </button>

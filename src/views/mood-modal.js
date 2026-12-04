@@ -1,5 +1,6 @@
 import { updateMood, addMood } from '../data/moods-store.js';
 import { saveWithMediaRecovery } from '../utils/media-compaction.js';
+import { ICONS } from '../utils/icons.js';
 
 /**
  * Открывает полноэкранный редактор настроения.
@@ -14,7 +15,7 @@ export function openMoodModal(mood, onSaved) {
   screen.className = 'mood-editor-screen';
   screen.innerHTML = `
     <div class="mood-editor-header">
-      <button class="back-btn" data-action="cancel" type="button" aria-label="Назад">←</button>
+      <button class="back-btn" data-action="cancel" type="button" aria-label="Назад">${ICONS.back}</button>
       <h1 class="mood-editor-title">${isEdit ? 'Редактировать' : 'Новое настроение'}</h1>
       <button class="btn-save" data-action="save" type="button">Сохранить</button>
     </div>

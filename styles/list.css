@@ -2,17 +2,9 @@
   height: 100%;
   box-sizing: border-box;
   overflow-y: auto;
-  padding: 16px 14px 28px;
+  padding: 0 16px 28px;
   color: var(--text-main);
   background: var(--bg-main);
-}
-
-.list-page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 4px 2px 10px;
 }
 
 .list-toolbar {
@@ -24,12 +16,6 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 16px;
-}
-
-.list-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
 }
 
 .list-head-right {

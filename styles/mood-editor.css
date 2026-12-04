@@ -13,18 +13,24 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
+  min-height: 56px;
+  padding: 10px 16px;
   background: var(--bg-main);
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .mood-editor-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.1;
   margin: 0;
   flex: 1;
+  min-width: 0;
   color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mood-editor-header .btn-save {

@@ -26,6 +26,10 @@ test('кнопка настроек занятия открывает окно �
   const { renderActivitiesScreen } = await import('../src/views/activities.js');
   renderActivitiesScreen({ startup: true });
 
+  const header = document.querySelector('.screen-header');
+  assert.ok(header, 'у экрана занятий должна быть общая шапка');
+  assert.ok(header.querySelector('.back-btn svg'), 'стрелка назад должна быть SVG');
+
   const button = document.querySelector('[data-activity-settings]');
   assert.ok(button, 'кнопка настроек должна быть отрисована');
 

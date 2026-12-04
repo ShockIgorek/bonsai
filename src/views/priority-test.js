@@ -144,9 +144,10 @@ export function openPriorityTest(mood, onDone) {
 
   if (tasks.length < 2) {
     screen.innerHTML = `
-      <div class="priority-header">
-        <button class="back-btn" data-action="close" aria-label="Закрыть">←</button>
-        <h1 class="priority-title">Калибровка · ${escapeHtml(mood.name)}</h1>
+      <div class="screen-header">
+        <button class="back-btn" type="button" data-action="close" aria-label="Закрыть">${ICONS.back}</button>
+        <h1 class="screen-header-title">Калибровка · ${escapeHtml(mood.name)}</h1>
+        <span class="screen-header-side"></span>
       </div>
       <div class="priority-empty">
         Для калибровки нужно минимум 2 видимые задачи.<br>
@@ -198,9 +199,9 @@ export function openPriorityTest(mood, onDone) {
   }
 
   screen.innerHTML = `
-    <div class="priority-header">
-      <button class="back-btn" data-action="close" aria-label="Назад">←</button>
-      <h1 class="priority-title">Калибровка · ${escapeHtml(mood.name)}</h1>
+    <div class="screen-header">
+      <button class="back-btn" type="button" data-action="close" aria-label="Назад">${ICONS.back}</button>
+      <h1 class="screen-header-title">Калибровка · ${escapeHtml(mood.name)}</h1>
       <button class="priority-finish" type="button" data-action="finish" disabled>Завершить</button>
     </div>
     <div class="priority-progress">

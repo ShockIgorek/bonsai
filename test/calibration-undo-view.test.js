@@ -44,6 +44,10 @@ test('кнопка отмены включается после ответа и 
   const { openPriorityTest } = await import('../src/views/priority-test.js');
   openPriorityTest({ id: 'default', name: 'Норма', priorities: {}, hiddenTasks: [] });
 
+  const header = document.querySelector('.priority-screen .screen-header');
+  assert.ok(header, 'у калибровки должна быть общая шапка');
+  assert.ok(header.querySelector('.back-btn svg'), 'стрелка назад должна быть SVG');
+
   const actions = document.querySelector('.priority-actions');
   assert.ok(actions, 'должен быть общий ряд действий');
   assert.deepEqual(

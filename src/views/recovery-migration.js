@@ -10,6 +10,7 @@ import { getLastCompletionAt } from '../logic/recovery.js';
 import { formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { durationToMinutes, splitDuration } from '../logic/time-units.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { ICONS } from '../utils/icons.js';
 
 const DEFAULT_RECOVERY = 24 * 60;
 
@@ -91,12 +92,13 @@ export function openRecoveryMigration(onDone) {
   if (!tasks.length) {
     markRecoveryMigrationDone({ tasks: 0 });
     screen.innerHTML = `
-      <div class="priority-header">
-        <button class="back-btn" data-action="close" aria-label="Назад">←</button>
-        <h1 class="priority-title">Переезд на минимальный отдых</h1>
+      <div class="screen-header">
+        <button class="back-btn" type="button" data-action="close" aria-label="Назад">${ICONS.back}</button>
+        <h1 class="screen-header-title">Переезд на минимальный отдых</h1>
+        <span class="screen-header-side"></span>
       </div>
       <div class="priority-empty">
-        Нет задач со старым интервалом или квотой.<br>
+        Нет задач со старым интервалом.<br>
         Переезд уже не нужен.
       </div>
     `;
@@ -140,9 +142,10 @@ export function openRecoveryMigration(onDone) {
       : 'ещё не выполнялась';
 
     screen.innerHTML = `
-      <div class="priority-header">
-        <button class="back-btn" data-action="close" aria-label="Выйти">←</button>
-        <h1 class="priority-title">Переезд · ${index + 1}/${tasks.length}</h1>
+      <div class="screen-header">
+        <button class="back-btn" type="button" data-action="close" aria-label="Выйти">${ICONS.back}</button>
+        <h1 class="screen-header-title">Переезд · ${index + 1}/${tasks.length}</h1>
+        <span class="screen-header-side"></span>
       </div>
 
       <div class="priority-progress">

@@ -17,6 +17,7 @@ import {
   validateTaskName
 } from '../logic/task-validation.js';
 import { resolveImageSrc } from '../utils/image-src.js';
+import { ICONS } from '../utils/icons.js';
 
 function saveErrorMessage(err, subject) {
   if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
@@ -79,9 +80,9 @@ export function openAddTaskModal(folder, onSaved) {
     box-sizing: border-box;
   `;
   screen.innerHTML = `
-    <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Добавить в «${targetName}»</h1>
+    <div class="screen-header screen-header--padded">
+      <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">${ICONS.back}</button>
+      <h1 class="screen-header-title">Добавить в «${targetName}»</h1>
       <button class="btn-save" id="task-save" type="button" style="padding: 8px 16px; font-size: 14px;">Добавить</button>
     </div>
 
@@ -501,9 +502,9 @@ export function openEditTaskModal(task, onSaved) {
     box-sizing: border-box;
   `;
   screen.innerHTML = `
-    <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Редактировать</h1>
+    <div class="screen-header screen-header--padded">
+      <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">${ICONS.back}</button>
+      <h1 class="screen-header-title">Редактировать</h1>
       <button class="btn-save" id="task-save" type="button" style="padding: 8px 16px; font-size: 14px;">Сохранить</button>
     </div>
 
@@ -938,9 +939,9 @@ export function openAddSubtaskModal(task, onSaved) {
     box-sizing: border-box;
   `;
   screen.innerHTML = `
-    <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
-      <button class="back-btn" id="subtask-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Подзадача для «${task.name}»</h1>
+    <div class="screen-header screen-header--padded">
+      <button class="back-btn" id="subtask-cancel" type="button" aria-label="Назад">${ICONS.back}</button>
+      <h1 class="screen-header-title">Подзадача для «${task.name}»</h1>
       <button class="btn-save" id="subtask-save" type="button" style="padding: 8px 16px; font-size: 14px;">Добавить</button>
     </div>
 

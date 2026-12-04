@@ -123,8 +123,8 @@ export function renderListView() {
 
   main.innerHTML = `
     <div class="list-view">
-      <div class="list-page-head">
-        <h2 class="list-title">Задачи</h2>
+      <div class="screen-header list-page-head">
+        <h2 class="screen-header-title">Задачи</h2>
         <div class="list-head-right">
           <span class="list-count" id="list-count"></span>
           <button class="list-help-btn" id="list-help" type="button" aria-label="Справка">${ICONS.help}</button>

@@ -6,7 +6,8 @@ import {
   setActiveActivity
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
-import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
+import { getPreferredTimer, getTimerElapsedMs, getRunningTimer } from '../data/timer-store.js';
+import { showToast } from '../utils/toast.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
@@ -53,6 +54,11 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   if (isTraining && !trainingModes.includes(currentMode)) currentMode = 'workout';
   if (!isTraining && trainingModes.includes(currentMode)) currentMode = 'tinder';
   localStorage.setItem('bonsai-current-mode', currentMode);
+
+  const tabKind = isTraining ? 'training' : 'normal';
+  const previousTabKind = window.__lastTabKind || null;
+  window.__lastTabKind = tabKind;
+  const tabSwap = previousTabKind && previousTabKind !== tabKind;
   const activeActivityName = activeActivity ? activeActivity.name : 'Bonsai';
 
   app.innerHTML = `
@@ -74,13 +80,13 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
       <main id="main-content" class="main-content"></main>
 
       ${showTabs ? (isTraining ? `
-      <nav class="tab-bar is-training">
+      <nav class="tab-bar is-training ${tabSwap ? 'is-swapping' : ''}">
         <button class="tab-item ${currentMode === 'workout' ? 'active' : ''}" data-view="workout">${ICONS.dumbbell}<span>Тренировка</span></button>
         <button class="tab-item ${currentMode === 'exercises' ? 'active' : ''}" data-view="exercises">${ICONS.book}<span>Упражнения</span></button>
         <button class="tab-item ${currentMode === 'stats' ? 'active' : ''}" data-view="stats">${ICONS.medal}<span>Статистика</span></button>
       </nav>
       ` : `
-      <nav class="tab-bar">
+      <nav class="tab-bar ${tabSwap ? 'is-swapping' : ''}">
         <button class="tab-item ${currentMode === 'tinder' ? 'active' : ''}" data-view="tinder">${ICONS.tinder}</button>
         <button class="tab-item ${currentMode === 'navigation' ? 'active' : ''}" data-view="navigation">${ICONS.folder}</button>
         <button class="tab-item ${currentMode === 'list' ? 'active' : ''}" data-view="list">${ICONS.list}</button>
@@ -192,6 +198,11 @@ function mountDesktopMoodSidebar(app) {
 
   sidebar.querySelectorAll('[data-activity-id]').forEach(button => {
     button.addEventListener('click', () => {
+      const target = activities.find(item => item.id === button.dataset.activityId);
+      if (target && target.type === 'training' && getRunningTimer()) {
+        showToast('Останови таймер, чтобы перейти в тренировку');
+        return;
+      }
       const activity = setActiveActivity(button.dataset.activityId);
       if (!activity) return;
       updateHeaderActivityName();

@@ -43,6 +43,11 @@ export function markExerciseDone(exercise, now = Date.now()) {
   for (const muscle of exercise.primary || []) {
     store.muscles[muscle] = now;
   }
+  for (const muscle of exercise.secondary || []) {
+    if (!store.muscles[muscle] || store.muscles[muscle] < now) {
+      store.muscles[muscle] = now;
+    }
+  }
   write(store);
 }
 

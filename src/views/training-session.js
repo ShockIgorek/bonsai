@@ -213,7 +213,8 @@ export function renderTrainingSession(options = {}) {
         const fatigue = session.fatigue || {};
         const sets = (session.exerciseSets || {})[exercise.id] || 0;
         const muscleFatigue = Math.max(0, ...(exercise.primary || []).map(muscle => fatigue[muscle] || 0));
-        const score = Math.max(0, priority - muscleFatigue * 2 - sets);
+        const secondaryFatigue = Math.max(0, ...(exercise.secondary || []).map(muscle => fatigue[muscle] || 0));
+        const score = Math.max(0, priority - muscleFatigue * 2 - secondaryFatigue * 1.5 - sets);
         return {
           ...exercise,
           personal: { ...(exercise.personal || {}), priority: score },

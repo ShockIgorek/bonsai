@@ -6,6 +6,11 @@ const WRITE_INTERVAL_MS = 30 * 1000;
 
 let lastWrittenAt = 0;
 
+export function getLastActiveAt() {
+  const value = Number(localStorage.getItem(ACTIVE_KEY));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 export function markActivity(now = Date.now(), force = false) {
   if (!force && now - lastWrittenAt < WRITE_INTERVAL_MS) return;
   lastWrittenAt = now;

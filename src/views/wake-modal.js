@@ -21,6 +21,7 @@ function escapeHtml(value) {
 export function maybePromptWake() {
   const wakeAt = getPendingWake();
   if (!wakeAt) return;
+  if (document.querySelector('.completion-modal-overlay')) return;
 
   clearPendingWake();
   const tree = getTasksTree();

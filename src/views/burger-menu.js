@@ -53,6 +53,9 @@ export function openBurgerMenu() {
       <button id="burger-day" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Граница нового дня
       </button>
+      <button id="burger-notifications" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Уведомления
+      </button>
       <button id="burger-recovery-migration" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Переезд: интервал → минимальный отдых
       </button>
@@ -122,6 +125,10 @@ export function openBurgerMenu() {
         import('../router.js').then(router => router.showMainView(mode));
       }
     }));
+  });
+
+  screen.querySelector('#burger-notifications').addEventListener('click', () => {
+    import('./notifications-settings.js').then(module => module.openNotificationSettings());
   });
 
   screen.querySelector('#burger-day').addEventListener('click', () => {

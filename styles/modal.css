@@ -1654,3 +1654,42 @@
   line-height: 1.35;
   color: var(--text-muted);
 }
+
+.recovered-summary-lead {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.recovered-summary-note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.notification-permission {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-main);
+}
+
+.notification-permission-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.notification-permission-text {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.notification-note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}

@@ -1,7 +1,6 @@
 import { getActiveActivity, setActiveActivity } from '../data/activities-store.js';
 import { getTrainingCheckin, saveTrainingCheckin } from '../data/training-store.js';
 import { renderMuscleMap, muscleLabel } from './muscle-map.js';
-import { renderExercisesView } from './exercises-view.js';
 import { renderTrainingSession } from './training-session.js';
 
 const SLEEP_CHOICES = [6, 7, 7.5, 8, 9];
@@ -100,7 +99,6 @@ export function renderCheckinMarkup(state) {
           <div class="training-subtitle">Шаг ${step} из 3 · ${STEP_TITLES[step - 1]}</div>
         </div>
         <div class="training-header-actions">
-          <button class="training-back" type="button" id="training-exercises">Упражнения</button>
           <button class="training-back" type="button" id="training-back">В Дела</button>
         </div>
       </div>
@@ -266,7 +264,6 @@ export function renderTrainingView() {
   const activity = getActiveActivity();
   const saved = getTrainingCheckin();
   let step = 1;
-  let screen = 'checkin';
   let zoneMode = 'soreness';
   let zoneSide = 'front';
   let zoneOpen = false;
@@ -290,15 +287,6 @@ export function renderTrainingView() {
   }
 
   function render() {
-    if (screen === 'exercises') {
-      renderExercisesView({
-        onBack: () => {
-          screen = 'checkin';
-          render();
-        }
-      });
-      return;
-    }
     const scroller = main.querySelector('.training-view');
     const scrollTop = scroller ? scroller.scrollTop : 0;
     main.innerHTML = renderCheckinMarkup({
@@ -508,17 +496,7 @@ export function renderTrainingView() {
 
     main.querySelector('#training-start')?.addEventListener('click', () => {
       persist();
-      renderTrainingSession({
-        onExit: () => {
-          screen = 'checkin';
-          render();
-        }
-      });
-    });
-
-    main.querySelector('#training-exercises')?.addEventListener('click', () => {
-      screen = 'exercises';
-      render();
+      renderTrainingSession({ onExit: () => render() });
     });
 
     main.querySelector('#training-back')?.addEventListener('click', () => {

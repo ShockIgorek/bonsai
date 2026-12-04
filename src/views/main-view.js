@@ -2,6 +2,8 @@ import { renderListView } from './list-view.js';
 import { renderNavView } from './nav-view.js';
 import { renderTinderView } from './tinder-view.js';
 import { renderTrainingView } from './training-view.js';
+import { renderExercisesView } from './exercises-view.js';
+import { renderTrainingStatsView } from './training-stats-view.js';
 import { getActiveActivity } from '../data/activities-store.js';
 
 export function renderMainView(mode = 'tinder') {
@@ -10,6 +12,16 @@ export function renderMainView(mode = 'tinder') {
 
   const activity = getActiveActivity();
   if (activity && activity.type === 'training') {
+    if (mode === 'exercises') {
+      renderExercisesView({
+        onBack: () => import('../router.js').then(module => module.showMainView('workout'))
+      });
+      return;
+    }
+    if (mode === 'stats') {
+      renderTrainingStatsView();
+      return;
+    }
     renderTrainingView();
     return;
   }

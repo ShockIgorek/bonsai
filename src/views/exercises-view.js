@@ -350,7 +350,7 @@ export function renderExercisesView(options = {}) {
           </div>
           <div class="exercise-head-actions">
             <button class="training-back" type="button" data-exercise-add>Добавить</button>
-            <button class="training-back" type="button" data-exercises-close>К чек-ину</button>
+            <button class="training-back" type="button" data-exercises-close>К тренировке</button>
           </div>
         </div>
 

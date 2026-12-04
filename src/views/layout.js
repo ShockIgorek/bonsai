@@ -45,10 +45,14 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   }
 
   // Текущий режим (для подсветки таб-бара)
-  const currentMode = localStorage.getItem('bonsai-current-mode') || 'tinder';
-
   const activities = getActivities();
   const activeActivity = getActiveActivity();
+  const isTraining = Boolean(activeActivity && activeActivity.type === 'training');
+  const trainingModes = ['workout', 'exercises', 'stats'];
+  let currentMode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+  if (isTraining && !trainingModes.includes(currentMode)) currentMode = 'workout';
+  if (!isTraining && trainingModes.includes(currentMode)) currentMode = 'tinder';
+  localStorage.setItem('bonsai-current-mode', currentMode);
   const activeActivityName = activeActivity ? activeActivity.name : 'Bonsai';
 
   app.innerHTML = `
@@ -69,13 +73,19 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
 
       <main id="main-content" class="main-content"></main>
 
-      ${showTabs ? `
+      ${showTabs ? (isTraining ? `
+      <nav class="tab-bar is-training">
+        <button class="tab-item ${currentMode === 'workout' ? 'active' : ''}" data-view="workout">${ICONS.dumbbell}<span>Тренировка</span></button>
+        <button class="tab-item ${currentMode === 'exercises' ? 'active' : ''}" data-view="exercises">${ICONS.book}<span>Упражнения</span></button>
+        <button class="tab-item ${currentMode === 'stats' ? 'active' : ''}" data-view="stats">${ICONS.medal}<span>Статистика</span></button>
+      </nav>
+      ` : `
       <nav class="tab-bar">
         <button class="tab-item ${currentMode === 'tinder' ? 'active' : ''}" data-view="tinder">${ICONS.tinder}</button>
         <button class="tab-item ${currentMode === 'navigation' ? 'active' : ''}" data-view="navigation">${ICONS.folder}</button>
         <button class="tab-item ${currentMode === 'list' ? 'active' : ''}" data-view="list">${ICONS.list}</button>
       </nav>
-      ` : ''}
+      `) : ''}
     </div>
   `;
 

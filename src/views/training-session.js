@@ -16,8 +16,9 @@ import {
 } from '../data/training-session-store.js';
 import { muscleLabel } from './muscle-map.js';
 import { orderForDeck, recoveryUntil, recoveryLabel, markExerciseDone } from '../data/exercise-recovery.js';
+import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
 
-const ROLE_ORDER = { base: 0, harder: 1, finisher: 2 };
+const KIND_ORDER = { warmup: 0, base: 1, variation: 2, isolation: 3, simplified: 4, cardio: 5, stretch: 6 };
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -49,8 +50,8 @@ function sortExercises(exercises) {
     const priorityA = a.personal?.priority ?? 0;
     const priorityB = b.personal?.priority ?? 0;
     if (priorityA !== priorityB) return priorityB - priorityA;
-    const roleA = ROLE_ORDER[a.personal?.role] ?? 9;
-    const roleB = ROLE_ORDER[b.personal?.role] ?? 9;
+    const roleA = KIND_ORDER[exerciseKind(a)] ?? 9;
+    const roleB = KIND_ORDER[exerciseKind(b)] ?? 9;
     if (roleA !== roleB) return roleA - roleB;
     return a.name.localeCompare(b.name, 'ru');
   });
@@ -197,8 +198,8 @@ export function renderTrainingSession(options = {}) {
     const checkin = getTrainingCheckin();
     const injuries = (checkin && checkin.injuries) || {};
     const available = getExercises().filter(exercise => {
-      const role = exercise.personal?.role || 'base';
-      if (!['base', 'harder', 'finisher'].includes(role)) return false;
+      const kind = exerciseKind(exercise);
+      if (!['base', 'variation', 'isolation', 'simplified', 'cardio'].includes(kind)) return false;
       const primary = exercise.primary || [];
       return !primary.some(muscle => injuries[muscle]);
     });
@@ -247,11 +248,16 @@ export function renderTrainingSession(options = {}) {
   function deckCard(exercise, index, context) {
     const personal = exercise.personal || {};
     const last = lastResult(exercise.id);
-    const target = personal.current && personal.target
-      ? `${personal.current} → ${personal.target}`
-      : personal.target || personal.current || '';
-    const role = personal.role || 'base';
-    const roleLabel = role === 'finisher' ? 'Добивка' : role === 'harder' ? 'Сложнее' : 'База';
+    const weight = exercise.weight || personal.load;
+    const target = weight && (exercise.targetReps || personal.target)
+      ? `${weight}${typeof weight === 'number' ? ' кг' : ''} · цель ${exercise.targetReps || personal.target} повт.`
+      : (exercise.targetReps || personal.target ? `Цель: ${exercise.targetReps || personal.target} повт.` : '');
+    const kind = exerciseKind(exercise);
+    const kindClass = kind === 'variation'
+      ? 'harder'
+      : ['isolation', 'simplified', 'cardio'].includes(kind)
+        ? 'finisher'
+        : kind;
     return `
       <article class="deck-card ${index === 0 ? 'is-top' : 'is-behind'}" style="--i:${index}" ${index === 0 ? 'data-deck-top' : ''}>
         <div class="deck-cover">
@@ -259,12 +265,11 @@ export function renderTrainingSession(options = {}) {
         </div>
         <div class="deck-body">
           <div class="deck-badges">
-            <span class="exercise-role is-${role}">${roleLabel}</span>
+            <span class="exercise-role is-${kindClass}">${kindLabel(kind)}</span>
             ${recoveryChip(exercise)}
-            <span class="deck-priority-inline">Приоритет ${personal.priority ?? '—'}</span>
           </div>
           <div class="deck-name">${escapeHtml(exercise.name)}</div>
-          <div class="deck-meta">${escapeHtml([personal.load, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
+          <div class="deck-meta">${escapeHtml([weight, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
           ${target ? `<div class="deck-target">${escapeHtml(target)}</div>` : ''}
           <div class="deck-last">${last ? `Прошлый раз: ${last.reps}${last.weight ? ` × ${last.weight} кг` : ' повторов'}` : 'Ещё не делал'}</div>
           ${index === 0 && context.previous ? `<div class="deck-previous">Предыдущее: ${escapeHtml(context.previous)}</div>` : ''}

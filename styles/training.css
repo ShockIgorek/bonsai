@@ -1852,3 +1852,35 @@
   border-color: var(--accent);
   outline: none;
 }
+
+.calib-bar {
+  height: 4px;
+  margin: 2px 0 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text-main) 10%, transparent);
+}
+
+.calib-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.calib-rank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.calib-cover {
+  position: relative;
+}

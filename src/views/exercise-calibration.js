@@ -1,7 +1,7 @@
 import { getExercises } from '../data/exercises-store.js';
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
 import { muscleLabel } from './muscle-map.js';
-import { setModePriorities } from '../data/exercise-priorities.js';
+import { setModePriorities, exercisePriority } from '../data/exercise-priorities.js';
 import { SESSION_MODES } from '../data/training-session-store.js';
 
 const POOL = {
@@ -113,14 +113,20 @@ export function renderExerciseCalibration(options = {}) {
       return;
     }
 
+    const ranked = [...eligible].sort((a, b) => (
+      exercisePriority(b, mode) - exercisePriority(a, mode) || a.name.localeCompare(b.name, 'ru')
+    ));
+    const rankById = new Map(ranked.map((exercise, position) => [exercise.id, position + 1]));
+
     main.innerHTML = `
       <div class="exercises-view">
-        ${header(`${SESSION_MODES[mode].label} · ${index + 1} / ${pairs.length}`)}
+        ${header(`${SESSION_MODES[mode].label} · ${Math.min(index + 1, pairs.length)} / ${pairs.length}`)}
+        <div class="calib-bar"><i style="width: ${Math.round((index / pairs.length) * 100)}%"></i></div>
         <div class="calib-question">Какое упражнение важнее?</div>
         <div class="calib-pair">
           ${[a, b].map(exercise => `
             <button type="button" class="calib-card" data-calib-pick="${exercise.id}">
-              <span class="calib-cover"><img src="${exercise.image}" alt="" loading="lazy"></span>
+              <span class="calib-cover"><img src="${exercise.image}" alt="" loading="lazy"><span class="calib-rank">#${rankById.get(exercise.id) || '—'}</span></span>
               <span class="calib-name">${escapeHtml(exercise.name)}</span>
               <span class="calib-meta">${escapeHtml(kindLabel(exerciseKind(exercise)))} · ${escapeHtml((exercise.primary || []).map(muscleLabel).join(' · '))}</span>
             </button>

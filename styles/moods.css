@@ -427,6 +427,8 @@
 
 .mood-settings-btn {
   position: absolute;
+  z-index: 10;
+  pointer-events: auto;
   top: 8px;
   right: 8px;
   display: flex;

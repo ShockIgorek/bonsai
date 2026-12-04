@@ -114,14 +114,17 @@ export function renderActivitiesScreen({ startup = false } = {}) {
     });
   });
 
-  main.querySelectorAll('[data-activity-settings]').forEach(button => {
-    button.addEventListener('click', (event) => {
+  if (!main.dataset.settingsBound) {
+    main.dataset.settingsBound = '1';
+    main.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-activity-settings]');
+      if (!button) return;
       event.stopPropagation();
-      const activity = activities.find(item => item.id === button.dataset.activitySettings);
+      const activity = getActivities().find(item => item.id === button.dataset.activitySettings);
       if (!activity) return;
       openActivitySettings(activity, () => renderActivitiesScreen({ startup }));
     });
-  });
+  }
 
   main.querySelectorAll('[data-calibrate-activity]').forEach(button => {
     button.addEventListener('click', (event) => {

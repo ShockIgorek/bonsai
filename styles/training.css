@@ -1884,3 +1884,80 @@
 .calib-cover {
   position: relative;
 }
+
+.hidden-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+
+.hidden-tabs button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hidden-tabs button.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg-main);
+}
+
+.hidden-list {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.hidden-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hidden-row.is-hidden {
+  opacity: 0.55;
+}
+
+.hidden-row-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hidden-row-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.hidden-row-state {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hidden-row.is-hidden .hidden-row-state {
+  color: var(--accent);
+}

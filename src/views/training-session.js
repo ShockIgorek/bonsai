@@ -18,6 +18,7 @@ import { muscleLabel } from './muscle-map.js';
 import { orderForDeck, recoveryUntil, recoveryLabel, markExerciseDone } from '../data/exercise-recovery.js';
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
 import { exercisePriority } from '../data/exercise-priorities.js';
+import { isExerciseHidden } from '../data/exercise-visibility.js';
 
 const KIND_ORDER = { warmup: 0, base: 1, variation: 2, isolation: 3, simplified: 4, cardio: 5, stretch: 6 };
 
@@ -203,6 +204,7 @@ export function renderTrainingSession(options = {}) {
         const kind = exerciseKind(exercise);
         if (!['base', 'variation', 'isolation', 'simplified', 'cardio'].includes(kind)) return false;
         const primary = exercise.primary || [];
+        if (isExerciseHidden(exercise.id, session.mode)) return false;
         return !primary.some(muscle => injuries[muscle]);
       })
       .map(exercise => ({

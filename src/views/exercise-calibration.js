@@ -2,6 +2,7 @@ import { getExercises } from '../data/exercises-store.js';
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
 import { muscleLabel } from './muscle-map.js';
 import { setModePriorities, exercisePriority } from '../data/exercise-priorities.js';
+import { isExerciseHidden, setExerciseHidden } from '../data/exercise-visibility.js';
 import { SESSION_MODES } from '../data/training-session-store.js';
 
 const POOL = {
@@ -10,6 +11,13 @@ const POOL = {
   cardio: ['cardio', 'simplified', 'base']
 };
 const PAIR_COUNT = 10;
+
+const VISIBILITY_MODES = [
+  ['strength', 'Сила'],
+  ['mass', 'Масса'],
+  ['cardio', 'Кардио'],
+  ['stretch', 'Растяжка']
+];
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -50,6 +58,7 @@ export function renderExerciseCalibration(options = {}) {
   let scores = {};
   let eligible = [];
   let result = null;
+  let hiddenMode = 'strength';
 
   function header(subtitle, title = 'Калибровка') {
     return `
@@ -76,6 +85,7 @@ export function renderExerciseCalibration(options = {}) {
             </button>
           `).join('')}
         </div>
+        <button type="button" class="session-secondary" id="calib-hidden">Скрытые упражнения по режимам</button>
         <div class="training-note">
           Сравниваем упражнения попарно, без групп мышц. Приоритет нужен, чтобы после долгого пропуска первыми шли база и важное, а добивки — только когда есть силы.
         </div>
@@ -86,7 +96,9 @@ export function renderExerciseCalibration(options = {}) {
 
   function start(modeId) {
     mode = modeId;
-    eligible = getExercises().filter(exercise => POOL[mode].includes(exerciseKind(exercise)));
+    eligible = getExercises().filter(exercise => (
+      POOL[mode].includes(exerciseKind(exercise)) && !isExerciseHidden(exercise.id, mode)
+    ));
     pairs = buildPairs(eligible.map(exercise => exercise.id), Math.min(PAIR_COUNT, Math.max(0, eligible.length - 1)));
     scores = {};
     for (const exercise of eligible) scores[exercise.id] = exercisePriority(exercise, mode);
@@ -182,13 +194,69 @@ export function renderExerciseCalibration(options = {}) {
     bind();
   }
 
+  function renderHidden() {
+    const exercises = getExercises().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    main.innerHTML = `
+      <div class="exercises-view">
+        ${header('Что показывать в каждом режиме')}
+        <div class="hidden-tabs">
+          ${VISIBILITY_MODES.map(([key, label]) => `
+            <button type="button" class="${hiddenMode === key ? 'is-active' : ''}" data-hidden-mode="${key}">${label}</button>
+          `).join('')}
+        </div>
+        <div class="hidden-list">
+          ${exercises.map(exercise => {
+            const hidden = isExerciseHidden(exercise.id, hiddenMode);
+            return `
+              <button type="button" class="hidden-row ${hidden ? 'is-hidden' : ''}" data-hidden-id="${exercise.id}">
+                <span class="hidden-row-main">
+                  <span class="hidden-row-name">${escapeHtml(exercise.name)}</span>
+                  <span class="hidden-row-meta">${escapeHtml(kindLabel(exerciseKind(exercise)))}</span>
+                </span>
+                <span class="hidden-row-state">${hidden ? 'скрыто' : 'видно'}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <button type="button" class="session-primary" id="hidden-done">Готово</button>
+      </div>
+    `;
+    bind();
+  }
+
   function render() {
     if (step === 'mode') renderMode();
+    else if (step === 'hidden') renderHidden();
     else if (step === 'compare') renderCompare();
     else renderDone();
   }
 
   function bind() {
+    main.querySelector('#calib-hidden')?.addEventListener('click', () => {
+      step = 'hidden';
+      render();
+    });
+
+    main.querySelectorAll('[data-hidden-mode]').forEach(button => {
+      button.addEventListener('click', () => {
+        hiddenMode = button.dataset.hiddenMode;
+        render();
+      });
+    });
+
+    main.querySelectorAll('[data-hidden-id]').forEach(button => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.hiddenId;
+        setExerciseHidden(id, hiddenMode, !isExerciseHidden(id, hiddenMode));
+        render();
+      });
+    });
+
+    main.querySelector('#hidden-done')?.addEventListener('click', () => {
+      step = 'mode';
+      render();
+    });
+
     main.querySelectorAll('[data-calib-mode]').forEach(button => {
       button.addEventListener('click', () => start(button.dataset.calibMode));
     });

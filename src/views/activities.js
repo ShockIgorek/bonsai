@@ -7,6 +7,8 @@ import {
 } from '../data/activities-store.js';
 import { getTasksTree } from '../data/tasks-store.js';
 import { buildNavIndex } from '../store.js';
+import { getActivityMode, defaultMode } from '../data/activity-modes.js';
+import { openActivitySettings } from './activity-settings.js';
 import { ICONS } from '../utils/icons.js';
 import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
 import { getMoodTopNodes } from '../logic/mood-summary.js';

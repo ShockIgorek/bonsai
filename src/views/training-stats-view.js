@@ -43,6 +43,13 @@ export function renderTrainingStatsView() {
         <div class="stats-tile"><span>${Math.round(totals.tonnage)}</span><small>кг объёма</small></div>
       </div>
 
+      <div class="home-grid" style="margin-bottom: 12px;">
+        <div class="home-card"><span class="home-badge">Скоро</span><div class="home-card-title">Объём по мышцам</div><div class="home-card-hint">Подходы и тоннаж за неделю</div></div>
+        <div class="home-card"><span class="home-badge">Скоро</span><div class="home-card-title">Рекорды</div><div class="home-card-hint">Лучший вес и повторы</div></div>
+        <div class="home-card"><span class="home-badge">Скоро</span><div class="home-card-title">Замеры</div><div class="home-card-hint">Вес, пульс, обхваты</div></div>
+        <div class="home-card"><span class="home-badge">Скоро</span><div class="home-card-title">Прогресс</div><div class="home-card-hint">Графики и прогноз</div></div>
+      </div>
+
       ${history.length ? `
         <div class="stats-list">
           ${history.slice(0, 12).map(session => {

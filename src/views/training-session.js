@@ -389,7 +389,7 @@ export function renderTrainingSession(options = {}) {
             <div><span>${stats.reps}</span><small>повторов</small></div>
             <div><span>${Math.round(stats.tonnage)}</span><small>кг объёма</small></div>
           </div>
-          <button type="button" class="session-primary" id="session-done">К чек-ину</button>
+          <button type="button" class="session-primary" id="session-done">К тренировке</button>
         </div>
       </div>
     `;

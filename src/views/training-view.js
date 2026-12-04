@@ -99,6 +99,7 @@ export function renderCheckinMarkup(state) {
           <div class="training-subtitle">Шаг ${step} из 3 · ${STEP_TITLES[step - 1]}</div>
         </div>
         <div class="training-header-actions">
+          <button class="training-back" type="button" id="training-home-back">Назад</button>
           <button class="training-back" type="button" id="training-back">В Дела</button>
         </div>
       </div>
@@ -496,7 +497,15 @@ export function renderTrainingView() {
 
     main.querySelector('#training-start')?.addEventListener('click', () => {
       persist();
-      renderTrainingSession({ onExit: () => render() });
+      renderTrainingSession({
+        onExit: () => {
+          import('./training-home.js').then(module => module.renderTrainingHome());
+        }
+      });
+    });
+
+    main.querySelector('#training-home-back')?.addEventListener('click', () => {
+      import('./training-home.js').then(module => module.renderTrainingHome());
     });
 
     main.querySelector('#training-back')?.addEventListener('click', () => {

@@ -17,6 +17,14 @@ export function renderTrainingStatsView() {
   if (!main) return;
 
   const history = getSessionHistory();
+  const dayKey = (session) => session.date || '';
+  const weekCutoff = Date.now() - 7 * 86400000;
+  const monthCutoff = Date.now() - 28 * 86400000;
+  const weekDays = new Set(history.filter(s => s.startedAt >= weekCutoff).map(dayKey)).size;
+  const monthDays = new Set(history.filter(s => s.startedAt >= monthCutoff).map(dayKey)).size;
+  const perWeek = (monthDays / 4).toFixed(1).replace('.', ',');
+  const lastAgo = history[0] ? Math.max(0, Math.floor((Date.now() - history[0].startedAt) / 86400000)) : '—';
+
   const totals = history.reduce((acc, session) => {
     const stats = sessionStats(session);
     acc.sets += stats.sets;
@@ -33,6 +41,16 @@ export function renderTrainingStatsView() {
           <div class="training-kicker">Тренировка</div>
           <h1 class="training-title">Статистика</h1>
           <div class="training-subtitle">${history.length} тренировок · ${formatDuration(totals.time)}</div>
+        </div>
+      </div>
+
+      <div class="stats-regularity">
+        <div class="exercise-detail-label">Регулярность</div>
+        <div class="stats-grid">
+          <div class="stats-tile"><span>${weekDays}</span><small>дней за 7</small></div>
+          <div class="stats-tile"><span>${monthDays}</span><small>дней за 28</small></div>
+          <div class="stats-tile"><span>${perWeek}</span><small>в неделю</small></div>
+          <div class="stats-tile"><span>${lastAgo}</span><small>с последней</small></div>
         </div>
       </div>
 

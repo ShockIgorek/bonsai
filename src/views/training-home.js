@@ -60,7 +60,6 @@ export function renderTrainingHome() {
       </div>
 
       <div class="home-grid">
-        ${placeholder('План на неделю', 'Сплит, целевые группы и объём')}
         ${placeholder('Прогресс и рекорды', 'Лучшие результаты и прогноз')}
         ${placeholder('Тело и замеры', 'Вес, пульс, обхваты')}
         ${placeholder('Инвентарь', 'Гиря, гантели, турник, брусья')}

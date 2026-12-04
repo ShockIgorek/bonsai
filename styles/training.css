@@ -1672,3 +1672,11 @@
   letter-spacing: 0.3px;
   text-transform: uppercase;
 }
+
+.stats-regularity {
+  margin-bottom: 4px;
+}
+
+.stats-regularity .exercise-detail-label {
+  margin-bottom: 8px;
+}

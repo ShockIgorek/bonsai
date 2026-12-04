@@ -86,6 +86,7 @@ function stepDots(step) {
 export function renderCheckinMarkup(state) {
   const { activityName, checkin, step, zoneMode, zoneSide, zoneOpen } = state;
   const saved = Boolean(state.saved);
+  const canProceed = Boolean(state.canProceed);
   const sleep = Number(checkin.sleepHours) || 7.5;
   const soreness = checkin.soreness || {};
   const injuries = checkin.injuries || {};
@@ -210,9 +211,9 @@ export function renderCheckinMarkup(state) {
 
       <div class="training-nav">
         <button type="button" class="training-secondary" id="training-prev" ${step === 1 ? 'hidden' : ''}>Назад</button>
-        <button type="button" class="training-primary" id="training-next" ${step === 3 ? 'hidden' : ''}>Далее</button>
+        <button type="button" class="training-primary" id="training-next" ${step === 3 ? 'hidden' : ''} ${step === 1 && !canProceed ? 'disabled' : ''}>Далее</button>
         <button type="button" class="training-primary" id="training-start" ${step === 3 ? '' : 'hidden'}>Начать тренировку</button>
-        <span class="training-save-state">${saved ? 'сохранено' : 'черновик'}</span>
+        <span class="training-save-state">${step === 1 && !canProceed ? 'выбери сон и бодрость' : saved ? 'сохранено' : 'черновик'}</span>
       </div>
 
       <div class="training-modal ${zoneOpen ? 'is-open' : ''}" id="training-zones" aria-hidden="${zoneOpen ? 'false' : 'true'}">
@@ -265,6 +266,7 @@ export function renderTrainingView() {
   const activity = getActiveActivity();
   const saved = getTrainingCheckin();
   let step = 1;
+  let touched = { sleep: Boolean(saved), readiness: Boolean(saved) };
   let zoneMode = 'soreness';
   let zoneSide = 'front';
   let zoneOpen = false;
@@ -297,11 +299,23 @@ export function renderTrainingView() {
       zoneMode,
       zoneSide,
       zoneOpen,
-      saved: Boolean(getTrainingCheckin())
+      saved: Boolean(getTrainingCheckin()),
+      canProceed: touched.sleep && touched.readiness
     });
     const next = main.querySelector('.training-view');
     if (next) next.scrollTop = scrollTop;
     bind();
+  }
+
+  function updateNextState() {
+    const next = main.querySelector('#training-next');
+    if (next) next.disabled = step === 1 && !(touched.sleep && touched.readiness);
+    const state = main.querySelector('.training-save-state');
+    if (state) {
+      state.textContent = step === 1 && !(touched.sleep && touched.readiness)
+        ? 'выбери сон и бодрость'
+        : 'сохранено';
+    }
   }
 
   function updateSleepUi() {
@@ -398,24 +412,30 @@ export function renderTrainingView() {
       button.addEventListener('click', () => {
         const delta = Number(button.dataset.sleepStep) || 0;
         checkin.sleepHours = Math.max(0, Math.min(14, (Number(checkin.sleepHours) || 7.5) + delta));
+        touched.sleep = true;
         persist();
         updateSleepUi();
+        updateNextState();
       });
     });
 
     main.querySelectorAll('[data-sleep-set]').forEach(button => {
       button.addEventListener('click', () => {
         checkin.sleepHours = Number(button.dataset.sleepSet) || 7.5;
+        touched.sleep = true;
         persist();
         updateSleepUi();
+        updateNextState();
       });
     });
 
     main.querySelectorAll('[data-readiness]').forEach(button => {
       button.addEventListener('click', () => {
         checkin.readiness = button.dataset.readiness;
+        touched.readiness = true;
         persist();
         updateChoiceUi('readiness', checkin.readiness, 'readiness-value');
+        updateNextState();
       });
     });
 

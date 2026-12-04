@@ -1680,3 +1680,60 @@
 .stats-regularity .exercise-detail-label {
   margin-bottom: 8px;
 }
+
+.mode-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 400000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg-main) 75%, transparent);
+}
+
+.mode-sheet {
+  width: min(420px, 100%);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.mode-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.mode-option {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mode-option:hover,
+.mode-option:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.mode-option-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mode-option-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+}

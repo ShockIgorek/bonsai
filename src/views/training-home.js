@@ -1,10 +1,6 @@
-import { getTrainingCheckin } from '../data/training-store.js';
 import { getRunningTimer } from '../data/timer-store.js';
 import { openTimerGuardModal } from './timer-guard-modal.js';
-import { getActiveSession, getSessionHistory, sessionStats } from '../data/training-session-store.js';
-
-const READINESS = { sleepy: 'Сонный', normal: 'Норма', fresh: 'Бодр' };
-const MOOD = { tired: 'Устал', normal: 'Норма', strong: 'Полон сил' };
+import { getActiveSession, getSessionHistory, sessionStats, startSession, SESSION_MODES } from '../data/training-session-store.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -30,15 +26,10 @@ export function renderTrainingHome() {
   const main = document.getElementById('main-content');
   if (!main) return;
 
-  const checkin = getTrainingCheckin();
   const active = getActiveSession();
   const history = getSessionHistory();
   const last = history[0] || null;
   const lastStats = last ? sessionStats(last) : null;
-
-  const checkinText = checkin
-    ? `Сон ${String(checkin.sleepHours).replace('.', ',')} ч · ${READINESS[checkin.readiness] || 'Норма'} · ${MOOD[checkin.mood] || 'Норма'}`
-    : 'Чек-ин не пройден';
 
   main.innerHTML = `
     <div class="exercises-view training-home">
@@ -54,11 +45,6 @@ export function renderTrainingHome() {
         ${active ? 'Продолжить тренировку' : 'Начать тренировку'}
       </button>
 
-      <div class="home-status">
-        <span>${escapeHtml(checkinText)}</span>
-        <span class="home-status-note">${checkin ? 'Чек-ин сохранён' : 'Заполним перед стартом'}</span>
-      </div>
-
       <div class="home-grid">
         ${placeholder('Прогресс и рекорды', 'Лучшие результаты и прогноз')}
         ${placeholder('Тело и замеры', 'Вес, пульс, обхваты')}
@@ -68,6 +54,13 @@ export function renderTrainingHome() {
       </div>
     </div>
   `;
+
+  const startWithMode = (mode) => {
+    startSession(mode);
+    import('./training-session.js').then(module => module.renderTrainingSession({
+      onExit: () => renderTrainingHome()
+    }));
+  };
 
   main.querySelector('#home-start')?.addEventListener('click', () => {
     if (getRunningTimer()) {
@@ -80,6 +73,33 @@ export function renderTrainingHome() {
       }));
       return;
     }
-    import('./training-view.js').then(module => module.renderTrainingView());
+
+    const modal = document.createElement('div');
+    modal.className = 'mode-modal';
+    modal.innerHTML = `
+      <div class="mode-sheet">
+        <div class="exercise-detail-label">Режим тренировки</div>
+        <div class="mode-list">
+          ${Object.values(SESSION_MODES).map(item => `
+            <button type="button" class="mode-option" data-mode="${item.id}">
+              <span class="mode-option-title">${item.label}</span>
+              <span class="mode-option-hint">${item.hint}</span>
+            </button>
+          `).join('')}
+        </div>
+        <button type="button" class="session-secondary" data-mode-cancel>Отмена</button>
+      </div>
+    `;
+    document.getElementById('app').appendChild(modal);
+    modal.querySelectorAll('[data-mode]').forEach(button => {
+      button.addEventListener('click', () => {
+        modal.remove();
+        startWithMode(button.dataset.mode);
+      });
+    });
+    modal.querySelector('[data-mode-cancel]')?.addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) modal.remove();
+    });
   });
 }

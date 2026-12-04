@@ -52,9 +52,14 @@ export function renderActivitiesScreen({ startup = false } = {}) {
           return `
           <div class="mood-card ${isActive ? 'is-active' : ''}" data-activity="${escapeHtml(activity.id)}" data-theme="${theme}" role="button" tabindex="0">
             <div class="mood-cover">
-              <div class="mood-cover-placeholder" style="filter: ${filter};">
-                ${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}
-              </div>
+              ${activity.image
+                ? `<img class="mood-cover-img" src="${escapeHtml(activity.image)}" alt="">`
+                : `<div class="mood-cover-placeholder" style="filter: ${filter};">
+                    ${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}
+                  </div>`}
+              <button class="mood-settings-btn" type="button" data-activity-settings="${escapeHtml(activity.id)}" aria-label="Настройки занятия">
+                ${ICONS.sliders}
+              </button>
             </div>
 
             <div class="mood-info">
@@ -99,13 +104,22 @@ export function renderActivitiesScreen({ startup = false } = {}) {
 
   main.querySelectorAll('.mood-card[data-activity]').forEach(card => {
     card.addEventListener('click', (event) => {
-      if (event.target.closest('[data-calibrate-activity]')) return;
+      if (event.target.closest('[data-calibrate-activity]') || event.target.closest('[data-activity-settings]')) return;
       const activity = setActiveActivity(card.dataset.activity);
       if (!activity) return;
 
       updateHeaderActivityName();
-      const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+      const mode = getActivityMode(activity.id) || defaultMode(activity);
       import('../router.js').then(module => module.showMainView(mode));
+    });
+  });
+
+  main.querySelectorAll('[data-activity-settings]').forEach(button => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const activity = activities.find(item => item.id === button.dataset.activitySettings);
+      if (!activity) return;
+      openActivitySettings(activity, () => renderActivitiesScreen({ startup }));
     });
   });
 

@@ -20,6 +20,7 @@ import { orderForDeck, recoveryUntil, recoveryLabel, markExerciseDone } from '..
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
 import { exercisePriority } from '../data/exercise-priorities.js';
 import { isExerciseHidden } from '../data/exercise-visibility.js';
+import { addMuscleLoad, exerciseCapacityFactor, getMuscleCapacity, getMuscleBase } from '../data/muscle-load.js';
 
 const KIND_ORDER = { warmup: 0, base: 1, variation: 2, isolation: 3, simplified: 4, cardio: 5, stretch: 6 };
 
@@ -210,15 +211,13 @@ export function renderTrainingSession(options = {}) {
       })
       .map(exercise => {
         const priority = exercisePriority(exercise, session.mode);
-        const fatigue = session.fatigue || {};
         const sets = (session.exerciseSets || {})[exercise.id] || 0;
-        const muscleFatigue = Math.max(0, ...(exercise.primary || []).map(muscle => fatigue[muscle] || 0));
-        const secondaryFatigue = Math.max(0, ...(exercise.secondary || []).map(muscle => fatigue[muscle] || 0));
-        const score = Math.max(0, priority - muscleFatigue * 2 - secondaryFatigue * 1.5 - sets);
+        const factor = exerciseCapacityFactor(exercise);
+        const score = Math.max(0, priority * factor - sets);
         return {
           ...exercise,
           personal: { ...(exercise.personal || {}), priority: score },
-          _muscleFatigue: muscleFatigue
+          _capacityFactor: factor
         };
       });
     return orderForDeck(sortExercises(available));
@@ -285,7 +284,7 @@ export function renderTrainingSession(options = {}) {
           <div class="deck-badges">
             <span class="exercise-role is-${kindClass}">${kindLabel(kind)}</span>
             ${recoveryChip(exercise)}
-            ${exercise._muscleFatigue >= 1 ? `<span class="deck-fatigue">Усталость ${Math.round(exercise._muscleFatigue * 10) / 10}</span>` : ''}
+            ${exercise._capacityFactor != null && exercise._capacityFactor < 0.85 ? `<span class="deck-fatigue">Запас ${Math.round(exercise._capacityFactor * 100)}%</span>` : ''}
           </div>
           <div class="deck-name">${escapeHtml(exercise.name)}</div>
           <div class="deck-meta">${escapeHtml([weight].filter(Boolean).join(' · '))}</div>
@@ -362,33 +361,29 @@ export function renderTrainingSession(options = {}) {
 
   function renderMusclePanel(entry, exercise) {
     if (!exercise) return '';
-    const fatigue = session.fatigue || {};
-    const entries = Object.entries(fatigue).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const max = Math.max(1, ...entries.map(([, value]) => value));
     const shares = exercise.shares || {};
+    const muscles = [...(exercise.primary || []), ...(exercise.secondary || [])];
 
     return `
       <div class="set-muscles">
         <div class="set-muscle-col">
-          <div class="set-muscle-title">За сессию</div>
-          ${entries.length ? entries.map(([muscle, value]) => `
-            <div class="set-muscle-row">
-              <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
-              <span class="set-muscle-bar"><i style="width: ${Math.round((value / max) * 100)}%"></i></span>
-              <span class="set-muscle-value">${Math.round(value * 10) / 10}</span>
-            </div>
-          `).join('') : '<div class="set-muscle-empty">Пока пусто</div>'}
+          <div class="set-muscle-title">Запас мышц</div>
+          ${muscles.map(muscle => {
+            const base = getMuscleBase(muscle);
+            const capacity = getMuscleCapacity(muscle);
+            return `
+              <div class="set-muscle-row">
+                <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
+                <span class="set-muscle-bar"><i style="width: ${Math.round((capacity / base) * 100)}%"></i></span>
+                <span class="set-muscle-value">${Math.round(capacity * 10) / 10}</span>
+              </div>
+            `;
+          }).join('')}
         </div>
         <div class="set-muscle-col">
-          <div class="set-muscle-title">Упражнение</div>
-          ${(exercise.primary || []).map(muscle => `
-            <div class="set-muscle-row is-primary">
-              <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
-              <span class="set-muscle-value">${shares[muscle] ? `${shares[muscle]}%` : ''}</span>
-            </div>
-          `).join('')}
-          ${(exercise.secondary || []).map(muscle => `
-            <div class="set-muscle-row is-secondary">
+          <div class="set-muscle-title">Доли</div>
+          ${muscles.map(muscle => `
+            <div class="set-muscle-row ${(exercise.primary || []).includes(muscle) ? 'is-primary' : 'is-secondary'}">
               <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
               <span class="set-muscle-value">${shares[muscle] ? `${shares[muscle]}%` : ''}</span>
             </div>
@@ -532,7 +527,7 @@ export function renderTrainingSession(options = {}) {
       workMs
     });
     const exercise = getExercises().find(item => item.id === entry.exerciseId);
-    if (exercise) addSessionFatigue(session, exercise, 1);
+    if (exercise) addMuscleLoad(exercise.shares);
     restStartedAt = Date.now();
     phase = 'rest';
     render();

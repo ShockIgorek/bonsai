@@ -3,6 +3,8 @@ import { renderThemesScreen } from './views/themes.js';
 import { renderActivitiesScreen } from './views/activities.js';
 import { renderMainView } from './views/main-view.js';
 import { appendActivity } from './data/activity-store.js';
+import { getActiveActivity } from './data/activities-store.js';
+import { resolveActivityMode, setActivityMode } from './data/activity-modes.js';
 
 export function initRouter() {
   const app = document.getElementById('app');
@@ -15,13 +17,17 @@ export function initRouter() {
   // На телефоне начинаем с выбора настроения, на ПК сразу показываем
   // текущий экран — список настроений всегда доступен слева.
   localStorage.removeItem('bonsai-last-screen');
-  renderLayout({ showHeader: true, showTabs: true });
 
   const isDesktop = typeof window.matchMedia === 'function'
     && window.matchMedia('(min-width: 1000px)').matches;
 
   if (isDesktop) {
-    renderMainView(localStorage.getItem('bonsai-current-mode') || 'tinder');
+    const activity = getActiveActivity();
+    const mode = resolveActivityMode(activity);
+    localStorage.setItem('bonsai-current-mode', mode);
+    renderLayout({ showHeader: true, showTabs: true });
+    renderMainView(mode);
+    appendActivity('screen', { mode });
   } else {
     renderActivitiesScreen({ startup: true });
   }
@@ -30,6 +36,10 @@ export function initRouter() {
 export function showMainView(mode = 'tinder') {
   const app = document.getElementById('app');
   if (!app) return;
+
+  const active = getActiveActivity();
+  if (active) setActivityMode(active.id, mode);
+  localStorage.setItem('bonsai-current-mode', mode);
 
   // Применяем сохранённую тему
   const savedTheme = localStorage.getItem('bonsai-theme') || 'bonsai';

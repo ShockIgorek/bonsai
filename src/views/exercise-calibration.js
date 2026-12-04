@@ -1,8 +1,9 @@
 import { getExercises } from '../data/exercises-store.js';
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
-import { muscleLabel } from './muscle-map.js';
+import { muscleLabel, MUSCLE_LABELS } from './muscle-map.js';
 import { setModePriorities, exercisePriority } from '../data/exercise-priorities.js';
 import { isExerciseHidden, setExerciseHidden } from '../data/exercise-visibility.js';
+import { getMuscleBase, setMuscleBase } from '../data/muscle-load.js';
 import { SESSION_MODES } from '../data/training-session-store.js';
 
 const POOL = {
@@ -82,6 +83,7 @@ export function renderExerciseCalibration(options = {}) {
           `).join('')}
         </div>
         <button type="button" class="session-secondary" id="calib-hidden">Скрытые упражнения по режимам</button>
+        <button type="button" class="session-secondary" id="calib-accents">Акценты мышц</button>
         <div class="training-note">
           Турнир: пары, победители идут дальше, пока не останется чемпион. Потом места распределяются по раундам. Скрытые упражнения не участвуют.
         </div>
@@ -262,9 +264,36 @@ export function renderExerciseCalibration(options = {}) {
     bind();
   }
 
+  function renderAccents() {
+    main.innerHTML = `
+      <div class="exercises-view">
+        ${header('Базовый запас мышц, по умолчанию 10')}
+        <div class="accent-list">
+          ${Object.entries(MUSCLE_LABELS).map(([key, label]) => {
+            const base = getMuscleBase(key);
+            return `
+              <div class="accent-row">
+                <span class="accent-name">${escapeHtml(label)}</span>
+                <span class="accent-controls">
+                  <button type="button" data-accent="-1" data-accent-muscle="${key}">−</button>
+                  <b>${base}</b>
+                  <button type="button" data-accent="1" data-accent-muscle="${key}">+</button>
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="training-note">Больше 10 — акцент на группу: она дольше держит запас и меньше проваливается в приоритете.</div>
+        <button type="button" class="session-primary" id="accents-done">Готово</button>
+      </div>
+    `;
+    bind();
+  }
+
   function render() {
     if (step === 'mode') renderMode();
     else if (step === 'hidden') renderHidden();
+    else if (step === 'accents') renderAccents();
     else if (step === 'compare') renderCompare();
     else renderDone();
   }
@@ -272,6 +301,25 @@ export function renderExerciseCalibration(options = {}) {
   function bind() {
     main.querySelector('#calib-hidden')?.addEventListener('click', () => {
       step = 'hidden';
+      render();
+    });
+
+    main.querySelector('#calib-accents')?.addEventListener('click', () => {
+      step = 'accents';
+      render();
+    });
+
+    main.querySelectorAll('[data-accent]').forEach(button => {
+      button.addEventListener('click', () => {
+        const muscle = button.dataset.accentMuscle;
+        const delta = Number(button.dataset.accent) || 0;
+        setMuscleBase(muscle, getMuscleBase(muscle) + delta);
+        render();
+      });
+    });
+
+    main.querySelector('#accents-done')?.addEventListener('click', () => {
+      step = 'mode';
       render();
     });
 

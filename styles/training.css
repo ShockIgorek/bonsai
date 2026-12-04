@@ -1308,6 +1308,8 @@
 
 .set-sheet {
   width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
   box-sizing: border-box;
   padding: 16px 16px 20px;
   border-top: 1px solid var(--border);
@@ -2070,4 +2072,51 @@
 .set-muscle-empty {
   font-size: 9px;
   color: var(--text-muted);
+}
+
+.accent-list {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.accent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+}
+
+.accent-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.accent-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accent-controls button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.accent-controls b {
+  min-width: 20px;
+  text-align: center;
+  font-size: 13px;
 }

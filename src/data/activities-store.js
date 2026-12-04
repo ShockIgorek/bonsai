@@ -133,6 +133,21 @@ export function getActivityById(id) {
   return getActivities().find(activity => activity.id === id) || null;
 }
 
+export function updateActivity(id, patch) {
+  const activities = getActivities();
+  const index = activities.findIndex(activity => activity.id === id);
+  if (index === -1) return null;
+  activities[index] = { ...activities[index], ...patch };
+  writeActivities(activities);
+  if (localStorage.getItem(ACTIVE_ACTIVITY_KEY) === id && patch.theme) {
+    localStorage.setItem('bonsai-theme', patch.theme);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', patch.theme);
+    }
+  }
+  return activities[index];
+}
+
 export function setActiveActivity(id) {
   const activity = getActivityById(id);
   if (!activity) return null;

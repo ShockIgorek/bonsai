@@ -6,6 +6,7 @@ import {
   setActiveActivity
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
+import { getActivityMode, setActivityMode, defaultMode } from '../data/activity-modes.js';
 import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { buildNavIndex } from '../store.js';
@@ -53,6 +54,9 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   if (isTraining && !trainingModes.includes(currentMode)) currentMode = 'workout';
   if (!isTraining && trainingModes.includes(currentMode)) currentMode = 'tinder';
   localStorage.setItem('bonsai-current-mode', currentMode);
+
+  localStorage.setItem('bonsai-current-mode', currentMode);
+  if (activeActivity) setActivityMode(activeActivity.id, currentMode);
 
   const tabKind = isTraining ? 'training' : 'normal';
   const previousTabKind = window.__lastTabKind || null;
@@ -129,7 +133,9 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
         // Переключаем активный класс
         app.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        // Сохраняем режим
+        // Сохраняем режим для активного занятия
+        const active = getActiveActivity();
+        if (active) setActivityMode(active.id, mode);
         localStorage.setItem('bonsai-current-mode', mode);
         // Рендерим соответствующий режим
         import('../router.js').then(m => m.showMainView(mode));
@@ -167,8 +173,10 @@ function mountDesktopMoodSidebar(app) {
         return `
           <div class="desktop-mood-card ${isActive ? 'is-active' : ''}">
             <div class="desktop-mood-row">
-              <span class="desktop-mood-thumb" style="filter: ${filter};">
-                ${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}
+              <span class="desktop-mood-thumb">
+                ${activity.image
+                  ? `<img src="${escapeHtml(activity.image)}" alt="">`
+                  : `<span style="filter: ${filter};">${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}</span>`}
               </span>
               <button class="desktop-mood-select" type="button" data-activity-id="${escapeHtml(activity.id)}">
                 <span class="desktop-mood-name">${escapeHtml(activity.name)}</span>
@@ -200,7 +208,7 @@ function mountDesktopMoodSidebar(app) {
       const activity = setActiveActivity(button.dataset.activityId);
       if (!activity) return;
       updateHeaderActivityName();
-      const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+      const mode = getActivityMode(activity.id) || defaultMode(activity);
       import('../router.js').then(module => module.showMainView(mode));
     });
   });

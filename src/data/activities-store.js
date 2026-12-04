@@ -48,7 +48,6 @@ function createDefaultActivities(mood) {
       description: 'Разминка, упражнения, подходы и восстановление',
       theme: 'training',
       moodId: null,
-      soon: true,
       createdAt: now
     }
   ];
@@ -98,8 +97,16 @@ function migrate() {
   return activities;
 }
 
+function normalizeActivity(activity) {
+  if (activity && activity.id === 'training') {
+    const { soon, ...rest } = activity;
+    return { ...rest, type: 'training', theme: 'training' };
+  }
+  return activity;
+}
+
 export function getActivities() {
-  return migrate();
+  return migrate().map(normalizeActivity);
 }
 
 export function getActiveActivity() {

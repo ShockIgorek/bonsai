@@ -37,48 +37,10 @@ function formatClock(minutes) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
-function metricImpactText(task, dimension) {
-  if (dimension === 'importance') {
-    const value = Number(task.values && task.values.importance);
-    return `Важность ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
-  }
-  if (dimension === 'time') {
-    const value = Number(task.timeScore);
-    return `Скорость ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
-  }
-  if (dimension === 'difficulty') {
-    const value = Number(task.difficulty);
-    return `Сложность ${Number.isFinite(value) ? value.toFixed(1) : '—'} ↑`;
-  }
-  return `Время суток → ${formatClock(task.clockMinutes)}`;
-}
-
-function buildImpact(task, other, dimension, sorting) {
-  const current = getSortingPreferences(sorting);
-  const next = tuneSortingWeights(sorting, dimension, task, other);
-  const changes = [];
-
-  if (next) {
-    for (const preference of current) {
-      const before = Math.round(preference.share * 100);
-      const after = Math.round((Number(next[preference.key]) || 0) * 100);
-      if (before === after) continue;
-      changes.push(`${preference.label.toLowerCase()} ${before}→${after}%`);
-    }
-  }
-
-  return {
-    metric: metricImpactText(task, dimension),
-    weights: changes.length
-      ? `Веса: ${changes.join(' · ')}`
-      : 'Веса не изменятся'
-  };
-}
-
-function renderChoice(task, dimension, side = '', impact = null) {
+function renderChoice(task, dimension, side = '') {
   return `
     <button type="button" class="priority-choice ${side ? `side-${side}` : ''}" data-id="${escapeHtml(task.id)}">
-      ${renderPriorityTaskContent(task, { dimension, impact })}
+      ${renderPriorityTaskContent(task, { dimension })}
     </button>
   `;
 }
@@ -300,7 +262,7 @@ export function openPriorityTest(mood, onDone) {
   function updateProgress() {
     const progress = getCalibrationProgress(session);
     progressFill.style.width = `${Math.round(progress.displayProgress * 100)}%`;
-    progressText.textContent = `Точность: ${progress.displayAccuracyLabel} · сравнений: ${progress.displayComparisons}`;
+    progressText.textContent = `Ответов: ${progress.displayComparisons} · точность: ${progress.displayAccuracyLabel}`;
     finishBtn.disabled = !progress.canFinish;
 
     screen.querySelectorAll('[data-accuracy]').forEach(label => {
@@ -334,16 +296,15 @@ export function openPriorityTest(mood, onDone) {
 
     const { dimension, pair } = current;
     const [a, b] = pair;
-    const sorting = getMoodSorting(mood);
 
     pairEl.innerHTML = `
-      ${renderChoice(a, dimension, 'a', buildImpact(a, b, dimension, sorting))}
+      ${renderChoice(a, dimension, 'a')}
       <div class="priority-center">
         <div class="priority-question">${QUESTION_HTML[dimension]}</div>
         <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
         <div class="priority-key-hint">← → выбрать · = одинаково</div>
       </div>
-      ${renderChoice(b, dimension, 'b', buildImpact(b, a, dimension, sorting))}
+      ${renderChoice(b, dimension, 'b')}
     `;
 
     hydrateImages(pairEl);

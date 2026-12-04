@@ -25,14 +25,22 @@ export function escapeHtml(value) {
 }
 
 function renderMetric(task, dimension) {
-  if (!dimension || dimension === 'importance') return '';
+  if (!dimension) return '';
   if (dimension === 'time' && task.timeEligible === false) return '';
 
+  let label = '';
   let value = '';
   let source = '';
   let sourceClass = '';
 
+  if (dimension === 'importance') {
+    const importance = Number(task.values && task.values.importance);
+    label = 'Важность';
+    value = `${Number.isFinite(importance) ? importance.toFixed(1) : '5.0'} / 10`;
+  }
+
   if (dimension === 'time') {
+    label = 'Время';
     value = formatTaskDuration(task.timeIsActual
       ? { actual: task.timeMinutes, estimated: task.timeMinutes }
       : { estimated: task.timeMinutes });
@@ -41,6 +49,7 @@ function renderMetric(task, dimension) {
   }
 
   if (dimension === 'difficulty') {
+    label = 'Сложность';
     value = `${Number(task.difficulty || 0).toFixed(1)} / 10`;
     source = task.difficultyIsActual ? 'факт' : (task.difficultyCalibrated ? 'калибровка' : 'оценка');
     sourceClass = task.difficultyIsActual ? 'is-fact' : (task.difficultyCalibrated ? 'is-calibrated' : 'is-estimate');
@@ -48,6 +57,7 @@ function renderMetric(task, dimension) {
 
   if (dimension === 'clock') {
     const minutes = ((Math.round(Number(task.clockMinutes) || 720) % 1440) + 1440) % 1440;
+    label = 'Обычно';
     value = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     source = task.clockSource === 'fact'
       ? 'факт'
@@ -61,8 +71,9 @@ function renderMetric(task, dimension) {
 
   return `
     <span class="priority-task-metric">
+      <span class="priority-task-metric-label">${escapeHtml(label)}</span>
       <span class="priority-task-metric-value">${escapeHtml(value)}</span>
-      <span class="priority-task-metric-source ${sourceClass}">${source}</span>
+      ${source ? `<span class="priority-task-metric-source ${sourceClass}">${source}</span>` : ''}
     </span>
   `;
 }
@@ -71,7 +82,7 @@ function renderMetric(task, dimension) {
  * Общая разметка карточки задачи для теста и диалога +/-:
  * картинка/заглушка + название, путь, описание и метрика текущего вопроса.
  */
-export function renderPriorityTaskContent(task, { dimension = null, impact = null } = {}) {
+export function renderPriorityTaskContent(task, { dimension = null } = {}) {
   return `
     <span class="priority-task-media">
       ${task.image
@@ -84,12 +95,6 @@ export function renderPriorityTaskContent(task, { dimension = null, impact = nul
       ${task.desc ? `<span class="priority-task-desc">${escapeHtml(task.desc)}</span>` : ''}
       <span class="priority-task-count">${comparisonsLabel(task.calibrationCount)}</span>
       ${renderMetric(task, dimension)}
-      ${impact ? `
-        <span class="priority-task-impact">
-          <span class="priority-task-impact-metric">${escapeHtml(impact.metric)}</span>
-          <span class="priority-task-impact-weights">${escapeHtml(impact.weights)}</span>
-        </span>
-      ` : ''}
     </span>
   `;
 }

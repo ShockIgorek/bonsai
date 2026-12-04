@@ -1869,22 +1869,6 @@
   transition: width 0.25s ease;
 }
 
-.calib-rank {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.calib-cover {
-  position: relative;
-}
-
 .hidden-tabs {
   display: flex;
   gap: 6px;
@@ -1960,4 +1944,29 @@
 
 .hidden-row.is-hidden .hidden-row-state {
   color: var(--accent);
+}
+
+.calib-result-place {
+  width: 22px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.calib-result-row.is-champion {
+  border-color: var(--accent);
+}
+
+.calib-result-row.is-champion .calib-result-place {
+  color: var(--accent);
+}
+
+.calib-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
 }

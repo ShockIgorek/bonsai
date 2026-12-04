@@ -10,7 +10,6 @@ const POOL = {
   mass: ['base', 'variation', 'isolation', 'simplified'],
   cardio: ['cardio', 'simplified', 'base']
 };
-const PAIR_COUNT = 10;
 
 const VISIBILITY_MODES = [
   ['strength', 'Сила'],
@@ -29,21 +28,13 @@ function escapeHtml(value) {
   }[ch]));
 }
 
-function buildPairs(ids, count) {
-  const pairs = [];
-  const seen = new Set();
-  let guard = 0;
-  while (pairs.length < count && guard < 400 && ids.length > 1) {
-    guard += 1;
-    const a = ids[Math.floor(Math.random() * ids.length)];
-    const b = ids[Math.floor(Math.random() * ids.length)];
-    if (a === b) continue;
-    const key = [a, b].sort().join('|');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    pairs.push([a, b]);
+function shuffle(list) {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
   }
-  return pairs;
+  return result;
 }
 
 export function renderExerciseCalibration(options = {}) {
@@ -53,12 +44,17 @@ export function renderExerciseCalibration(options = {}) {
 
   let step = 'mode';
   let mode = 'strength';
-  let pairs = [];
-  let index = 0;
-  let scores = {};
-  let eligible = [];
-  let result = null;
   let hiddenMode = 'strength';
+  let eligible = [];
+  let current = [];
+  let winners = [];
+  let round = 0;
+  let match = 0;
+  let eliminated = {};
+  let done = 0;
+  let total = 0;
+  let champion = null;
+  let result = null;
 
   function header(subtitle, title = 'Калибровка') {
     return `
@@ -87,7 +83,7 @@ export function renderExerciseCalibration(options = {}) {
         </div>
         <button type="button" class="session-secondary" id="calib-hidden">Скрытые упражнения по режимам</button>
         <div class="training-note">
-          Сравниваем упражнения попарно, без групп мышц. Приоритет нужен, чтобы после долгого пропуска первыми шли база и важное, а добивки — только когда есть силы.
+          Турнир: пары, победители идут дальше, пока не останется чемпион. Потом места распределяются по раундам. Скрытые упражнения не участвуют.
         </div>
       </div>
     `;
@@ -99,92 +95,134 @@ export function renderExerciseCalibration(options = {}) {
     eligible = getExercises().filter(exercise => (
       POOL[mode].includes(exerciseKind(exercise)) && !isExerciseHidden(exercise.id, mode)
     ));
-    pairs = buildPairs(eligible.map(exercise => exercise.id), Math.min(PAIR_COUNT, Math.max(0, eligible.length - 1)));
-    scores = {};
-    for (const exercise of eligible) scores[exercise.id] = exercisePriority(exercise, mode);
-    index = 0;
+    current = shuffle(eligible.map(exercise => exercise.id));
+    winners = [];
+    round = 0;
+    match = 0;
+    eliminated = {};
+    done = 0;
+    total = Math.max(0, eligible.length - 1);
+    champion = null;
     step = 'compare';
-    render();
+    if (current.length <= 1) finish();
+    else render();
+  }
+
+  function currentPair() {
+    if (current.length < 2) return null;
+    const a = current[match * 2];
+    const b = current[match * 2 + 1];
+    if (!a || !b) return null;
+    return [a, b];
   }
 
   function renderCompare() {
-    if (!pairs.length) {
+    const pair = currentPair();
+    if (!pair) {
       finish();
       return;
     }
-    if (index >= pairs.length) {
-      finish();
-      return;
-    }
-    const [aId, bId] = pairs[index];
+    const [aId, bId] = pair;
     const a = eligible.find(exercise => exercise.id === aId);
     const b = eligible.find(exercise => exercise.id === bId);
     if (!a || !b) {
-      index += 1;
-      renderCompare();
+      finish();
       return;
     }
-
-    const ranked = [...eligible].sort((a, b) => (
-      (scores[b.id] || 0) - (scores[a.id] || 0) || a.name.localeCompare(b.name, 'ru')
-    ));
-    const rankById = new Map(ranked.map((exercise, position) => [exercise.id, position + 1]));
+    const matchesInRound = Math.floor(current.length / 2);
+    const progress = total ? Math.round((done / total) * 100) : 0;
 
     main.innerHTML = `
       <div class="exercises-view">
-        ${header(`${SESSION_MODES[mode].label} · ${Math.min(index + 1, pairs.length)} / ${pairs.length}`)}
-        <div class="calib-bar"><i style="width: ${Math.round((index / pairs.length) * 100)}%"></i></div>
+        ${header(`${SESSION_MODES[mode].label} · раунд ${round + 1} · матч ${match + 1} / ${matchesInRound}`)}
+        <div class="calib-bar"><i style="width: ${progress}%"></i></div>
         <div class="calib-question">Какое упражнение важнее?</div>
         <div class="calib-pair">
           ${[a, b].map(exercise => `
             <button type="button" class="calib-card" data-calib-pick="${exercise.id}">
-              <span class="calib-cover"><img src="${exercise.image}" alt="" loading="lazy"><span class="calib-rank">#${rankById.get(exercise.id) || '—'}</span></span>
+              <span class="calib-cover"><img src="${exercise.image}" alt="" loading="lazy"></span>
               <span class="calib-name">${escapeHtml(exercise.name)}</span>
               <span class="calib-meta">${escapeHtml(kindLabel(exerciseKind(exercise)))} · ${escapeHtml((exercise.primary || []).map(muscleLabel).join(' · '))}</span>
             </button>
           `).join('')}
         </div>
         <div class="calib-actions">
-          <button type="button" class="session-secondary" id="calib-equal">Одинаково</button>
           <button type="button" class="session-secondary" id="calib-finish">Закончить</button>
+          <span class="calib-counter">${done} / ${total}</span>
         </div>
       </div>
     `;
     bind();
   }
 
-  function computePriorities() {
-    const values = eligible.map(exercise => scores[exercise.id] || 0);
-    const max = Math.max(...values);
-    const min = Math.min(...values);
-    const map = {};
-    for (const exercise of eligible) {
-      const score = scores[exercise.id] || 0;
-      map[exercise.id] = max === min ? 5 : Math.round(1 + ((score - min) / (max - min)) * 9);
+  function pick(winnerId) {
+    const pair = currentPair();
+    if (!pair) return;
+    const [aId, bId] = pair;
+    const loserId = winnerId === aId ? bId : aId;
+    eliminated[loserId] = round;
+    winners.push(winnerId);
+    done += 1;
+    match += 1;
+
+    if (match >= Math.floor(current.length / 2)) {
+      if (current.length % 2 === 1) winners.push(current[current.length - 1]);
+      current = winners;
+      winners = [];
+      round += 1;
+      match = 0;
     }
-    return map;
+
+    if (current.length <= 1) {
+      champion = current[0] || null;
+      finish();
+      return;
+    }
+    render();
+  }
+
+  function buildRanking() {
+    const aliveStage = round + 1;
+    return eligible
+      .map(exercise => ({
+        exercise,
+        stage: eliminated[exercise.id] != null ? eliminated[exercise.id] : aliveStage
+      }))
+      .sort((a, b) => (
+        b.stage - a.stage
+        || exercisePriority(b.exercise, mode) - exercisePriority(a.exercise, mode)
+        || a.exercise.name.localeCompare(b.exercise.name, 'ru')
+      ));
   }
 
   function finish() {
-    const map = computePriorities();
+    const ranking = buildRanking();
+    const count = ranking.length;
+    const map = {};
+    const rows = ranking.map((item, index) => {
+      const place = index + 1;
+      const priority = count <= 1 ? 5 : Math.round(10 - ((place - 1) / (count - 1)) * 9);
+      map[item.exercise.id] = priority;
+      return { exercise: item.exercise, place, priority };
+    });
     setModePriorities(mode, map);
-    result = eligible
-      .map(exercise => ({ exercise, priority: map[exercise.id] }))
-      .sort((a, b) => b.priority - a.priority || a.exercise.name.localeCompare(b.exercise.name, 'ru'));
+    result = { rows, champion };
     step = 'done';
     render();
   }
 
   function renderDone() {
+    const rows = result ? result.rows : [];
     main.innerHTML = `
       <div class="exercises-view">
-        ${header(`${SESSION_MODES[mode].label} · сохранено`, 'Готово')}
-        <div class="exercise-detail-label">Приоритеты</div>
+        ${header(`${SESSION_MODES[mode].label} · сохранено`, 'Итог')}
+        <div class="exercise-detail-label">Места и приоритеты</div>
         <div class="calib-result">
-          ${result.map(({ exercise, priority }) => `
-            <div class="calib-result-row">
-              <span class="calib-result-priority">${priority}</span>
+          ${rows.map(({ exercise, place, priority }) => `
+            <div class="calib-result-row ${place === 1 ? 'is-champion' : ''}">
+              <span class="calib-result-place">${place}</span>
               <span class="calib-result-name">${escapeHtml(exercise.name)}</span>
+              <span class="calib-result-priority">${priority}</span>
             </div>
           `).join('')}
         </div>
@@ -262,20 +300,7 @@ export function renderExerciseCalibration(options = {}) {
     });
 
     main.querySelectorAll('[data-calib-pick]').forEach(button => {
-      button.addEventListener('click', () => {
-        const winnerId = button.dataset.calibPick;
-        const [aId, bId] = pairs[index];
-        const loserId = winnerId === aId ? bId : aId;
-        scores[winnerId] = (scores[winnerId] || 0) + 1;
-        scores[loserId] = (scores[loserId] || 0) - 1;
-        index += 1;
-        render();
-      });
-    });
-
-    main.querySelector('#calib-equal')?.addEventListener('click', () => {
-      index += 1;
-      render();
+      button.addEventListener('click', () => pick(button.dataset.calibPick));
     });
 
     main.querySelector('#calib-finish')?.addEventListener('click', finish);

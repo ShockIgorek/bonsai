@@ -287,7 +287,9 @@ export function renderTrainingSession(options = {}) {
             ${exercise._muscleFatigue >= 1 ? `<span class="deck-fatigue">Усталость ${Math.round(exercise._muscleFatigue * 10) / 10}</span>` : ''}
           </div>
           <div class="deck-name">${escapeHtml(exercise.name)}</div>
-          <div class="deck-meta">${escapeHtml([weight, (exercise.primary || []).map(muscleLabel).join(' · ')].filter(Boolean).join(' · '))}</div>
+          <div class="deck-meta">${escapeHtml([weight].filter(Boolean).join(' · '))}</div>
+          <div class="deck-muscles">${(exercise.primary || []).map(m => `${escapeHtml(muscleLabel(m))}${(exercise.shares || {})[m] ? ` ${(exercise.shares || {})[m]}%` : ''}`).join(' · ')}</div>
+          ${(exercise.secondary || []).length ? `<div class="deck-muscles is-muted">${(exercise.secondary || []).map(m => `${escapeHtml(muscleLabel(m))}${(exercise.shares || {})[m] ? ` ${(exercise.shares || {})[m]}%` : ''}`).join(' · ')}</div>` : ''}
           ${target ? `<div class="deck-target">${escapeHtml(target)}</div>` : ''}
           <div class="deck-last">${last ? `Прошлый раз: ${last.reps}${last.weight ? ` × ${last.weight} кг` : ' повторов'}` : 'Ещё не делал'}</div>
           ${index === 0 && context.previous ? `<div class="deck-previous">Предыдущее: ${escapeHtml(context.previous)}</div>` : ''}
@@ -305,7 +307,11 @@ export function renderTrainingSession(options = {}) {
     const exercises = pickExercises();
     const total = exercises.length;
     if (deckIndex >= total) deckIndex = Math.max(0, total - 1);
-    const visible = exercises.slice(deckIndex, deckIndex + 3);
+    const activeEntry = overlay ? currentExercise() : null;
+    const activeExercise = activeEntry
+      ? getExercises().find(exercise => exercise.id === activeEntry.exerciseId)
+      : null;
+    const visible = activeExercise ? [activeExercise] : exercises.slice(deckIndex, deckIndex + 3);
     const done = session.exercises.filter(exercise => exercise.sets.length);
     const lastDone = done[done.length - 1];
     const context = {
@@ -353,6 +359,44 @@ export function renderTrainingSession(options = {}) {
     `;
   }
 
+  function renderMusclePanel(entry, exercise) {
+    if (!exercise) return '';
+    const fatigue = session.fatigue || {};
+    const entries = Object.entries(fatigue).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const max = Math.max(1, ...entries.map(([, value]) => value));
+    const shares = exercise.shares || {};
+
+    return `
+      <div class="set-muscles">
+        <div class="set-muscle-col">
+          <div class="set-muscle-title">За сессию</div>
+          ${entries.length ? entries.map(([muscle, value]) => `
+            <div class="set-muscle-row">
+              <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
+              <span class="set-muscle-bar"><i style="width: ${Math.round((value / max) * 100)}%"></i></span>
+              <span class="set-muscle-value">${Math.round(value * 10) / 10}</span>
+            </div>
+          `).join('') : '<div class="set-muscle-empty">Пока пусто</div>'}
+        </div>
+        <div class="set-muscle-col">
+          <div class="set-muscle-title">Упражнение</div>
+          ${(exercise.primary || []).map(muscle => `
+            <div class="set-muscle-row is-primary">
+              <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
+              <span class="set-muscle-value">${shares[muscle] ? `${shares[muscle]}%` : ''}</span>
+            </div>
+          `).join('')}
+          ${(exercise.secondary || []).map(muscle => `
+            <div class="set-muscle-row is-secondary">
+              <span class="set-muscle-name">${escapeHtml(muscleLabel(muscle))}</span>
+              <span class="set-muscle-value">${shares[muscle] ? `${shares[muscle]}%` : ''}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   function renderSetOverlay() {
     const entry = currentExercise();
     if (!entry) return '';
@@ -370,6 +414,8 @@ export function renderTrainingSession(options = {}) {
             </div>
             <div class="set-count">${count} / ${limit.maxSets}</div>
           </div>
+
+          ${renderMusclePanel(entry, getExercises().find(item => item.id === entry.exerciseId))}
 
           ${phase === 'idle' ? `
             <div class="set-timer is-idle">0:00</div>

@@ -1980,3 +1980,94 @@
   font-weight: 800;
   letter-spacing: 0.2px;
 }
+
+.deck-muscles {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.deck-muscles.is-muted {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.set-muscles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-main);
+}
+
+.set-muscle-col {
+  min-width: 0;
+}
+
+.set-muscle-title {
+  margin-bottom: 5px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.set-muscle-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+  font-size: 9.5px;
+  color: var(--text-secondary);
+}
+
+.set-muscle-row.is-primary {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.set-muscle-row.is-secondary {
+  color: var(--text-muted);
+}
+
+.set-muscle-name {
+  flex-shrink: 0;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-muscle-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-main) 10%, transparent);
+  overflow: hidden;
+}
+
+.set-muscle-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--danger);
+  opacity: 0.75;
+}
+
+.set-muscle-value {
+  flex-shrink: 0;
+  min-width: 22px;
+  text-align: right;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-muscle-empty {
+  font-size: 9px;
+  color: var(--text-muted);
+}

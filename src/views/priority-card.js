@@ -87,7 +87,7 @@ export function renderPriorityTaskContent(task, { dimension = null } = {}) {
     <span class="priority-task-media">
       ${task.image
         ? `<img ${imageAttrs(task.image)} alt="" loading="lazy" draggable="false" />`
-        : `<span class="priority-task-placeholder">${ICONS.sprout}</span>`}
+        : `<button class="priority-photo-add" type="button" data-photo-add="${escapeHtml(task.id)}" aria-label="Добавить фото">${ICONS.plus}</button>`}
     </span>
     <span class="priority-task-body">
       <span class="priority-task-name">${escapeHtml(task.name)}${task.parentName && !task.parentIsRoot

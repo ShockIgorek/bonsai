@@ -200,7 +200,6 @@ export function openPriorityTest(mood, onDone) {
     <div class="priority-header">
       <button class="back-btn" data-action="close" aria-label="Назад">←</button>
       <h1 class="priority-title">Калибровка · ${escapeHtml(mood.name)}</h1>
-      <button class="priority-undo" type="button" data-action="undo" aria-label="Отменить ответ" title="Отменить ответ" disabled>${ICONS.undo}</button>
       <button class="priority-finish" type="button" data-action="finish" disabled>Завершить</button>
     </div>
     <div class="priority-progress">
@@ -235,7 +234,6 @@ export function openPriorityTest(mood, onDone) {
   const progressText = screen.querySelector('.priority-progress-text');
   const weightsEl = screen.querySelector('#priority-weights');
   const finishBtn = screen.querySelector('[data-action="finish"]');
-  const undoButton = screen.querySelector('[data-action="undo"]');
 
   function renderWeights() {
     const sorting = getMoodSorting(mood);
@@ -273,7 +271,8 @@ export function openPriorityTest(mood, onDone) {
   }
 
   function updateUndoButton() {
-    undoButton.disabled = undoStack.length === 0;
+    const button = screen.querySelector('[data-action="undo"]');
+    if (button) button.disabled = undoStack.length === 0;
   }
 
   function renderPair({ resume = false } = {}) {
@@ -285,15 +284,22 @@ export function openPriorityTest(mood, onDone) {
     persistSession();
 
     if (!current) {
+      pairEl.classList.add('is-finished');
       pairEl.innerHTML = `
-        <div class="priority-center">
+        <div class="priority-finished">
           <div class="priority-question">Все доступные пары пройдены</div>
+          <div class="priority-actions">
+            <button class="priority-undo" type="button" data-action="undo" aria-label="Отменить ответ" title="Отменить ответ" ${undoStack.length ? '' : 'disabled'}>${ICONS.undo}</button>
+          </div>
           <div class="priority-empty">Можно завершить и сохранить результат.</div>
         </div>
       `;
+      pairEl.querySelector('[data-action="undo"]')?.addEventListener('click', undo);
       updateProgress();
       return;
     }
+
+    pairEl.classList.remove('is-finished');
 
     const { dimension, pair } = current;
     const [a, b] = pair;
@@ -302,8 +308,11 @@ export function openPriorityTest(mood, onDone) {
       ${renderChoice(a, dimension, 'a')}
       <div class="priority-center">
         <div class="priority-question">${QUESTION_HTML[dimension]}</div>
-        <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
-        <button class="priority-skip" type="button" data-action="skip">Не сравнивать</button>
+        <div class="priority-actions">
+          <button class="priority-undo" type="button" data-action="undo" aria-label="Отменить ответ" title="Отменить ответ" ${undoStack.length ? '' : 'disabled'}>${ICONS.undo}</button>
+          <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково">=</button>
+          <button class="priority-skip" type="button" data-action="skip">Не сравнивать</button>
+        </div>
         <div class="priority-key-hint">← → выбрать · = одинаково</div>
       </div>
       ${renderChoice(b, dimension, 'b')}
@@ -313,13 +322,28 @@ export function openPriorityTest(mood, onDone) {
 
     pairEl.querySelectorAll('.priority-choice').forEach(card => {
       card.addEventListener('click', (event) => {
-        if (event.target.closest('[data-quick-add]')) return;
+        if (event.target.closest('[data-quick-add], [data-photo-add]')) return;
         choose(card.dataset.id);
       });
       card.addEventListener('keydown', (event) => {
+        if (event.target.closest('[data-quick-add], [data-photo-add]')) return;
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
         choose(card.dataset.id);
+      });
+    });
+
+    pairEl.querySelectorAll('[data-photo-add]').forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const task = [a, b].find(item => item.id === button.dataset.photoAdd);
+        if (!task) return;
+        import('./task-quick-photo.js').then(({ openTaskPhoto }) => {
+          openTaskPhoto(task, (src) => {
+            task.image = src;
+            renderPair({ resume: true });
+          });
+        });
       });
     });
 
@@ -336,6 +360,7 @@ export function openPriorityTest(mood, onDone) {
 
     pairEl.querySelector('[data-action="equal"]')?.addEventListener('click', chooseEqual);
     pairEl.querySelector('[data-action="skip"]')?.addEventListener('click', chooseSkip);
+    pairEl.querySelector('[data-action="undo"]')?.addEventListener('click', undo);
     updateProgress();
   }
 
@@ -479,7 +504,6 @@ export function openPriorityTest(mood, onDone) {
 
   screen.querySelector('[data-action="close"]').addEventListener('click', requestClose);
   finishBtn.addEventListener('click', finish);
-  undoButton.addEventListener('click', undo);
 
   updateProgress();
   renderPair({ resume: true });

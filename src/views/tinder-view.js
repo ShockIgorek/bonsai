@@ -1235,6 +1235,9 @@ export function renderTinderView() {
                    <span class="tinder-placeholder" style="display: flex;">${ICONS.sprout}</span>
                  </div>`
             }
+            ${interactive && !leaf.image && !showCooldownOverlay && !isQuotaDone ? `
+              <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото">${ICONS.plus}</button>
+            ` : ''}
             <div style="position: absolute; top: 0; left: 0; right: 0; height: 26%; z-index: 1; background: linear-gradient(to bottom, var(--bg-main), transparent); pointer-events: none;"></div>
             <div style="position: absolute; bottom: 0; left: 0; right: 0; height: calc(40px + min(38%, 120px)); z-index: 1; background: linear-gradient(to bottom, transparent, var(--bg-main)); pointer-events: none;"></div>
 
@@ -1974,6 +1977,25 @@ export function renderTinderView() {
         });
       });
     });
+
+    const photoAdd = main.querySelector('#tinder-photo-add');
+    if (photoAdd) {
+      const stop = (event) => event.stopPropagation();
+      photoAdd.addEventListener('touchstart', stop);
+      photoAdd.addEventListener('mousedown', stop);
+      photoAdd.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const savedPath = JSON.stringify(leaf.path);
+        const savedIndex = currentIndex;
+        import('./task-quick-photo.js').then(({ openTaskPhoto }) => {
+          openTaskPhoto(leaf, () => {
+            localStorage.setItem('bonsai-tinder-last-path', savedPath);
+            localStorage.setItem('bonsai-tinder-restore-index', String(savedIndex));
+            renderTinderView();
+          });
+        });
+      });
+    }
 
     main.querySelector('#tinder-edit')?.addEventListener('click', (e) => {
       e.stopPropagation();

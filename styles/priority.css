@@ -249,6 +249,15 @@
   transform: scale(0.99);
 }
 
+.priority-actions {
+  grid-area: equal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .priority-equal-choice {
   flex-shrink: 0;
   width: 44px;
@@ -270,8 +279,8 @@
 }
 
 .priority-skip {
-  grid-area: skip;
   padding: 2px 8px;
+  white-space: nowrap;
   border: none;
   background: none;
   color: var(--text-muted);
@@ -305,6 +314,33 @@
   object-fit: cover;
   display: block;
 }
+.priority-photo-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70%;
+  height: 70%;
+  min-width: 52px;
+  min-height: 52px;
+  max-width: 160px;
+  max-height: 160px;
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-main) 55%, transparent);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.priority-photo-add:hover {
+  border-color: var(--accent);
+}
+
+.priority-photo-add svg {
+  width: 28px;
+  height: 28px;
+  opacity: 0.7;
+}
+
 .priority-task-media svg {
   width: 36px;
   height: 36px;
@@ -467,7 +503,6 @@
     grid-template-areas:
       "a question b"
       "a equal b"
-      "a skip b"
       "a hint b";
     align-items: center;
     justify-items: center;
@@ -542,7 +577,6 @@
   }
 
   .priority-equal-choice {
-    grid-area: equal;
     width: 56px;
     height: 56px;
     font-size: 26px;
@@ -611,13 +645,12 @@
   .priority-pair {
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
       "question"
       "a"
       "equal"
-      "b"
-      "skip";
+      "b";
     align-items: stretch;
     justify-items: stretch;
     gap: 8px;
@@ -708,11 +741,18 @@
   }
 
   .priority-equal-choice {
-    grid-area: equal;
     justify-self: center;
     width: 36px;
     height: 36px;
     font-size: 18px;
+  }
+
+  .priority-actions {
+    gap: 8px;
+  }
+
+  .priority-skip {
+    font-size: 10px;
   }
 
   .priority-key-hint {
@@ -815,4 +855,29 @@
   font-size: 12px;
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+/* Состояние «все пары пройдены»: отмена последнего ответа остаётся доступной */
+.priority-pair.is-finished {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.priority-finished {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+
+.priority-finished .priority-question {
+  padding: 0;
+}
+
+.priority-finished .priority-empty {
+  flex: 0 0 auto;
+  padding: 0;
 }

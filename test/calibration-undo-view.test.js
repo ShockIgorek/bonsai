@@ -42,21 +42,28 @@ test('кнопка отмены включается после ответа и 
   const { openPriorityTest } = await import('../src/views/priority-test.js');
   openPriorityTest({ id: 'default', name: 'Норма', priorities: {}, hiddenTasks: [] });
 
-  const undo = document.querySelector('[data-action="undo"]');
-  assert.ok(undo, 'кнопка отмены должна быть в шапке');
-  assert.equal(undo.disabled, true, 'до ответов отменять нечего');
+  const actions = document.querySelector('.priority-actions');
+  assert.ok(actions, 'должен быть общий ряд действий');
+  assert.deepEqual(
+    [...actions.children].map(item => item.dataset.action),
+    ['undo', 'equal', 'skip'],
+    'порядок: отмена, «=», «не сравнивать»'
+  );
+
+  const undo = () => document.querySelector('[data-action="undo"]');
+  assert.equal(undo().disabled, true, 'до ответов отменять нечего');
 
   document.querySelector('.priority-choice').click();
 
-  assert.equal(undo.disabled, false, 'после ответа отмену можно нажать');
+  assert.equal(undo().disabled, false, 'после ответа отмену можно нажать');
   assert.ok(
     document.querySelector('.priority-progress-text').textContent.includes('Ответов: 1'),
     'счётчик ответов вырос'
   );
 
-  undo.click();
+  undo().click();
 
-  assert.equal(undo.disabled, true, 'после отмены история пуста');
+  assert.equal(undo().disabled, true, 'после отмены история пуста');
   assert.ok(
     document.querySelector('.priority-progress-text').textContent.includes('Ответов: 0'),
     'счётчик ответов вернулся'
@@ -64,5 +71,29 @@ test('кнопка отмены включается после ответа и 
   assert.ok(
     document.querySelector('.priority-choice'),
     'пара снова показана'
+  );
+});
+
+
+test('плюс на месте фото открывает выбор фото и не выбирает задачу', async () => {
+  setupDom();
+  seed();
+
+  const { openPriorityTest } = await import('../src/views/priority-test.js');
+  openPriorityTest({ id: 'default', name: 'Норма', priorities: {}, hiddenTasks: [] });
+
+  const add = document.querySelector('[data-photo-add]');
+  assert.ok(add, 'на карточке без фото должен быть плюс');
+
+  add.click();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.ok(
+    document.querySelector('.image-picker-overlay'),
+    'должен открыться выбор фото'
+  );
+  assert.ok(
+    document.querySelector('.priority-progress-text').textContent.includes('Ответов: 0'),
+    'клик по плюсу не должен считаться ответом'
   );
 });

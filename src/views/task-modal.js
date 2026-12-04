@@ -1,4 +1,5 @@
 import { getTasksTree } from '../data/tasks-store.js';
+import { insertTaskIntoFolder } from '../data/task-tree-utils.js';
 import { buildNavIndex } from '../store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
@@ -92,11 +93,14 @@ function attachScheduleEditor(button, summaryEl, getDraft, setDraft) {
 }
 
 /**
- * Открывает модалку добавления задачи в указанную папку (по имени).
- * @param {string} folderName — имя папки, куда добавляем
+ * Открывает модалку добавления задачи в папку.
+ * @param {string|{id?: string, name: string, isRoot?: boolean}} folder — папка:
+ *   имя (старый способ) или объект с id, чтобы не путать одноимённые папки
  * @param {function} onSaved — колбэк после сохранения
  */
-export function openAddTaskModal(folderName, onSaved) {
+export function openAddTaskModal(folder, onSaved) {
+  const target = typeof folder === 'string' ? { name: folder } : (folder || {});
+  const targetName = String(target.name || 'Задачи');
   const screen = document.createElement('div');
   screen.className = 'task-editor-screen';
   screen.style.cssText = `
@@ -112,7 +116,7 @@ export function openAddTaskModal(folderName, onSaved) {
   screen.innerHTML = `
     <div class="task-editor-header" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;">
       <button class="back-btn" id="task-cancel" type="button" aria-label="Назад">←</button>
-      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Добавить в «${folderName}»</h1>
+      <h1 class="task-editor-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">Добавить в «${targetName}»</h1>
       <button class="btn-save" id="task-save" type="button" style="padding: 8px 16px; font-size: 14px;">Добавить</button>
     </div>
 
@@ -500,20 +504,10 @@ export function openAddTaskModal(folderName, onSaved) {
       };
 
       const tree = getTasksTree();
-      function addToNode(node, targetName) {
-        if (node.name === targetName) {
-          if (!node.children) node.children = [];
-          node.children.push(taskData);
-          return true;
-        }
-        if (node.children) {
-          for (const child of node.children) {
-            if (addToNode(child, targetName)) return true;
-          }
-        }
-        return false;
+      if (!insertTaskIntoFolder(tree, target, taskData)) {
+        throw new Error(`Папка «${targetName}» не найдена`);
       }
-      addToNode(tree, folderName);
+
       await saveTasksTreeWithRecovery(tree);
       close();
       if (typeof onSaved === 'function') onSaved();

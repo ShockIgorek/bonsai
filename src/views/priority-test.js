@@ -24,6 +24,7 @@ import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { hydrateImages } from '../utils/image-src.js';
 import { escapeHtml, renderPriorityTaskContent } from './priority-card.js';
+import { ICONS } from '../utils/icons.js';
 
 const QUESTION_HTML = {
   importance: 'Какая задача <strong>важнее</strong>?',
@@ -39,9 +40,10 @@ function formatClock(minutes) {
 
 function renderChoice(task, dimension, side = '') {
   return `
-    <button type="button" class="priority-choice ${side ? `side-${side}` : ''}" data-id="${escapeHtml(task.id)}">
+    <div class="priority-choice ${side ? `side-${side}` : ''}" role="button" tabindex="0" data-id="${escapeHtml(task.id)}">
       ${renderPriorityTaskContent(task, { dimension })}
-    </button>
+      <button class="priority-quick-add" type="button" data-quick-add="${escapeHtml(task.id)}" aria-label="Добавить рядом с задачей">${ICONS.plus}</button>
+    </div>
   `;
 }
 
@@ -154,7 +156,7 @@ export function openPriorityTest(mood, onDone) {
     return;
   }
 
-  const session = restoreCalibrationSession(loadCalibrationSession(mood.id), tasks);
+  let session = restoreCalibrationSession(loadCalibrationSession(mood.id), tasks);
   let current = null;
   let saving = false;
 
@@ -164,6 +166,15 @@ export function openPriorityTest(mood, onDone) {
     } catch (err) {
       console.warn('Не удалось сохранить прогресс калибровки', err);
     }
+  }
+
+  // Задачи изменились (добавили подзадачу или соседнюю): заново собираем
+  // список листьев и восстанавливаем прогресс уже на нём.
+  function refreshTasks() {
+    const { tasks: freshTasks } = getMoodTasks(mood.id);
+    session = restoreCalibrationSession(loadCalibrationSession(mood.id), freshTasks);
+    current = null;
+    renderPair();
   }
 
   function bumpLifetimeCounts(a, b, dimension) {
@@ -310,7 +321,26 @@ export function openPriorityTest(mood, onDone) {
     hydrateImages(pairEl);
 
     pairEl.querySelectorAll('.priority-choice').forEach(card => {
-      card.addEventListener('click', () => choose(card.dataset.id));
+      card.addEventListener('click', (event) => {
+        if (event.target.closest('[data-quick-add]')) return;
+        choose(card.dataset.id);
+      });
+      card.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        choose(card.dataset.id);
+      });
+    });
+
+    pairEl.querySelectorAll('[data-quick-add]').forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const task = [a, b].find(item => item.id === button.dataset.quickAdd);
+        if (!task) return;
+        import('./task-quick-add.js').then(({ openTaskQuickAdd }) => {
+          openTaskQuickAdd(task, () => refreshTasks());
+        });
+      });
     });
 
     pairEl.querySelector('[data-action="equal"]')?.addEventListener('click', chooseEqual);

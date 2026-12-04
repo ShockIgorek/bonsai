@@ -90,8 +90,9 @@ export function renderPriorityTaskContent(task, { dimension = null } = {}) {
         : `<span class="priority-task-placeholder">${ICONS.sprout}</span>`}
     </span>
     <span class="priority-task-body">
-      <span class="priority-task-name">${escapeHtml(task.name)}</span>
-      ${task.path ? `<span class="priority-task-path">${escapeHtml(task.path)}</span>` : ''}
+      <span class="priority-task-name">${escapeHtml(task.name)}${task.parentName && !task.parentIsRoot
+        ? ` <span class="priority-task-parent">(${escapeHtml(task.parentName)})</span>`
+        : ''}</span>
       ${task.desc ? `<span class="priority-task-desc">${escapeHtml(task.desc)}</span>` : ''}
       <span class="priority-task-count">${comparisonsLabel(task.calibrationCount)}</span>
       ${renderMetric(task, dimension)}

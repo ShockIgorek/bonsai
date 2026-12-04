@@ -65,3 +65,45 @@ export function makeUniqueTaskId(root, id) {
   if (!id) return createTaskId();
   return findNodeById(root, id) ? createTaskId() : id;
 }
+
+/**
+ * Вставляет задачу в папку. Папку можно указать объектом { id, name, isRoot }
+ * или строкой с именем (старый способ).
+ * Возвращает true, если задача добавлена.
+ */
+export function insertTaskIntoFolder(root, folder, task) {
+  if (!root || !task) return false;
+
+  const target = typeof folder === 'string' ? { name: folder } : (folder || {});
+
+  if (target.isRoot) {
+    if (!Array.isArray(root.children)) root.children = [];
+    root.children.push(task);
+    return true;
+  }
+
+  if (target.id) {
+    const node = findNodeById(root, target.id);
+    if (node) {
+      if (!Array.isArray(node.children)) node.children = [];
+      node.children.push(task);
+      return true;
+    }
+  }
+
+  if (!target.name) return false;
+
+  function addByName(node, name) {
+    if (node.name === name) {
+      if (!Array.isArray(node.children)) node.children = [];
+      node.children.push(task);
+      return true;
+    }
+    for (const child of node.children || []) {
+      if (addByName(child, name)) return true;
+    }
+    return false;
+  }
+
+  return addByName(root, target.name);
+}

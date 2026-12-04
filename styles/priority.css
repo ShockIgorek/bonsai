@@ -198,6 +198,7 @@
 }
 
 .priority-choice {
+  position: relative;
   flex-shrink: 0;
   width: 100%;
   max-width: 420px;
@@ -279,6 +280,13 @@
   background: var(--bg-card);
 }
 
+.priority-task-parent {
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .priority-task-name {
   color: var(--text-main);
   display: -webkit-box;
@@ -314,6 +322,7 @@
   gap: 8px;
   margin-top: 4px;
   min-width: 0;
+  padding-right: 34px;
 }
 
 .priority-task-metric-label {
@@ -658,4 +667,97 @@
   .priority-footer {
     display: none;
   }
+}
+
+/* Кнопка быстрого добавления на карточке калибровки */
+.priority-quick-add {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.priority-quick-add:hover {
+  border-color: var(--accent);
+}
+
+.priority-quick-add svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Быстрое добавление: подзадача или задача рядом */
+.quick-add-card {
+  max-width: 440px;
+}
+
+.quick-add-task {
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.quick-add-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quick-add-option:hover {
+  border-color: var(--accent);
+}
+
+.quick-add-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+
+.quick-add-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.quick-add-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quick-add-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.quick-add-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }

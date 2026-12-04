@@ -131,3 +131,11 @@ iframe[id*="netlify"] {
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Ветка рядом с названием задачи в Тиндере */
+.tinder-title-parent {
+  font-size: 0.5em;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

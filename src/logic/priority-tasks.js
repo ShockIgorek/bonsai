@@ -70,6 +70,10 @@ export function getMoodTasks(moodId) {
       image: node.image || '',
       path: node.path.slice(0, -1).join(' / ') || node.path[0] || '',
       parentId: node.parentId,
+      parentName: node.parentId && nav.byId.get(node.parentId)
+        ? nav.byId.get(node.parentId).name
+        : '',
+      parentIsRoot: node.parentId === nav.rootId,
       topBranchId: topBranchId(nav, node),
       priority: resolver.resolve(node.id),
       clockMinutes: objectiveClock ?? subjectiveClock ?? 720,

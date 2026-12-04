@@ -17,6 +17,7 @@ import {
 import { muscleLabel } from './muscle-map.js';
 import { orderForDeck, recoveryUntil, recoveryLabel, markExerciseDone } from '../data/exercise-recovery.js';
 import { exerciseKind, kindLabel } from '../data/exercise-fields.js';
+import { exercisePriority } from '../data/exercise-priorities.js';
 
 const KIND_ORDER = { warmup: 0, base: 1, variation: 2, isolation: 3, simplified: 4, cardio: 5, stretch: 6 };
 
@@ -197,12 +198,17 @@ export function renderTrainingSession(options = {}) {
   function pickExercises() {
     const checkin = getTrainingCheckin();
     const injuries = (checkin && checkin.injuries) || {};
-    const available = getExercises().filter(exercise => {
-      const kind = exerciseKind(exercise);
-      if (!['base', 'variation', 'isolation', 'simplified', 'cardio'].includes(kind)) return false;
-      const primary = exercise.primary || [];
-      return !primary.some(muscle => injuries[muscle]);
-    });
+    const available = getExercises()
+      .filter(exercise => {
+        const kind = exerciseKind(exercise);
+        if (!['base', 'variation', 'isolation', 'simplified', 'cardio'].includes(kind)) return false;
+        const primary = exercise.primary || [];
+        return !primary.some(muscle => injuries[muscle]);
+      })
+      .map(exercise => ({
+        ...exercise,
+        personal: { ...(exercise.personal || {}), priority: exercisePriority(exercise, session.mode) }
+      }));
     return orderForDeck(sortExercises(available));
   }
 

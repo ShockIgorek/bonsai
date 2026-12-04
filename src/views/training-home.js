@@ -44,6 +44,10 @@ export function renderTrainingHome() {
       <button class="home-start" type="button" id="home-start">Тренировка</button>
 
       <div class="home-grid">
+        <button class="home-card home-card-action" type="button" id="home-calibrate">
+          <div class="home-card-title">Калибровка</div>
+          <div class="home-card-hint">Что важнее: приоритеты упражнений по режимам</div>
+        </button>
         ${placeholder('Прогресс и рекорды', 'Лучшие результаты и прогноз')}
         ${placeholder('Тело и замеры', 'Вес, пульс, обхваты')}
         ${placeholder('Инвентарь', 'Гиря, гантели, турник, брусья')}
@@ -59,6 +63,12 @@ export function renderTrainingHome() {
       onExit: () => renderTrainingHome()
     }));
   };
+
+  main.querySelector('#home-calibrate')?.addEventListener('click', () => {
+    import('./exercise-calibration.js').then(module => module.renderExerciseCalibration({
+      onDone: () => renderTrainingHome()
+    }));
+  });
 
   main.querySelector('#home-start')?.addEventListener('click', () => {
     if (getRunningTimer()) {

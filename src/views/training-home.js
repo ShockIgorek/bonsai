@@ -41,9 +41,7 @@ export function renderTrainingHome() {
         </div>
       </div>
 
-      <button class="home-start" type="button" id="home-start">
-        ${active ? 'Продолжить тренировку' : 'Начать тренировку'}
-      </button>
+      <button class="home-start" type="button" id="home-start">Тренировка</button>
 
       <div class="home-grid">
         ${placeholder('Прогресс и рекорды', 'Лучшие результаты и прогноз')}

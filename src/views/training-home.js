@@ -1,4 +1,6 @@
 import { getTrainingCheckin } from '../data/training-store.js';
+import { getRunningTimer } from '../data/timer-store.js';
+import { openTimerGuardModal } from './timer-guard-modal.js';
 import { getActiveSession, getSessionHistory, sessionStats } from '../data/training-session-store.js';
 
 const READINESS = { sleepy: 'Сонный', normal: 'Норма', fresh: 'Бодр' };
@@ -69,6 +71,10 @@ export function renderTrainingHome() {
   `;
 
   main.querySelector('#home-start')?.addEventListener('click', () => {
+    if (getRunningTimer()) {
+      openTimerGuardModal();
+      return;
+    }
     if (active) {
       import('./training-session.js').then(module => module.renderTrainingSession({
         onExit: () => renderTrainingHome()

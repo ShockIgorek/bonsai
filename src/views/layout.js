@@ -6,8 +6,7 @@ import {
   setActiveActivity
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
-import { getPreferredTimer, getTimerElapsedMs, getRunningTimer } from '../data/timer-store.js';
-import { openTimerGuardModal } from './timer-guard-modal.js';
+import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
@@ -198,12 +197,6 @@ function mountDesktopMoodSidebar(app) {
 
   sidebar.querySelectorAll('[data-activity-id]').forEach(button => {
     button.addEventListener('click', () => {
-      const target = activities.find(item => item.id === button.dataset.activityId);
-      if (target && target.type === 'training' && getRunningTimer()) {
-        button.blur();
-        openTimerGuardModal();
-        return;
-      }
       const activity = setActiveActivity(button.dataset.activityId);
       if (!activity) return;
       updateHeaderActivityName();

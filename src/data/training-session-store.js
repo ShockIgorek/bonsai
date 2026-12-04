@@ -136,14 +136,17 @@ export function getSessionHistory() {
 }
 
 export function sessionStats(session) {
-  const sets = session.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
-  const reps = session.exercises.reduce(
-    (sum, exercise) => sum + exercise.sets.reduce((value, set) => value + (set.reps || 0), 0),
-    0
-  );
-  const tonnage = session.exercises.reduce(
-    (sum, exercise) => sum + exercise.sets.reduce((value, set) => value + (set.reps || 0) * (set.weight || 0), 0),
-    0
-  );
+  const exercises = Array.isArray(session && session.exercises) ? session.exercises : [];
+  let sets = 0;
+  let reps = 0;
+  let tonnage = 0;
+  for (const exercise of exercises) {
+    const entries = Array.isArray(exercise && exercise.sets) ? exercise.sets : [];
+    sets += entries.length;
+    for (const set of entries) {
+      reps += Number(set && set.reps) || 0;
+      tonnage += (Number(set && set.reps) || 0) * (Number(set && set.weight) || 0);
+    }
+  }
   return { sets, reps, tonnage };
 }

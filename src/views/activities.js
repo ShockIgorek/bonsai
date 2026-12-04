@@ -100,12 +100,6 @@ export function renderActivitiesScreen({ startup = false } = {}) {
   main.querySelectorAll('.mood-card[data-activity]').forEach(card => {
     card.addEventListener('click', (event) => {
       if (event.target.closest('[data-calibrate-activity]')) return;
-      const target = activities.find(item => item.id === card.dataset.activity);
-      if (target && target.type === 'training' && getRunningTimer()) {
-        card.blur();
-        openTimerGuardModal();
-        return;
-      }
       const activity = setActiveActivity(card.dataset.activity);
       if (!activity) return;
 

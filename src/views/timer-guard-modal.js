@@ -1,6 +1,9 @@
 export function openTimerGuardModal() {
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
+  overlay.style.position = 'fixed';
+  overlay.style.inset = '0';
+  overlay.style.zIndex = '400000';
   overlay.innerHTML = `
     <div class="modal-card">
       <div class="modal-header">

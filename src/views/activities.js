@@ -102,7 +102,8 @@ export function renderActivitiesScreen({ startup = false } = {}) {
       if (event.target.closest('[data-calibrate-activity]')) return;
       const target = activities.find(item => item.id === card.dataset.activity);
       if (target && target.type === 'training' && getRunningTimer()) {
-        showToast('Останови таймер, чтобы перейти в тренировку');
+        card.blur();
+        openTimerGuardModal();
         return;
       }
       const activity = setActiveActivity(card.dataset.activity);

@@ -7,7 +7,7 @@ import {
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
 import { getPreferredTimer, getTimerElapsedMs, getRunningTimer } from '../data/timer-store.js';
-import { showToast } from '../utils/toast.js';
+import { openTimerGuardModal } from './timer-guard-modal.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
@@ -200,7 +200,8 @@ function mountDesktopMoodSidebar(app) {
     button.addEventListener('click', () => {
       const target = activities.find(item => item.id === button.dataset.activityId);
       if (target && target.type === 'training' && getRunningTimer()) {
-        showToast('Останови таймер, чтобы перейти в тренировку');
+        button.blur();
+        openTimerGuardModal();
         return;
       }
       const activity = setActiveActivity(button.dataset.activityId);

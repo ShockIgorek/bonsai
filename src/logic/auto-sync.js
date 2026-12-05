@@ -1,4 +1,4 @@
-import { createFullBackup } from '../data/backup-store.js';
+import { createFullBackup, validateFullBackup } from '../data/backup-store.js';
 import {
   getYandexToken,
   uploadLatestBackup,
@@ -101,6 +101,23 @@ export function markAutoSyncUploaded(at = Date.now()) {
   });
 }
 
+function countLeaves(tree) {
+  let count = 0;
+
+  function walk(node, isRoot) {
+    if (!node) return;
+    const children = Array.isArray(node.children) ? node.children : [];
+    if (children.length === 0) {
+      if (!isRoot) count += 1;
+      return;
+    }
+    children.forEach(child => walk(child, false));
+  }
+
+  walk(tree, true);
+  return count;
+}
+
 async function uploadNow() {
   const settings = getAutoSyncSettings();
   if (!settings.enabled || uploadInFlight) return;
@@ -112,6 +129,15 @@ async function uploadNow() {
   uploadInFlight = true;
   try {
     const backup = createFullBackup({ includeImages: false, keepImageRefs: true });
+    const invalid = validateFullBackup(backup);
+    if (invalid) throw new Error(invalid);
+
+    // Не затираем облачную копию пустой локальной базой.
+    if (countLeaves(backup.data.tasksTree) === 0) {
+      saveAutoSyncSettings({ lastError: 'Локальная база пуста — авто-бэкап остановлен.' });
+      return;
+    }
+
     await uploadLatestBackup(getYandexToken(), backup);
     saveAutoSyncSettings({
       lastFingerprint: fingerprint,
@@ -180,27 +206,4 @@ export function stopAutoSync() {
   firstCheckTimer = null;
   debounceTimer = null;
   retryTimer = null;
-}
-
-/**
- * Проверяет, не новее ли копия на Диске. Если да — вызывает onNewer.
- */
-export async function checkCloudNewer(onNewer) {
-  const settings = getAutoSyncSettings();
-  if (!settings.enabled || !getYandexToken()) return;
-
-  try {
-    const info = await getLatestBackupInfo();
-    if (!info || !info.modified) return;
-
-    const cloudAt = Date.parse(info.modified);
-    if (!Number.isFinite(cloudAt)) return;
-    if (cloudAt <= settings.lastUploadAt + CLOUD_TOLERANCE_MS) return;
-    if (Date.now() - settings.lastPromptAt < PROMPT_COOLDOWN_MS) return;
-
-    saveAutoSyncSettings({ lastPromptAt: Date.now() });
-    if (typeof onNewer === 'function') onNewer({ cloudAt, info });
-  } catch (err) {
-    console.warn('Не удалось проверить копию на Диске', err);
-  }
 }

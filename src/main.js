@@ -82,13 +82,6 @@ window.addEventListener('pageshow', () => {
 import('./logic/auto-sync.js').then(module => {
   module.startAutoSync();
 
-  window.setTimeout(() => {
-    module.checkCloudNewer(payload => {
-      if (document.querySelector('.completion-modal-overlay')) return;
-      import('./views/sync-prompt.js')
-        .then(view => view.openCloudNewerPrompt(payload));
-    });
-  }, 3000);
 });
 
 // Галерея состояний для пошаговой правки интерфейса:

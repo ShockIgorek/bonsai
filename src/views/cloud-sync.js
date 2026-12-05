@@ -12,6 +12,7 @@ import {
 import { migrateBackupImages } from '../data/backup-images.js';
 import { openCloudModal } from './cloud-modal.js';
 import { markAutoSyncUploaded } from '../logic/auto-sync.js';
+import { saveRollbackSnapshot } from '../data/rollback-store.js';
 
 function showProgress(title) {
   const overlay = document.createElement('div');
@@ -120,6 +121,21 @@ export async function uploadDatabaseToDisk() {
       progress.setProgress((done / total) * 15);
     });
 
+    const invalid = validateFullBackup(backup);
+    if (invalid) throw new Error(invalid);
+
+    const summary = getBackupSummary(backup);
+    if (summary.tasks === 0) {
+      const ok = window.confirm(
+        'В локальной базе нет задач. Выгрузить пустую базу на Диск?\n\n' +
+        'Это заменит прошлую копию latest.json.'
+      );
+      if (!ok) {
+        progress.close();
+        return;
+      }
+    }
+
     progress.setText('Загружаю базу на Диск...');
     progress.setProgress(15);
     const path = await uploadLatestBackup(token, backup, percent => {
@@ -169,6 +185,20 @@ export async function downloadDatabaseFromDisk(options = {}) {
     if (error) throw new Error(error);
 
     const summary = getBackupSummary(backup);
+    const exportedAt = backup.exportedAt
+      ? new Date(backup.exportedAt).toLocaleString('ru-RU')
+      : 'дата неизвестна';
+
+    const confirmed = window.confirm(
+      `Копия на Диске от ${exportedAt}.\n` +
+      `Задач: ${summary.tasks}, настроений: ${summary.moods}.\n\n` +
+      'Заменить текущие данные? Перед заменой сохраню локальную точку отката.'
+    );
+    if (!confirmed) {
+      progress.close();
+      return;
+    }
+
     progress.setProgress(80);
     progress.setText(
       `Проверено. Задач: ${summary.tasks}, настроений: ${summary.moods}.\nПереношу фото...`
@@ -183,7 +213,8 @@ export async function downloadDatabaseFromDisk(options = {}) {
     });
 
     progress.setProgress(96);
-    progress.setText('Восстанавливаю данные...');
+    progress.setText('Сохраняю точку отката и восстанавливаю данные...');
+    saveRollbackSnapshot();
     restoreFullBackup(backup);
     markAutoSyncUploaded();
 

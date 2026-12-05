@@ -203,18 +203,6 @@ export async function downloadLatestBackup(token, onProgress) {
   }
 }
 
-export async function getLatestBackupDownloadUrl(token = getYandexToken()) {
-  if (!token) return null;
-
-  const path = `${BACKUPS_FOLDER}/latest.json`;
-  const info = await apiRequest(
-    token,
-    `/resources/download?path=${encodeURIComponent(path)}`
-  );
-
-  return info && info.href ? info.href : null;
-}
-
 export async function uploadBackup(token, backup, onProgress) {
   await ensureFolder(token, APP_FOLDER);
   await ensureFolder(token, BACKUPS_FOLDER);

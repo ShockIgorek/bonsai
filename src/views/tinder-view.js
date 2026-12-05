@@ -740,9 +740,14 @@ export function renderTinderView() {
 
       if (node.type === 'cyclic') {
         const deferral = getDeferral(node.id, now, dayBoundaryMinutes);
-        if (deferral) deferralStates.set(node.id, deferral);
+        const activeDeferral = deferral && (
+          deferral.mode === 'tasks' ? deferral.multiplier < 1 : deferral.remainingMs > 0
+        ) ? deferral : null;
+        if (activeDeferral) deferralStates.set(node.id, activeDeferral);
+
         if (recoveryEnabled) {
-          recoveryStates.set(node.id, getRecoveryState(node, { now }));
+          const recovery = getRecoveryState(node, { now });
+          if (recovery && recovery.multiplier < 1) recoveryStates.set(node.id, recovery);
         }
       }
 
@@ -858,29 +863,18 @@ export function renderTinderView() {
   }
 
   /**
-   * Пересобирает колоду после выполнения: выполненная карточка
-   * уходит в конец, а показывается следующая за ней.
+   * После выполнения полностью пересобирает Тиндер и остаётся
+   * на той же позиции: выполненная карточка уходит в конец.
    */
-  function advanceAfterCompletion(completedId) {
-    const previousIndex = leaves.findIndex(l => l.id === completedId);
-
-    nav = buildNavIndex(getTasksTree());
-    priorityResolver = createPriorityResolver(nav, activeMoodId);
-    leaves = collectLeaves();
-
+  function rebuildDeckAfterCompletion(completedId) {
     const completedIndex = leaves.findIndex(l => l.id === completedId);
-    if (completedIndex !== -1) {
-      const [completed] = leaves.splice(completedIndex, 1);
-      leaves.push(completed);
-    }
+    const restoreIndex = completedIndex >= 0 && completedIndex >= leaves.length - 1
+      ? 0
+      : Math.max(0, completedIndex);
 
-    // Остаёмся на той же позиции: задача, которая получила этот номер,
-    // должна оказаться на экране, а не следующая за ней по счёту.
-    if (previousIndex !== -1 && leaves.length) {
-      currentIndex = previousIndex < leaves.length ? previousIndex : 0;
-    } else {
-      currentIndex = 0;
-    }
+    localStorage.removeItem('bonsai-tinder-last-path');
+    localStorage.setItem('bonsai-tinder-restore-index', String(restoreIndex));
+    renderTinderView();
   }
 
   function horizonDefaults(task) {
@@ -951,6 +945,7 @@ export function renderTinderView() {
     if (!leaves.length) return;
     const current = leaves[currentIndex];
     pinCurrentCard(collectLeaves(), pathKeyOf(current), currentIndex, current ? current.id : null);
+    counterData = buildCounterData();
   }
 
   // Восстановление позиции
@@ -983,8 +978,14 @@ export function renderTinderView() {
     const leafTimeScore = getRatingTimeScore(leaf);
     const leafDifficulty = getEffectiveDifficulty(leaf);
     const isCyclic = leaf.type === 'cyclic';
-    const recovery = recoveryStates.get(leaf.id) || null;
-    const deferral = deferralStates.get(leaf.id) || null;
+    const rawRecovery = recoveryStates.get(leaf.id);
+    const recovery = rawRecovery && rawRecovery.multiplier < 1 ? rawRecovery : null;
+    const rawDeferral = deferralStates.get(leaf.id);
+    const deferral = rawDeferral && (
+      rawDeferral.mode === 'tasks'
+        ? rawDeferral.multiplier < 1
+        : rawDeferral.remainingMs > 0
+    ) ? rawDeferral : null;
     const recoveryMultiplier = deferral
       ? deferral.multiplier
       : (recovery ? recovery.multiplier : 1);
@@ -1457,7 +1458,7 @@ export function renderTinderView() {
   }
 
   function render() {
-    counterData = buildCounterData();
+    if (!counterData) counterData = buildCounterData();
     if (timerListener) {
       window.removeEventListener('bonsai-timer-change', timerListener);
       timerListener = null;
@@ -1819,8 +1820,7 @@ export function renderTinderView() {
       import('./completion-modal.js').then(({ openCompletionModal }) => {
         openCompletionModal(completionTask, activeMoodId, () => {
           recordTempoEvidence();
-          advanceAfterCompletion(completedId);
-          render();
+          rebuildDeckAfterCompletion(completedId);
           openHorizonForTask(completedId, { reason: 'completed' });
         });
       });
@@ -1846,8 +1846,7 @@ export function renderTinderView() {
         if (getTimerForTask(leaf.id)) stopTimer(leaf.id);
         await completeSingleTask(leaf, activeMoodId);
         recordTempoEvidence();
-        advanceAfterCompletion(completedId);
-        render();
+        rebuildDeckAfterCompletion(completedId);
       } catch (err) {
         console.error('Не удалось выполнить одноразовую задачу', err);
         alert(isQuotaError(err)
@@ -1881,6 +1880,7 @@ export function renderTinderView() {
           onHideForMood: () => {
             hideTaskForMood(activeMoodId, leaf.id);
             leaves = collectLeaves();
+            counterData = null;
             if (currentIndex >= leaves.length) currentIndex = Math.max(0, leaves.length - 1);
             render();
           }
@@ -2077,12 +2077,30 @@ export function renderTinderView() {
     const tick = () => {
       const current = leaves[currentIndex];
       if (!current || current.type !== 'cyclic') return;
-      if (deferralStates.has(current.id) || recoveryStates.has(current.id)) {
+
+      const now = Date.now();
+      const currentDeferral = getDeferral(current.id, now, dayBoundaryMinutes);
+      const hasDeferral = !!(currentDeferral && (
+        currentDeferral.mode === 'tasks'
+          ? currentDeferral.multiplier < 1
+          : currentDeferral.remainingMs > 0
+      ));
+      const currentRecovery = recoveryEnabled ? getRecoveryState(current, { now }) : null;
+      const hasRecovery = !!(currentRecovery && currentRecovery.multiplier < 1);
+
+      if (hasDeferral || hasRecovery) {
         updateRecoveryVisuals();
         return;
       }
 
-      const state = getCooldownState(current, Date.now());
+      if (deferralStates.has(current.id) || recoveryStates.has(current.id)) {
+        deferralStates.delete(current.id);
+        recoveryStates.delete(current.id);
+        render();
+        return;
+      }
+
+      const state = getCooldownState(current, now);
 
       if (!state.isCooling) {
         const bonusNow = !!state.bonusActive;
@@ -2159,14 +2177,6 @@ export function renderTinderView() {
     };
 
     const tickId = setInterval(tick, 1000);
-    const sortId = setInterval(() => {
-      if (isDragging) return;
-      resortLeaves();
-      counterData = buildCounterData();
-      const counter = main.querySelector('#tinder-counter');
-      if (counter) counter.innerHTML = formatCounter(currentIndex);
-    }, 60000);
-
     timerListener = () => {
       resortLeaves();
       render();
@@ -2176,7 +2186,6 @@ export function renderTinderView() {
     const cleanupBeforeIntervals = window.__tinderCleanup;
     window.__tinderCleanup = () => {
       clearInterval(tickId);
-      clearInterval(sortId);
       if (timerListener) {
         window.removeEventListener('bonsai-timer-change', timerListener);
         timerListener = null;

@@ -9,6 +9,17 @@ import {
   saveAutoSyncSettings,
   checkAndUpload
 } from '../logic/auto-sync.js';
+import { getRollbackInfo, restoreRollback } from '../data/rollback-store.js';
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
 
 function formatSpace(bytes) {
   const value = Number(bytes);
@@ -22,6 +33,10 @@ function formatSpace(bytes) {
 export function openCloudModal() {
   const hasToken = !!getYandexToken();
   const autoSync = getAutoSyncSettings();
+  const rollback = getRollbackInfo();
+  const rollbackDate = rollback && rollback.savedAt
+    ? new Date(rollback.savedAt).toLocaleString('ru-RU')
+    : '';
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
@@ -60,6 +75,7 @@ export function openCloudModal() {
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
           <button id="cloud-check" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--text-main);">Проверить подключение</button>
+          ${rollback ? `<button id="cloud-rollback" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--text-main);">Вернуть базу до восстановления (${escapeHtml(rollbackDate)})</button>` : ''}
           ${hasToken ? '<button id="cloud-clear" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--danger);">Удалить токен</button>' : ''}
         </div>
       </div>
@@ -72,6 +88,7 @@ export function openCloudModal() {
   const checkBtn = overlay.querySelector('#cloud-check');
   const clearBtn = overlay.querySelector('#cloud-clear');
   const autoSyncInput = overlay.querySelector('#cloud-auto-sync');
+  const rollbackBtn = overlay.querySelector('#cloud-rollback');
 
   const setStatus = (text, isError = false) => {
     statusEl.textContent = text;
@@ -116,6 +133,10 @@ export function openCloudModal() {
     } finally {
       checkBtn.disabled = false;
     }
+  });
+
+  rollbackBtn?.addEventListener('click', () => {
+    restoreRollback();
   });
 
   autoSyncInput?.addEventListener('change', () => {

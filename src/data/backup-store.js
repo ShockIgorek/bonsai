@@ -30,26 +30,28 @@ const TRANSIENT_KEYS = new Set([
   'bonsai-recovery-forced',
   'bonsai-recovery-migration-draft',
   'bonsai-last-screen',
-  'bonsai-yandex-token'
+  'bonsai-yandex-token',
+  'bonsai-auto-sync'
 ]);
 
-function cloneForBackup(value, includeImages) {
+function cloneForBackup(value, includeImages, keepImageRefs = false) {
   if (Array.isArray(value)) {
-    return value.map(item => cloneForBackup(item, includeImages));
+    return value.map(item => cloneForBackup(item, includeImages, keepImageRefs));
   }
 
   if (value && typeof value === 'object') {
     const result = {};
     for (const [key, item] of Object.entries(value)) {
-      if (
-        key === 'image' &&
-        !includeImages &&
-        typeof item === 'string' &&
-        (item.startsWith('data:') || item.startsWith('idb:'))
-      ) {
-        result[key] = '';
+      if (key === 'image' && !includeImages && typeof item === 'string') {
+        if (keepImageRefs && item.startsWith('idb:')) {
+          result[key] = item;
+        } else if (item.startsWith('data:') || item.startsWith('idb:')) {
+          result[key] = '';
+        } else {
+          result[key] = item;
+        }
       } else {
-        result[key] = cloneForBackup(item, includeImages);
+        result[key] = cloneForBackup(item, includeImages, keepImageRefs);
       }
     }
     return result;
@@ -100,7 +102,7 @@ function countTasks(node) {
  * Если появятся новые механики с новыми ключами bonsai-*,
  * они автоматически попадут в extra (кроме временных ключей).
  */
-export function createFullBackup({ includeImages = false } = {}) {
+export function createFullBackup({ includeImages = false, keepImageRefs = false } = {}) {
   return {
     app: 'bonsai',
     kind: BACKUP_KIND,
@@ -109,10 +111,10 @@ export function createFullBackup({ includeImages = false } = {}) {
     buildId: typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : null,
     includesImages: includeImages,
     data: {
-      tasksTree: cloneForBackup(getTasksTree(), includeImages),
-      moods: cloneForBackup(getMoods(), includeImages),
-      archive: cloneForBackup(getArchive(), includeImages),
-      log: cloneForBackup(getLog(), includeImages),
+      tasksTree: cloneForBackup(getTasksTree(), includeImages, keepImageRefs),
+      moods: cloneForBackup(getMoods(), includeImages, keepImageRefs),
+      archive: cloneForBackup(getArchive(), includeImages, keepImageRefs),
+      log: cloneForBackup(getLog(), includeImages, keepImageRefs),
       settings: {
         theme: readSetting('bonsai-theme', 'bonsai'),
         activeMood: readSetting('bonsai-active-mood', 'default'),

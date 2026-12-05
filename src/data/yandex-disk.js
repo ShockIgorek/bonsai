@@ -158,6 +158,20 @@ export async function uploadLatestBackup(token, backup, onProgress) {
   return path;
 }
 
+export async function getLatestBackupInfo(token = getYandexToken()) {
+  if (!token) return null;
+
+  const path = `${BACKUPS_FOLDER}/latest.json`;
+  const response = await fetch(
+    `${API}/resources?path=${encodeURIComponent(path)}`,
+    { headers: authHeaders(token) }
+  );
+
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
 export async function downloadLatestBackup(token, onProgress) {
   const path = `${BACKUPS_FOLDER}/latest.json`;
   const info = await apiRequest(

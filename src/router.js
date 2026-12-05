@@ -18,20 +18,15 @@ export function initRouter() {
   // текущий экран — список настроений всегда доступен слева.
   localStorage.removeItem('bonsai-last-screen');
 
-  const isDesktop = typeof window.matchMedia === 'function'
-    && window.matchMedia('(min-width: 1000px)').matches;
-
-  if (isDesktop) {
-    const activity = getActiveActivity();
-    const mode = resolveActivityMode(activity);
-    localStorage.setItem('bonsai-current-mode', mode);
-    renderLayout({ showHeader: true, showTabs: true });
-    renderMainView(mode);
-    appendActivity('screen', { mode });
-  } else {
-    renderLayout({ showHeader: true, showTabs: true });
-    renderActivitiesScreen({ startup: true });
-  }
+  // Стартовый экран — Тиндер активного занятия.
+  // Экран занятий остаётся доступен по кнопке с названием занятия
+  // и нужен для калибровки/настроек.
+  const activity = getActiveActivity();
+  const mode = resolveActivityMode(activity);
+  localStorage.setItem('bonsai-current-mode', mode);
+  renderLayout({ showHeader: true, showTabs: true });
+  renderMainView(mode);
+  appendActivity('screen', { mode });
 }
 
 export function showMainView(mode = 'tinder') {

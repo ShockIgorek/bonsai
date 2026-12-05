@@ -4,6 +4,11 @@ import {
   clearYandexToken,
   checkYandexConnection
 } from '../data/yandex-disk.js';
+import {
+  getAutoSyncSettings,
+  saveAutoSyncSettings,
+  checkAndUpload
+} from '../logic/auto-sync.js';
 
 function formatSpace(bytes) {
   const value = Number(bytes);
@@ -16,6 +21,7 @@ function formatSpace(bytes) {
 
 export function openCloudModal() {
   const hasToken = !!getYandexToken();
+  const autoSync = getAutoSyncSettings();
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
@@ -38,6 +44,20 @@ export function openCloudModal() {
           ${hasToken ? 'Токен сохранён на этом устройстве.' : 'Токен ещё не сохранён.'}
         </div>
 
+        <label class="completion-check" style="align-items: flex-start;">
+          <input id="cloud-auto-sync" type="checkbox" ${autoSync.enabled ? 'checked' : ''} />
+          <span>
+            <strong>Автоматический бэкап без фото</strong>
+            <span id="cloud-auto-status" style="display:block; font-size:11px; color:var(--text-muted); line-height:1.35; margin-top:2px;">
+              ${autoSync.lastError
+                ? `Ошибка: ${autoSync.lastError}`
+                : (autoSync.lastUploadAt
+                  ? `Последняя выгрузка: ${new Date(autoSync.lastUploadAt).toLocaleString('ru-RU')}`
+                  : 'Ещё не выгружалось.')}
+            </span>
+          </span>
+        </label>
+
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
           <button id="cloud-check" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--text-main);">Проверить подключение</button>
           ${hasToken ? '<button id="cloud-clear" class="btn-save" type="button" style="background: var(--bg-panel); color: var(--danger);">Удалить токен</button>' : ''}
@@ -51,6 +71,7 @@ export function openCloudModal() {
   const statusEl = overlay.querySelector('#cloud-status');
   const checkBtn = overlay.querySelector('#cloud-check');
   const clearBtn = overlay.querySelector('#cloud-clear');
+  const autoSyncInput = overlay.querySelector('#cloud-auto-sync');
 
   const setStatus = (text, isError = false) => {
     statusEl.textContent = text;
@@ -95,6 +116,11 @@ export function openCloudModal() {
     } finally {
       checkBtn.disabled = false;
     }
+  });
+
+  autoSyncInput?.addEventListener('change', () => {
+    saveAutoSyncSettings({ enabled: autoSyncInput.checked });
+    if (autoSyncInput.checked) checkAndUpload();
   });
 
   clearBtn?.addEventListener('click', () => {

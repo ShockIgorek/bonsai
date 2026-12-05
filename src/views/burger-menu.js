@@ -56,6 +56,9 @@ export function openBurgerMenu() {
       <button id="burger-notifications" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Уведомления
       </button>
+      <button id="burger-task-stats" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Статистика задач
+      </button>
       <button id="burger-recovery-migration" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Переезд: интервал → минимальный отдых
       </button>
@@ -129,6 +132,10 @@ export function openBurgerMenu() {
 
   screen.querySelector('#burger-notifications').addEventListener('click', () => {
     import('./notifications-settings.js').then(module => module.openNotificationSettings());
+  });
+
+  screen.querySelector('#burger-task-stats').addEventListener('click', () => {
+    import('./task-stats-view.js').then(module => module.openTaskStatsView());
   });
 
   screen.querySelector('#burger-day').addEventListener('click', () => {

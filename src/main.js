@@ -77,6 +77,20 @@ window.addEventListener('pageshow', () => {
     .then(module => module.handleAppReturn(lastActive));
 });
 
+// Авто-бэкап: выгружает облегчённую копию на Яндекс.Диск после изменений
+// и предупреждает, если на Диске появилась копия новее.
+import('./logic/auto-sync.js').then(module => {
+  module.startAutoSync();
+
+  window.setTimeout(() => {
+    module.checkCloudNewer(payload => {
+      if (document.querySelector('.completion-modal-overlay')) return;
+      import('./views/sync-prompt.js')
+        .then(view => view.openCloudNewerPrompt(payload));
+    });
+  }, 3000);
+});
+
 // Галерея состояний для пошаговой правки интерфейса:
 // ?ui=states или ?ui=states&state=screen-moods
 const uiParams = new URLSearchParams(window.location.search);

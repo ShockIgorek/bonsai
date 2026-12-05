@@ -11,6 +11,7 @@ import {
 } from '../data/backup-store.js';
 import { migrateBackupImages } from '../data/backup-images.js';
 import { openCloudModal } from './cloud-modal.js';
+import { markAutoSyncUploaded } from '../logic/auto-sync.js';
 
 function showProgress(title) {
   const overlay = document.createElement('div');
@@ -115,6 +116,7 @@ export async function uploadDatabaseToDisk() {
     });
 
     progress.setProgress(100);
+    markAutoSyncUploaded();
     progress.setText(
       `Готово. Файл: ${path.replace('app:/Bonsai/', '')}\nФото и задачи сохранены.`
     );
@@ -124,14 +126,16 @@ export async function uploadDatabaseToDisk() {
   }
 }
 
-export async function downloadDatabaseFromDisk() {
+export async function downloadDatabaseFromDisk(options = {}) {
   const token = requireToken();
   if (!token) return;
 
-  const confirmed = window.confirm(
-    'Заменить текущую базу базой с Яндекс.Диска?\n\nТекущие задачи, настроения, архив и лог будут заменены.'
-  );
-  if (!confirmed) return;
+  if (!options.skipConfirm) {
+    const confirmed = window.confirm(
+      'Заменить текущую базу базой с Яндекс.Диска?\n\nТекущие задачи, настроения, архив и лог будут заменены.'
+    );
+    if (!confirmed) return;
+  }
 
   const progress = showProgress('Загрузка с Яндекс.Диска');
 
@@ -166,6 +170,7 @@ export async function downloadDatabaseFromDisk() {
     progress.setProgress(96);
     progress.setText('Восстанавливаю данные...');
     restoreFullBackup(backup);
+    markAutoSyncUploaded();
 
     progress.setProgress(100);
     progress.setText('Готово. Перезагружаю приложение...');

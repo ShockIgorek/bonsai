@@ -153,10 +153,12 @@ function mountDesktopMoodSidebar(app) {
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
   const nav = buildNavIndex(getTasksTree());
+  const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 
   sidebar.innerHTML = `
     <div class="desktop-moods-head">
       <span class="desktop-moods-title">Занятия</span>
+      <span class="desktop-build">сборка ${escapeHtml(buildId)}</span>
     </div>
     <div class="desktop-moods-list">
       ${activities.map(activity => {

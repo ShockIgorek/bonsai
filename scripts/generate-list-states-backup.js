@@ -24,7 +24,6 @@ const IMAGE_BY_TASK = {
   'state-timer-running': LOCAL_IMAGES.timer,
   'state-timer-paused': LOCAL_IMAGES.desk,
   'state-cooling': LOCAL_IMAGES.water,
-  'state-bonus': LOCAL_IMAGES.active,
   'state-long-cooldown': LOCAL_IMAGES.forest,
   'state-quota-active': LOCAL_IMAGES.water,
   'state-quota-partial': LOCAL_IMAGES.water,
@@ -113,12 +112,6 @@ const tasks = [
     priority: 6,
     intervalMinutes: 4 * 60,
     history: [entry(now - HOUR, 5)]
-  }),
-  intervalTask('state-bonus', 'Бонус +25%', {
-    desc: 'Задача восстановилась и получает бонус до 150% интервала.',
-    priority: 6,
-    intervalMinutes: 4 * 60,
-    history: [entry(now - 5 * HOUR, 6)]
   }),
   intervalTask('state-long-cooldown', 'Долгий кулдаун', {
     desc: 'Недельный интервал, восстановление ещё далеко.',
@@ -307,7 +300,6 @@ console.log('  state-streak             активная с серией');
 console.log('  state-timer-running      таймер идёт');
 console.log('  state-timer-paused       таймер на паузе');
 console.log('  state-cooling            кулдаун 25%');
-console.log('  state-bonus              бонус +25%');
 console.log('  state-long-cooldown      недельный кулдаун');
 console.log('  state-quota-active       квота 1/5');
 console.log('  state-quota-partial      квота 3/5');

@@ -76,11 +76,10 @@ test('cooldown states are predictable', () => {
   assertClose(fresh.ratio, 1 / 600);
   assertClose(fresh.multiplier, 1 / 600);
 
-  const bonus = getCooldownState(nav.byId.get('task-bonus'), TEST_NOW);
-  assert.equal(bonus.isCooling, false);
-  assertClose(bonus.ratio, 1.2);
-  assert.equal(bonus.multiplier, 1.25);
-  assert.equal(bonus.bonusActive, true);
+  const restored = getCooldownState(nav.byId.get('task-bonus'), TEST_NOW);
+  assert.equal(restored.isCooling, false);
+  assertClose(restored.ratio, 1.2);
+  assert.equal(restored.multiplier, 1);
 
   const noBonus = getCooldownState(nav.byId.get('task-no-bonus'), TEST_NOW);
   assert.equal(noBonus.isCooling, false);
@@ -116,9 +115,9 @@ test('Tinder order per mood is predictable', () => {
   assert.deepEqual(moodOrder(nav, moods.get('default')), [
     'task-hidden',
     'task-bonus',
-    'task-streak-21',
     'task-single',
     'task-calibrated',
+    'task-streak-21',
     'task-no-bonus',
     'task-streak-31',
     'task-streak-41',
@@ -129,11 +128,11 @@ test('Tinder order per mood is predictable', () => {
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('tired')), [
-    'task-bonus',
-    'task-streak-21',
     'task-streak-61',
+    'task-bonus',
     'task-streak-41',
     'task-no-bonus',
+    'task-streak-21',
     'task-streak-31',
     'task-calibrated',
     'task-single',
@@ -145,11 +144,11 @@ test('Tinder order per mood is predictable', () => {
   assert.deepEqual(moodOrder(nav, moods.get('machine')), [
     'task-single',
     'task-no-bonus',
-    'task-bonus',
-    'task-streak-21',
     'task-streak-31',
     'task-hidden',
     'task-subjective',
+    'task-bonus',
+    'task-streak-21',
     'task-streak-41',
     'task-streak-61',
     'task-calibrated',

@@ -473,21 +473,7 @@ style.textContent = `
     text-overflow: ellipsis;
   }
   .tinder-connection-badge strong { color: var(--accent); }
-  .tinder-bonus-badge {
-    display: inline-block;
-    max-width: 100%;
-    box-sizing: border-box;
-    margin-bottom: 5px;
-    padding: 2px 8px;
-    border: 1px solid var(--accent);
-    border-radius: 7px;
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.1px;
-    line-height: 1.3;
-  }
+}
   .tinder-stage {
     position: relative;
     width: 100%;
@@ -1004,10 +990,6 @@ export function renderTinderView() {
       : (recovery ? recovery.multiplier : 1);
     const cooldown = !recovery && isCyclic ? getCooldownState(leaf, Date.now()) : null;
     const isCooling = !recovery && isCyclic && cooldown.isCooling;
-    const isBonus = !recovery && isCyclic && !isCooling && !!cooldown.bonusActive;
-    const bonusUntil = isBonus && cooldown.bonusEndsAt
-      ? ` до ${formatShortDateTime(cooldown.bonusEndsAt)}`
-      : '';
     const recoveryOpacity = recoveryMultiplier < 1
       ? 0.3 + 0.7 * Math.pow(recoveryMultiplier, 1.4)
       : 1;
@@ -1059,8 +1041,6 @@ export function renderTinderView() {
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
     const timeSummary = summarizeTimeProfile(timeProfile);
-    // Бонус восстановления уже входит в cooldown.multiplier (1.25),
-    // поэтому в разборе отделяем его от самого множителя восстановления.
     const cooldownMultiplier = recovery
       ? 1
       : (cooldown ? Math.min(1, cooldown.multiplier) : 1);
@@ -1081,7 +1061,6 @@ export function renderTinderView() {
       difficulty: leafDifficulty
     }, sorting, {
       cooldownMultiplier,
-      bonusActive: isBonus,
       timerBoost,
       recoveryMultiplier: deferral ? deferral.multiplier : (recovery ? recovery.multiplier : 1),
       connectionMultiplier
@@ -1165,14 +1144,14 @@ export function renderTinderView() {
         ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
         : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1301,7 +1280,6 @@ export function renderTinderView() {
             <!-- Текст -->
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${connectionBoost ? `<div class="tinder-connection-badge" title="Связь: задача часто идёт после «${escapeHtml(connectionBoost.fromTaskName)}». Наблюдений: ${connectionBoost.count}. Множитель ×${Number(connectionBoost.multiplier).toFixed(2)}.">${connectionBoost.viaTaskName ? `через «${escapeHtml(connectionBoost.viaTaskName)}»` : `после «${escapeHtml(connectionBoost.fromTaskName)}»`} · <strong>×${Number(connectionBoost.multiplier).toFixed(2)}</strong></div>` : ''}
-              ${isBonus ? `<div class="tinder-bonus-badge" title="Бонус +25% действует${bonusUntil}. После этого приоритет вернётся к обычному.">бонус +25%${bonusUntil}</div>` : ''}
               <h2 id="tinder-title" class="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${escapeHtml(leaf.name)}${parentName && !parentIsRoot ? ` <span class="tinder-title-parent">(${escapeHtml(parentName)})</span>` : ''}</h2>
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
@@ -1337,7 +1315,7 @@ export function renderTinderView() {
     }
 
     return `
-      <div${cardId} class="${cardClass}" style="position: relative; cursor: ${interactive ? 'grab' : 'pointer'}; user-select: none; z-index: 1; ${isBonus ? 'box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 28px color-mix(in srgb, var(--accent) 12%, transparent);' : ''}">
+      <div${cardId} class="${cardClass}" style="position: relative; cursor: ${interactive ? 'grab' : 'pointer'}; user-select: none; z-index: 1;">
         ${contentHtml}
         ${overlay}
       </div>
@@ -1682,7 +1660,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, isBonus, bonusUntil, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -2036,7 +2014,6 @@ export function renderTinderView() {
     // ===== Живое восстановление =====
     // Таймер, прозрачность и радиальный прогресс обновляются каждую секунду.
     let wasCooling = isCooling;
-    let wasBonus = isBonus;
 
     const applyRadial = (ratio, nextAt, remainingMs, restoreLabel, countdownLabel) => {
       const shade = main.querySelector('#tinder-cooldown-shade');
@@ -2170,17 +2147,14 @@ export function renderTinderView() {
       const state = getCooldownState(current, now);
 
       if (!state.isCooling) {
-        const bonusNow = !!state.bonusActive;
-        if (wasCooling || bonusNow !== wasBonus) {
+        if (wasCooling) {
           wasCooling = false;
-          wasBonus = bonusNow;
           render();
         }
         return;
       }
 
       wasCooling = true;
-      wasBonus = false;
 
       const cooldownEl = main.querySelector('#tinder-cooldown');
       if (cooldownEl) cooldownEl.style.display = 'flex';

@@ -41,7 +41,7 @@ test('wake lists only tasks due within six hours', () => {
   assert.doesNotThrow(() => JSON.stringify(tree));
 });
 
-test('wake adjustment makes interval task available without bonus', () => {
+test('wake adjustment makes interval task available', () => {
   const tree = makeTree([intervalTask('soon', 20)]);
   const task = tree.children[0];
 
@@ -51,7 +51,6 @@ test('wake adjustment makes interval task available without bonus', () => {
   const state = getCooldownState(task, BASE);
   assert.equal(state.isCooling, false);
   assert.equal(state.multiplier, 1);
-  assert.equal(state.bonusActive, false);
 });
 
 test('wake adjustment shortens the visible cooldown before it happens', () => {

@@ -53,7 +53,7 @@ export function getRatingTimeScore(task) {
 
 /**
  * Единый рейтинг карточки: те же веса, что и у сортировки Тиндера.
- * Кулдаун, бонус и таймер возвращаются отдельно, чтобы базовая цифра
+ * Кулдаун и таймер возвращаются отдельно, чтобы базовая цифра
  * не менялась от минутных пересчётов колоды.
  */
 export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers = {}) {
@@ -89,11 +89,10 @@ export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers =
   const cooldownMultiplier = Number.isFinite(Number(modifiers.cooldownMultiplier))
     ? Math.max(0, Number(modifiers.cooldownMultiplier))
     : 1;
-  const bonusMultiplier = modifiers.bonusActive ? 1.25 : 1;
   const timerBoost = Number(modifiers.timerBoost) || 0;
   const connectionMultiplier = Number(modifiers.connectionMultiplier) || 1;
   const recoveryMultiplier = Number(modifiers.recoveryMultiplier) || 1;
-  const multiplier = cooldownMultiplier * bonusMultiplier;
+  const multiplier = cooldownMultiplier;
   const deckScore = base * multiplier * recoveryMultiplier * connectionMultiplier + timerBoost;
 
   return {
@@ -101,8 +100,6 @@ export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers =
     baseExact: round(base, 2),
     criteria,
     cooldownMultiplier,
-    bonusActive: !!modifiers.bonusActive,
-    bonusMultiplier,
     timerBoost,
     connectionMultiplier: round(connectionMultiplier, 2),
     recoveryMultiplier: round(recoveryMultiplier, 2),

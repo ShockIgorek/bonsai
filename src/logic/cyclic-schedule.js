@@ -1,8 +1,6 @@
 // Кулдаун циклических задач и объективная сложность.
 // Всё считается из completionHistory задачи.
 
-export const BONUS_MULTIPLIER = 1.25;
-export const BONUS_WINDOW_END = 1.5;
 export const CARD_MIN_OPACITY = 0.35;
 export const DIFFICULTY_SAMPLE_SIZE = 10;
 
@@ -26,7 +24,7 @@ export function getLastCompletionAt(task) {
  * Состояние кулдауна.
  * ratio = прошедшее время / интервал.
  * Во время кулдауна множитель линейно растёт 0 → 1.
- * После восстановления до 150% интервала действует бонус 1.25.
+ * После восстановления задача просто возвращается в обычный приоритет.
  */
 export function getCooldownState(task, now = Date.now()) {
   const intervalMinutes = getIntervalMinutes(task);
@@ -41,9 +39,7 @@ export function getCooldownState(task, now = Date.now()) {
       opacity: 1,
       remainingMs: 0,
       nextAt: null,
-      lastAt,
-      bonusEndsAt: null,
-      bonusRemainingMs: 0
+      lastAt
     };
   }
 
@@ -69,28 +65,20 @@ export function getCooldownState(task, now = Date.now()) {
       remainingMs: Math.max(0, nextAt - now),
       nextAt,
       lastAt,
-      wakeAdjusted,
-      bonusEndsAt: null,
-      bonusRemainingMs: 0
+      wakeAdjusted
     };
   }
 
-  // Досрочное пробуждение не даёт бонус: это подстройка, а не таймер.
-  const bonusActive = !wakeAdjusted && ratio < BONUS_WINDOW_END;
-  const bonusEndsAt = bonusActive ? lastAt + intervalMs * BONUS_WINDOW_END : null;
   return {
     hasSchedule: true,
     isCooling: false,
     ratio,
-    multiplier: bonusActive ? BONUS_MULTIPLIER : 1,
+    multiplier: 1,
     opacity: 1,
     remainingMs: 0,
     nextAt,
     lastAt,
-    wakeAdjusted,
-    bonusActive,
-    bonusEndsAt,
-    bonusRemainingMs: bonusEndsAt ? Math.max(0, bonusEndsAt - now) : 0
+    wakeAdjusted
   };
 }
 

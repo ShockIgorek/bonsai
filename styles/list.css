@@ -574,10 +574,6 @@
   font-weight: 700;
 }
 
-.list-row-status.is-bonus {
-  color: var(--accent);
-}
-
 .list-row-status svg {
   width: 13px;
   height: 13px;

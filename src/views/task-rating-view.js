@@ -99,13 +99,6 @@ function queueState(rating, modifiers = {}) {
     };
   }
 
-  if (rating.bonusActive) {
-    return {
-      label: 'выше обычного',
-      note: 'После восстановления действует бонус +25%.'
-    };
-  }
-
   if (rating.cooldownMultiplier < 1) {
     return {
       label: 'ниже обычного',
@@ -135,14 +128,6 @@ function renderModifiers(rating, modifiers) {
       note: 'Задача уже восстановилась.'
     });
   }
-
-  rows.push({
-    label: 'Бонус после восстановления',
-    value: rating.bonusActive ? '+25%' : 'нет',
-    note: rating.bonusActive
-      ? 'Поднимает карточку выше обычного.'
-      : 'Сейчас не действует.'
-  });
 
   rows.push({
     label: 'Таймер',
@@ -362,7 +347,7 @@ export function renderRatingBreakdown(data) {
           </div>
           <div class="rating-section-hint">${escapeHtml(queue.note)}</div>
           <div class="rating-section-hint">
-            Цифра на карточке — базовая. Восстановление, бонус и таймер меняют только порядок карточек.
+            Цифра на карточке — базовая. Восстановление, связи и таймер меняют только порядок карточек.
           </div>
         </div>
 

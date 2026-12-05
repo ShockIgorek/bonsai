@@ -94,8 +94,7 @@ function getTaskVisualState(task) {
     timerPaused: !!(timer && timer.isPaused),
     recovery,
     isResting: !!(recovery && recovery.inRest),
-    isCooling: !!(cooldown && cooldown.isCooling && !recovery),
-    isBonus: !!(cooldown && !cooldown.isCooling && cooldown.bonusActive)
+    isCooling: !!(cooldown && cooldown.isCooling && !recovery)
   };
 }
 
@@ -240,9 +239,6 @@ export function renderListView() {
     const statusItems = [];
     if (visual.isCooling) {
       statusItems.push(`<span class="list-row-status">${ICONS.timer} восстановится ${formatShortDateTime(visual.cooldown.nextAt)} · ${formatCountdown(visual.cooldown.remainingMs)}</span>`);
-    }
-    if (visual.isBonus) {
-      statusItems.push(`<span class="list-row-status is-bonus">${ICONS.cyclic} бонус +25% до ${formatShortDateTime(visual.cooldown.bonusEndsAt)}</span>`);
     }
 
     const timerBadge = visual.timer

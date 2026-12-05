@@ -58,36 +58,19 @@ test('cooldown multiplier grows linearly to 1', () => {
 
   const end = getCooldownState(task, BASE + 20 * H);
   assert.equal(end.isCooling, false);
-  assert.equal(end.multiplier, 1.25);
-  assert.equal(end.bonusActive, true);
+  assert.equal(end.multiplier, 1);
 });
 
-test('restored task keeps 1.25 bonus until 150%', () => {
+test('restored task returns to normal priority', () => {
   const task = makeTask({ history: [{ hours: 0 }] });
 
   const restored = getCooldownState(task, BASE + 20 * H);
   assertClose(restored.ratio, 1, 'restored ratio');
-  assert.equal(restored.multiplier, 1.25);
-  assert.equal(restored.bonusActive, true);
+  assert.equal(restored.multiplier, 1);
 
   const late = getCooldownState(task, BASE + 30 * H);
   assertClose(late.ratio, 1.5, 'late ratio');
   assert.equal(late.multiplier, 1);
-  assert.equal(late.bonusActive, false);
-});
-
-test('bonus window reports when it ends', () => {
-  const task = makeTask({ history: [{ hours: 0 }] });
-
-  const bonus = getCooldownState(task, BASE + 24 * H);
-  assert.equal(bonus.bonusActive, true);
-  assert.equal(bonus.bonusEndsAt, BASE + 30 * H);
-  assert.equal(bonus.bonusRemainingMs, 6 * H);
-
-  const expired = getCooldownState(task, BASE + 31 * H);
-  assert.equal(expired.bonusActive, false);
-  assert.equal(expired.bonusEndsAt, null);
-  assert.equal(expired.bonusRemainingMs, 0);
 });
 
 test('average difficulty uses last 10 ratings', () => {

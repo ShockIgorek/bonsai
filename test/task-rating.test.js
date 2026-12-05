@@ -70,13 +70,12 @@ test('rating keeps deck modifiers outside the base value', () => {
     difficulty: 4
   }, undefined, {
     cooldownMultiplier: 0.5,
-    bonusActive: true,
     timerBoost: 1000
   });
 
   assert.equal(rating.base, 6.7);
-  assert.equal(rating.multiplier, 0.63);
-  assert.equal(rating.deckScore, 1004.19);
+  assert.equal(rating.multiplier, 0.5);
+  assert.equal(rating.deckScore, 1003.35);
 });
 
 test('time profile summary finds current match and peak', () => {
@@ -110,7 +109,7 @@ test('rating breakdown shows formula, time and modifiers', () => {
     importance: 8,
     timeScore: 6,
     difficulty: 4
-  }, undefined, { cooldownMultiplier: 0.5, bonusActive: false, timerBoost: 0 });
+  }, undefined, { cooldownMultiplier: 0.5, timerBoost: 0 });
 
   const html = renderRatingBreakdown({
     taskName: 'Задача',
@@ -202,7 +201,6 @@ test('connection multiplier multiplies the deck score only', () => {
     difficulty: 2
   }, undefined, {
     cooldownMultiplier: 1,
-    bonusActive: false,
     timerBoost: 0,
     connectionMultiplier: 1.5
   });

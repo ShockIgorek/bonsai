@@ -2,7 +2,7 @@ import { getLog } from '../data/archive-store.js';
 import { getActivityLog } from '../data/activity-store.js';
 import { buildTaskHistory } from '../logic/task-history.js';
 import { getNaturalGapMinutes, getRecoveryState } from '../logic/recovery.js';
-import { formatInterval, formatShortDateTime, formatTaskDuration } from '../utils/format-time.js';
+import { formatActualDuration, formatInterval, formatShortDateTime } from '../utils/format-time.js';
 import { ICONS } from '../utils/icons.js';
 
 function escapeHtml(value) {
@@ -49,7 +49,7 @@ function eventNote(event) {
   if (event.type === 'complete') {
     const parts = [];
     if (Number.isFinite(event.actualMinutes)) {
-      parts.push(formatTaskDuration({ actual: event.actualMinutes, estimated: event.actualMinutes }));
+      parts.push(formatActualDuration(event.actualMinutes));
     }
     if (Number.isFinite(event.difficulty)) {
       parts.push(`сложность ${event.difficulty.toFixed(1)}`);

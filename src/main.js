@@ -71,6 +71,12 @@ initRouter();
 import('./logic/notifications-runtime.js')
   .then(module => module.startNotificationRuntime({ lastActive: previousActiveAt }));
 
+window.addEventListener('pageshow', () => {
+  const lastActive = getLastActiveAt();
+  import('./logic/notifications-runtime.js')
+    .then(module => module.handleAppReturn(lastActive));
+});
+
 // Галерея состояний для пошаговой правки интерфейса:
 // ?ui=states или ?ui=states&state=screen-moods
 const uiParams = new URLSearchParams(window.location.search);

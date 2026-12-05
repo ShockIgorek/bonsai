@@ -1,7 +1,7 @@
 import { getLog } from '../data/archive-store.js';
 import { ICONS } from '../utils/icons.js';
 import { getMoods } from '../data/moods-store.js';
-import { formatTaskDuration, formatDateTime } from '../utils/format-time.js';
+import { formatActualDuration, formatDateTime } from '../utils/format-time.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -48,7 +48,7 @@ export function openLogView() {
           ? `${Number(entry.difficulty).toFixed(1)} / 10`
           : '—';
         const actualTime = entry.actualMinutes != null
-          ? formatTaskDuration({ estimated: entry.actualMinutes })
+          ? formatActualDuration(entry.actualMinutes)
           : '—';
 
         return `

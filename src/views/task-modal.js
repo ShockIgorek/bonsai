@@ -5,7 +5,7 @@ import { createPriorityResolver } from '../data/mood-priorities.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
-import { formatTaskDuration } from '../utils/format-time.js';
+import { getTaskEstimateMinutes } from '../utils/format-time.js';
 import { normalizeRecoveryDraft, recoverySummary } from './recovery-settings-modal.js';
 import { getTimers, stopTimer } from '../data/timer-store.js';
 import { getScheduleSummary } from '../logic/task-schedule.js';
@@ -18,6 +18,19 @@ import {
 } from '../logic/task-validation.js';
 import { resolveImageSrc } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
+
+function formatFormTime(minutes) {
+  if (minutes < 60) return `${minutes} мин`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} ч ${rest} мин` : `${hours} ч`;
+}
+
+function getTimeStep(value) {
+  if (value < 10) return 1;
+  if (value <= 60) return 5;
+  return 10;
+}
 
 function saveErrorMessage(err, subject) {
   if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
@@ -307,20 +320,6 @@ export function openAddTaskModal(folder, onSaved) {
     });
   });
 
-  // Время: 20 мин по умолчанию, шаг зависит от величины
-  function formatFormTime(minutes) {
-    if (minutes < 60) return `${minutes} мин`;
-    const hours = Math.floor(minutes / 60);
-    const rest = minutes % 60;
-    return rest ? `${hours} ч ${rest} мин` : `${hours} ч`;
-  }
-
-  function getTimeStep(value) {
-    if (value < 10) return 1;
-    if (value <= 60) return 5;
-    return 10;
-  }
-
   function refreshTime() {
     timeDisplay.textContent = formatFormTime(timeMinutes);
     applyMetricStyle(timeDisplay, timeToScore(timeMinutes));
@@ -572,10 +571,12 @@ export function openEditTaskModal(task, onSaved) {
       <div class="task-metrics-editor">
         <div id="task-time-editor" class="task-metric-editor" style="color: color-mix(in srgb, var(--accent) 40%, var(--text-main));">
           <div class="task-metric-label">Время</div>
-          <div class="task-metric-row task-metric-readonly">
-            <span id="edit-time-value" class="task-metric-value">${formatTaskDuration(task.duration)}</span>
+          <div class="task-metric-row">
+            <button type="button" id="edit-time-minus" class="task-metric-btn">−</button>
+            <span id="edit-time-value" class="task-metric-value">${formatFormTime(Math.max(1, Number(task.duration && task.duration.estimated) || getTaskEstimateMinutes(task.duration)))}</span>
+            <button type="button" id="edit-time-plus" class="task-metric-btn">+</button>
           </div>
-          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">Меняется замерами времени и тестированием.</div>
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">Оценка. Фактические замеры важнее.</div>
         </div>
 
         <div class="task-metric-editor" style="color: var(--accent);">
@@ -642,8 +643,7 @@ export function openEditTaskModal(task, onSaved) {
   });
   refreshDescriptionUI();
 
-  // Метрики только для просмотра, стиль как в Тиндере
-  applyMetricStyle(screen.querySelector('#edit-time-value'), task.timeScore);
+  // Метрики: время редактируется, важность и сложность только для просмотра
   applyMetricStyle(screen.querySelector('#edit-priority-value'), effectivePriority);
   applyMetricStyle(screen.querySelector('#edit-difficulty-value'), difficultyInfo.effective);
 
@@ -696,6 +696,26 @@ export function openEditTaskModal(task, onSaved) {
   let scheduleDraft = scheduleDraftFromTask(task);
   let recoveryDraft = normalizeRecoveryDraft(task);
   const timeEditor = screen.querySelector('#task-time-editor');
+  let editTimeMinutes = Math.max(
+    1,
+    Number(task.duration && task.duration.estimated) || getTaskEstimateMinutes(task.duration)
+  );
+  const editTimeValue = screen.querySelector('#edit-time-value');
+  const refreshEditTime = () => {
+    if (!editTimeValue) return;
+    editTimeValue.textContent = formatFormTime(editTimeMinutes);
+    applyMetricStyle(editTimeValue, timeToScore(editTimeMinutes));
+  };
+  refreshEditTime();
+  screen.querySelector('#edit-time-minus')?.addEventListener('click', () => {
+    editTimeMinutes = Math.max(1, editTimeMinutes - getTimeStep(editTimeMinutes));
+    refreshEditTime();
+  });
+  screen.querySelector('#edit-time-plus')?.addEventListener('click', () => {
+    editTimeMinutes = Math.min(7 * 24 * 60, editTimeMinutes + getTimeStep(editTimeMinutes));
+    refreshEditTime();
+  });
+
   const recoverySummaryEl = screen.querySelector('#task-recovery-summary');
   const refreshRecoverySummary = () => {
     if (recoverySummaryEl) recoverySummaryEl.textContent = recoverySummary(recoveryDraft);
@@ -797,6 +817,8 @@ export function openEditTaskModal(task, onSaved) {
           node.desc = desc;
           node.image = currentImageData;
           node.type = type;
+          node.duration = { ...(node.duration || {}), estimated: editTimeMinutes };
+          node.timeScore = timeToScore(editTimeMinutes);
           if (type === 'cyclic') {
             node.interval = scheduleFields.interval;
             delete node.quota;

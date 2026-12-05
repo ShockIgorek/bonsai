@@ -828,6 +828,7 @@ export function renderTinderView() {
 
   let leaves = collectLeaves();
   let counterData = null;
+  let timerListener = null;
   let currentIndex = leaves.length ? 0 : -1;
 
   function pathKeyOf(leaf) {
@@ -860,7 +861,9 @@ export function renderTinderView() {
    * Пересобирает колоду после выполнения: выполненная карточка
    * уходит в конец, а показывается следующая за ней.
    */
-  function advanceAfterCompletion(completedId, nextId) {
+  function advanceAfterCompletion(completedId) {
+    const previousIndex = leaves.findIndex(l => l.id === completedId);
+
     nav = buildNavIndex(getTasksTree());
     priorityResolver = createPriorityResolver(nav, activeMoodId);
     leaves = collectLeaves();
@@ -871,11 +874,11 @@ export function renderTinderView() {
       leaves.push(completed);
     }
 
-    if (nextId) {
-      const nextIndex = leaves.findIndex(l => l.id === nextId);
-      currentIndex = nextIndex !== -1 ? nextIndex : 0;
+    // Остаёмся на той же позиции: задача, которая получила этот номер,
+    // должна оказаться на экране, а не следующая за ней по счёту.
+    if (previousIndex !== -1 && leaves.length) {
+      currentIndex = previousIndex < leaves.length ? previousIndex : 0;
     } else {
-      // Выполненная была последней — начинаем колоду заново.
       currentIndex = 0;
     }
   }
@@ -948,17 +951,6 @@ export function renderTinderView() {
     if (!leaves.length) return;
     const current = leaves[currentIndex];
     pinCurrentCard(collectLeaves(), pathKeyOf(current), currentIndex, current ? current.id : null);
-  }
-
-  /**
-   * После действий с таймером пересобирает колоду без закрепления:
-   * задачи на паузе должны сразу уйти в начало.
-   */
-  function refreshAfterTimer() {
-    const currentPath = pathKeyOf(leaves[currentIndex]);
-    leaves = collectLeaves();
-    const idx = leaves.findIndex(leaf => pathKeyOf(leaf) === currentPath);
-    currentIndex = idx !== -1 ? idx : Math.min(currentIndex, Math.max(0, leaves.length - 1));
   }
 
   // Восстановление позиции
@@ -1466,6 +1458,10 @@ export function renderTinderView() {
 
   function render() {
     counterData = buildCounterData();
+    if (timerListener) {
+      window.removeEventListener('bonsai-timer-change', timerListener);
+      timerListener = null;
+    }
     if (window.__tinderCleanup) {
       window.__tinderCleanup();
       window.__tinderCleanup = null;
@@ -1818,13 +1814,12 @@ export function renderTinderView() {
     // ===== Выполнение циклической задачи =====
     function openCompletion() {
       const completedId = leaf.id;
-      const nextId = leaves[currentIndex + 1] ? leaves[currentIndex + 1].id : null;
       const completionTask = recovery ? { ...leaf, interval: null } : leaf;
 
       import('./completion-modal.js').then(({ openCompletionModal }) => {
         openCompletionModal(completionTask, activeMoodId, () => {
           recordTempoEvidence();
-          advanceAfterCompletion(completedId, nextId);
+          advanceAfterCompletion(completedId);
           render();
           openHorizonForTask(completedId, { reason: 'completed' });
         });
@@ -1846,13 +1841,12 @@ export function renderTinderView() {
       if (!confirmed) return;
 
       const completedId = leaf.id;
-      const nextId = leaves[currentIndex + 1] ? leaves[currentIndex + 1].id : null;
 
       try {
         if (getTimerForTask(leaf.id)) stopTimer(leaf.id);
         await completeSingleTask(leaf, activeMoodId);
         recordTempoEvidence();
-        advanceAfterCompletion(completedId, nextId);
+        advanceAfterCompletion(completedId);
         render();
       } catch (err) {
         console.error('Не удалось выполнить одноразовую задачу', err);
@@ -1986,10 +1980,7 @@ export function renderTinderView() {
       e.stopPropagation();
       if (!canUseTimer) return;
       import('./timer-modal.js').then(({ openTimerModal }) => {
-        openTimerModal(leaf, activeMoodId, () => {
-          refreshAfterTimer();
-          render();
-        });
+        openTimerModal(leaf, activeMoodId);
       });
     });
 
@@ -2171,14 +2162,25 @@ export function renderTinderView() {
     const sortId = setInterval(() => {
       if (isDragging) return;
       resortLeaves();
+      counterData = buildCounterData();
       const counter = main.querySelector('#tinder-counter');
-      if (counter) counter.textContent = `${currentIndex + 1}/${leaves.length}`;
+      if (counter) counter.innerHTML = formatCounter(currentIndex);
     }, 60000);
+
+    timerListener = () => {
+      resortLeaves();
+      render();
+    };
+    window.addEventListener('bonsai-timer-change', timerListener);
 
     const cleanupBeforeIntervals = window.__tinderCleanup;
     window.__tinderCleanup = () => {
       clearInterval(tickId);
       clearInterval(sortId);
+      if (timerListener) {
+        window.removeEventListener('bonsai-timer-change', timerListener);
+        timerListener = null;
+      }
       if (cleanupBeforeIntervals) cleanupBeforeIntervals();
     };
   }

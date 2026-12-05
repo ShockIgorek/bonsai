@@ -60,11 +60,13 @@ export function formatTaskDuration(duration) {
  * Оценка времени из формы, не подменяя её фактическим замером.
  */
 export function getTaskEstimateMinutes(duration) {
-  const estimated = Number(duration && duration.estimated);
-  if (Number.isFinite(estimated) && estimated > 0) return estimated;
-
+  // Последний фактический замер важнее старой оценки: иначе карточка
+  // снова и снова предлагает дефолтные 20 минут.
   const actual = Number(duration && duration.actual);
   if (Number.isFinite(actual) && actual > 0) return actual;
+
+  const estimated = Number(duration && duration.estimated);
+  if (Number.isFinite(estimated) && estimated > 0) return estimated;
 
   return 20;
 }
@@ -124,4 +126,25 @@ export function formatDateTime(timestamp) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+/**
+ * Точное фактическое время: секунды для коротких замеров,
+ * минуты и секунды для длинных.
+ */
+export function formatActualDuration(minutes) {
+  const value = Number(minutes);
+  if (!Number.isFinite(value) || value < 0) return '—';
+
+  const totalSeconds = Math.round(value * 60);
+  if (totalSeconds < 60) return `${totalSeconds}с`;
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}ч ${mins}м${secs ? ` ${secs}с` : ''}`;
+  }
+  return `${mins}м${secs ? ` ${secs}с` : ''}`;
 }

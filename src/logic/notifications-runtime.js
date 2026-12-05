@@ -1,14 +1,27 @@
 import { getNotificationSettings, isSystemNotificationSupported } from '../data/notification-settings.js';
 import { getRecoveredTasks, startAvailabilityWatcher } from './notifications.js';
+import { getLastActiveAt } from '../data/wake-store.js';
 import { openRecoveredSummary } from '../views/recovered-summary.js';
 import { showToast } from '../utils/toast.js';
 
 export const SUMMARY_MIN_GAP_MS = 5 * 60 * 1000;
 const FLUSH_DELAY_MS = 1200;
+const SUMMARY_KEY = 'bonsai-recovered-summary-at';
+const SUMMARY_HEARTBEAT_MS = 60 * 1000;
 
 let watcher = null;
 let pending = [];
 let flushTimer = null;
+let summaryTimer = null;
+
+function getSummaryShownAt() {
+  const value = Number(localStorage.getItem(SUMMARY_KEY));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function markSummaryShown(now) {
+  localStorage.setItem(SUMMARY_KEY, String(now));
+}
 
 async function showSystemNotification(title, body, tag) {
   if (!isSystemNotificationSupported() || Notification.permission !== 'granted') {
@@ -97,12 +110,17 @@ function queueAvailable(task) {
  */
 export function showRecoveredSummary(since, now = Date.now()) {
   if (!getNotificationSettings().summary) return false;
-  if (!Number.isFinite(Number(since)) || now - Number(since) < SUMMARY_MIN_GAP_MS) return false;
+
+  // Уже показанные восстановления не повторяем: новые задачи
+  // должны иметь время восстановления позже последней сводки.
+  const from = Math.max(Number(since) || 0, getSummaryShownAt());
+  if (!from || now - from < SUMMARY_MIN_GAP_MS) return false;
   if (document.querySelector('.completion-modal-overlay')) return false;
 
-  const tasks = getRecoveredTasks(since, now);
+  const tasks = getRecoveredTasks(from, now);
   if (!tasks.length) return false;
 
+  markSummaryShown(now);
   openRecoveredSummary(tasks);
   return true;
 }
@@ -119,6 +137,13 @@ export function startNotificationRuntime({ lastActive = null } = {}) {
   window.setTimeout(() => {
     showRecoveredSummary(lastActive, Date.now());
   }, 250);
+
+  if (!summaryTimer) {
+    summaryTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      showRecoveredSummary(getLastActiveAt(), Date.now());
+    }, SUMMARY_HEARTBEAT_MS);
+  }
 }
 
 /**
@@ -135,5 +160,7 @@ export function stopNotificationRuntime() {
   watcher = null;
   clearTimeout(flushTimer);
   flushTimer = null;
+  if (summaryTimer) clearInterval(summaryTimer);
+  summaryTimer = null;
   pending = [];
 }

@@ -1462,22 +1462,18 @@ export function renderTinderView() {
       return `<span class="tinder-counter-main">${shown}/${total}</span>`;
     }
 
-    const unavailable = data.ids.has(task.id);
-    // Первая цифра — реальный порядковый номер карточки в колоде,
-    // а не позиция среди доступных. Иначе 2-я карточка показывалась как 1/37.
+    // Знаменатель всегда общий: колода смешивает доступные и
+    // восстанавливающиеся карточки, поэтому 35 и 76 в одном счётчике
+    // только путали. В скобках — сколько доступно, дальше — процент.
     const position = Math.min(index + 1, total);
-    const denominator = Math.max(1, unavailable ? total : data.available);
-    const main = `${position}/${denominator}`;
+    const main = `${position}/${total}`;
 
     if (!data.unavailable) {
       return `<span class="tinder-counter-main">${main}</span>`;
     }
 
     const percent = Math.round((data.unavailable / total) * 100);
-    if (unavailable) {
-      return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra">${percent}%</span>`;
-    }
-    return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra">(<span class="tinder-counter-total">${total}</span>) ${percent}%</span>`;
+    return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra" title="Доступно сейчас">(<span class="tinder-counter-total">${data.available}</span>) ${percent}%</span>`;
   }
 
   function render() {

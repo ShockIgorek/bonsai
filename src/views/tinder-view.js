@@ -863,18 +863,30 @@ export function renderTinderView() {
   }
 
   /**
-   * После выполнения полностью пересобирает Тиндер и остаётся
-   * на той же позиции: выполненная карточка уходит в конец.
+   * После выполнения пересобирает колоду: выполненная карточка
+   * уходит в конец, на экране остаётся задача с тем же номером.
    */
-  function rebuildDeckAfterCompletion(completedId) {
-    const completedIndex = leaves.findIndex(l => l.id === completedId);
-    const restoreIndex = completedIndex >= 0 && completedIndex >= leaves.length - 1
-      ? 0
-      : Math.max(0, completedIndex);
+  function rebuildDeckAfterAction(taskId) {
+    const previousIndex = leaves.findIndex(l => l.id === taskId);
 
-    localStorage.removeItem('bonsai-tinder-last-path');
-    localStorage.setItem('bonsai-tinder-restore-index', String(restoreIndex));
-    renderTinderView();
+    nav = buildNavIndex(getTasksTree());
+    priorityResolver = createPriorityResolver(nav, activeMoodId);
+    leaves = collectLeaves();
+
+    const completedIndex = leaves.findIndex(l => l.id === taskId);
+    if (completedIndex !== -1) {
+      const [completed] = leaves.splice(completedIndex, 1);
+      leaves.push(completed);
+    }
+
+    if (previousIndex >= 0 && leaves.length) {
+      currentIndex = previousIndex >= leaves.length - 1 ? 0 : previousIndex;
+    } else {
+      currentIndex = 0;
+    }
+
+    counterData = null;
+    render();
   }
 
   function horizonDefaults(task) {
@@ -932,7 +944,8 @@ export function renderTinderView() {
             mode: choice.mode,
             reason: choice.reason
           });
-          render();
+          if (options.rebuildOnSave) rebuildDeckAfterAction(taskId);
+          else render();
         }
       });
     });
@@ -1001,10 +1014,17 @@ export function renderTinderView() {
     const cardOpacity = recoveryMultiplier < 1
       ? recoveryOpacity
       : (isCooling ? cooldown.opacity : 1);
-    const overlayRatio = isCooling ? cooldown.ratio : 0;
-    const showCooldownOverlay = isCooling;
-    const overlayNextAt = isCooling ? cooldown.nextAt : null;
-    const overlayRemainingMs = isCooling ? cooldown.remainingMs : 0;
+    const recoveryActive = !!(recovery && recovery.multiplier < 1);
+    const overlayRatio = isCooling
+      ? cooldown.ratio
+      : (recoveryActive ? recovery.multiplier : 0);
+    const showCooldownOverlay = isCooling || recoveryActive;
+    const overlayNextAt = isCooling
+      ? cooldown.nextAt
+      : (recoveryActive ? recovery.fullWeightAt : null);
+    const overlayRemainingMs = isCooling
+      ? cooldown.remainingMs
+      : (recoveryActive ? recovery.remainingMs : 0);
     const overlayRestoreLabel = 'восстановится';
     const overlayCountdownLabel = 'до восстановления';
     const lastCompletedAt = getLastCompletionAt(leaf);
@@ -1443,10 +1463,10 @@ export function renderTinderView() {
     }
 
     const unavailable = data.ids.has(task.id);
-    const position = leaves.slice(0, index + 1).filter(item => (
-      unavailable ? data.ids.has(item.id) : !data.ids.has(item.id)
-    )).length;
-    const denominator = Math.max(1, unavailable ? data.unavailable : data.available);
+    // Первая цифра — реальный порядковый номер карточки в колоде,
+    // а не позиция среди доступных. Иначе 2-я карточка показывалась как 1/37.
+    const position = Math.min(index + 1, total);
+    const denominator = Math.max(1, unavailable ? total : data.available);
     const main = `${position}/${denominator}`;
 
     if (!data.unavailable) {
@@ -1454,6 +1474,9 @@ export function renderTinderView() {
     }
 
     const percent = Math.round((data.unavailable / total) * 100);
+    if (unavailable) {
+      return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra">${percent}%</span>`;
+    }
     return `<span class="tinder-counter-main">${main}</span><span class="tinder-counter-extra">(<span class="tinder-counter-total">${total}</span>) ${percent}%</span>`;
   }
 
@@ -1820,7 +1843,7 @@ export function renderTinderView() {
       import('./completion-modal.js').then(({ openCompletionModal }) => {
         openCompletionModal(completionTask, activeMoodId, () => {
           recordTempoEvidence();
-          rebuildDeckAfterCompletion(completedId);
+          rebuildDeckAfterAction(completedId);
           openHorizonForTask(completedId, { reason: 'completed' });
         });
       });
@@ -1846,7 +1869,7 @@ export function renderTinderView() {
         if (getTimerForTask(leaf.id)) stopTimer(leaf.id);
         await completeSingleTask(leaf, activeMoodId);
         recordTempoEvidence();
-        rebuildDeckAfterCompletion(completedId);
+        rebuildDeckAfterAction(completedId);
       } catch (err) {
         console.error('Не удалось выполнить одноразовую задачу', err);
         alert(isQuotaError(err)
@@ -1875,7 +1898,7 @@ export function renderTinderView() {
                   ? 24 * 60
                   : undefined)
             );
-            openHorizonForTask(leaf.id, { reason, defaultMinutes });
+            openHorizonForTask(leaf.id, { reason, defaultMinutes, rebuildOnSave: true });
           },
           onHideForMood: () => {
             hideTaskForMood(activeMoodId, leaf.id);
@@ -2014,11 +2037,41 @@ export function renderTinderView() {
       });
     });
 
-    // ===== Живой кулдаун / квота =====
-    // Таймер, прозрачность и полоса прогресса обновляются каждую секунду,
-    // порядок колоды — раз в минуту, чтобы карточка не прыгала под пальцем.
+    // ===== Живое восстановление =====
+    // Таймер, прозрачность и радиальный прогресс обновляются каждую секунду.
     let wasCooling = isCooling;
     let wasBonus = isBonus;
+
+    const applyRadial = (ratio, nextAt, remainingMs, restoreLabel, countdownLabel) => {
+      const shade = main.querySelector('#tinder-cooldown-shade');
+      if (shade) shade.style.background = cooldownShadeBackground(ratio);
+
+      const hand = main.querySelector('#tinder-cooldown-hand');
+      if (hand) {
+        hand.style.display = 'block';
+        hand.style.transform = `rotate(${cooldownSweepDegrees(ratio)}deg)`;
+      }
+
+      const block = main.querySelector('#tinder-cooldown');
+      if (block) block.style.display = 'flex';
+
+      const restore = main.querySelector('#tinder-restore-at');
+      if (restore) {
+        restore.textContent = nextAt
+          ? `${restoreLabel} ${formatShortDateTime(nextAt)}`
+          : '';
+      }
+
+      const percent = main.querySelector('#tinder-cooldown-percent');
+      if (percent) percent.textContent = `${cooldownPercent(ratio)}%`;
+
+      const countdown = main.querySelector('#tinder-countdown');
+      if (countdown) {
+        countdown.textContent = remainingMs > 0
+          ? `${countdownLabel} ${formatCountdown(remainingMs)}`
+          : 'сейчас';
+      }
+    };
 
     const updateRecoveryVisuals = () => {
       const current = leaves[currentIndex];
@@ -2071,6 +2124,24 @@ export function renderTinderView() {
         } else {
           weightEl.textContent = '';
         }
+      }
+
+      if (recovery && recovery.multiplier < 1) {
+        applyRadial(
+          recovery.multiplier,
+          recovery.fullWeightAt,
+          recovery.remainingMs,
+          'восстановится',
+          'до восстановления'
+        );
+      } else if (deferral && deferral.mode === 'time' && deferral.remainingMs > 0) {
+        applyRadial(
+          deferral.multiplier,
+          deferral.until,
+          deferral.remainingMs,
+          'вернётся',
+          'через'
+        );
       }
     };
 

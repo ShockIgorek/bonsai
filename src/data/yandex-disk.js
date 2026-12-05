@@ -183,17 +183,36 @@ export async function downloadLatestBackup(token, onProgress) {
     throw new Error('На Диске нет файла latest.json');
   }
 
-  const xhr = await transferWithProgress({
-    method: 'GET',
-    url: info.href,
-    onProgress
-  });
+  let xhr;
+  try {
+    xhr = await transferWithProgress({
+      method: 'GET',
+      url: info.href,
+      onProgress
+    });
+  } catch (err) {
+    const error = new Error(err.message || 'Ошибка сети');
+    error.downloadUrl = info.href;
+    throw error;
+  }
 
   try {
     return JSON.parse(xhr.responseText);
   } catch (err) {
     throw new Error('Файл latest.json повреждён');
   }
+}
+
+export async function getLatestBackupDownloadUrl(token = getYandexToken()) {
+  if (!token) return null;
+
+  const path = `${BACKUPS_FOLDER}/latest.json`;
+  const info = await apiRequest(
+    token,
+    `/resources/download?path=${encodeURIComponent(path)}`
+  );
+
+  return info && info.href ? info.href : null;
 }
 
 export async function uploadBackup(token, backup, onProgress) {

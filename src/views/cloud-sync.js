@@ -32,6 +32,7 @@ function showProgress(title) {
         <div id="cloud-sync-progress" class="cloud-sync-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
           <div id="cloud-sync-progress-fill" class="cloud-sync-progress-fill"></div>
         </div>
+        <div id="cloud-sync-action" style="display: none; margin-top: 12px;"></div>
       </div>
     </div>
   `;
@@ -41,6 +42,7 @@ function showProgress(title) {
   const progressEl = overlay.querySelector('#cloud-sync-progress');
   const fillEl = overlay.querySelector('#cloud-sync-progress-fill');
   const percentEl = overlay.querySelector('#cloud-sync-percent');
+  const actionEl = overlay.querySelector('#cloud-sync-action');
   const close = () => overlay.remove();
 
   function setProgress(value) {
@@ -70,6 +72,19 @@ function showProgress(title) {
       statusEl.textContent = text;
     },
     setProgress,
+    setAction(label, handler) {
+      actionEl.innerHTML = '';
+      actionEl.style.display = label ? 'block' : 'none';
+      if (!label) return;
+      const button = document.createElement('button');
+      button.className = 'btn-save';
+      button.type = 'button';
+      button.textContent = label;
+      button.style.background = 'var(--accent)';
+      button.style.color = 'var(--bg-main)';
+      button.addEventListener('click', handler);
+      actionEl.appendChild(button);
+    },
     close
   };
 }
@@ -177,6 +192,16 @@ export async function downloadDatabaseFromDisk(options = {}) {
     window.setTimeout(() => window.location.reload(), 700);
   } catch (err) {
     console.error('Не удалось загрузить базу с Диска', err);
+    if (err.downloadUrl) {
+      progress.setText(
+        'Браузер не даёт прочитать файл с Диска напрямую (CORS). ' +
+        'Скачай его и импортируй через «Импорт полного бэкапа».'
+      );
+      progress.setAction('Скачать файл', () => {
+        window.open(err.downloadUrl, '_blank', 'noopener');
+      });
+      return;
+    }
     progress.setText(`Ошибка: ${err.message}`);
   }
 }

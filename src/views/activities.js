@@ -1,5 +1,5 @@
 import {
-  getActivities,
+  getVisibleActivities,
   getActiveActivity,
   getActivityMood,
   getActivityTheme,
@@ -29,7 +29,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
   const main = document.getElementById('main-content');
   if (!main) return;
 
-  const activities = getActivities();
+  const activities = getVisibleActivities();
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
   const nav = buildNavIndex(getTasksTree());
@@ -122,7 +122,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
       const button = event.target.closest('[data-activity-settings]');
       if (!button) return;
       event.stopPropagation();
-      const activity = getActivities().find(item => item.id === button.dataset.activitySettings);
+      const activity = getVisibleActivities().find(item => item.id === button.dataset.activitySettings);
       if (!activity) return;
       openActivitySettings(activity, () => renderActivitiesScreen({ startup }));
     });

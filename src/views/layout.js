@@ -1,5 +1,5 @@
 import {
-  getActivities,
+  getVisibleActivities,
   getActiveActivity,
   getActivityMood,
   getActivityTheme,
@@ -46,7 +46,7 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   }
 
   // Текущий режим (для подсветки таб-бара)
-  const activities = getActivities();
+  const activities = getVisibleActivities();
   const activeActivity = getActiveActivity();
   const isTraining = Boolean(activeActivity && activeActivity.type === 'training');
   const trainingModes = ['workout', 'exercises', 'stats'];
@@ -149,7 +149,7 @@ function mountDesktopMoodSidebar(app) {
   const sidebar = app.querySelector('#desktop-mood-sidebar');
   if (!sidebar) return;
 
-  const activities = getActivities();
+  const activities = getVisibleActivities();
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
   const nav = buildNavIndex(getTasksTree());

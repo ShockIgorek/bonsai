@@ -109,10 +109,29 @@ export function getActivities() {
   return migrate().map(normalizeActivity);
 }
 
+/**
+ * Тренировка скрыта из интерфейса, но её данные и код остаются.
+ * Вернуть можно, убрав фильтр ниже.
+ */
+export function isActivityHidden(activity) {
+  return !!(activity && (activity.hidden || activity.type === 'training'));
+}
+
+export function getVisibleActivities() {
+  const all = getActivities();
+  const visible = all.filter(activity => !isActivityHidden(activity));
+  return visible.length ? visible : all.slice(0, 1);
+}
+
 export function getActiveActivity() {
   const activities = getActivities();
+  const visible = getVisibleActivities();
   const id = localStorage.getItem(ACTIVE_ACTIVITY_KEY) || DEFAULT_ACTIVITY_ID;
-  const activity = activities.find(item => item.id === id) || activities[0];
+  const activity = visible.find(item => item.id === id) || visible[0] || activities[0];
+
+  if (activity && activity.id !== id) {
+    localStorage.setItem(ACTIVE_ACTIVITY_KEY, activity.id);
+  }
 
   if (activity && activity.type === 'routine' && activity.moodId) {
     localStorage.setItem('bonsai-active-mood', activity.moodId);
@@ -150,7 +169,7 @@ export function updateActivity(id, patch) {
 
 export function setActiveActivity(id) {
   const activity = getActivityById(id);
-  if (!activity) return null;
+  if (!activity || isActivityHidden(activity)) return null;
 
   localStorage.setItem(ACTIVE_ACTIVITY_KEY, activity.id);
   if (activity.type === 'routine') {

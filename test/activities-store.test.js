@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getActivities,
+  getVisibleActivities,
   getActiveActivity,
   getActivityMood,
   setActiveActivity
@@ -53,10 +54,12 @@ test('activity mood keeps default priorities and sorting', () => {
   assert.equal(mood.sorting.weights.importance, 0.6);
 });
 
-test('switching activities persists the choice', () => {
+test('скрытая тренировка не показывается и не выбирается', () => {
   seed();
-  assert.equal(setActiveActivity('training').id, 'training');
-  assert.equal(getActiveActivity().id, 'training');
+
+  assert.deepEqual(getVisibleActivities().map(item => item.id), ['dela']);
+  assert.equal(setActiveActivity('training'), null);
+  assert.equal(getActiveActivity().id, 'dela');
   assert.equal(setActiveActivity('dela').id, 'dela');
   assert.equal(getActiveActivity().id, 'dela');
 });
@@ -77,11 +80,11 @@ test('existing activities get the training theme upgrade once', () => {
 });
 
 
-test('switching activities switches and restores themes', () => {
+test('переключение на скрытую тренировку не меняет тему', () => {
   seed();
-  setActiveActivity('training');
-  assert.equal(localStorage.getItem('bonsai-theme'), 'training');
 
   setActiveActivity('dela');
+  assert.equal(localStorage.getItem('bonsai-theme'), 'bonsai');
+  assert.equal(setActiveActivity('training'), null);
   assert.equal(localStorage.getItem('bonsai-theme'), 'bonsai');
 });

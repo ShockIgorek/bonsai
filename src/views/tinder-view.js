@@ -473,7 +473,6 @@ style.textContent = `
     text-overflow: ellipsis;
   }
   .tinder-connection-badge strong { color: var(--accent); }
-}
   .tinder-stage {
     position: relative;
     width: 100%;

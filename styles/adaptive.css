@@ -202,6 +202,16 @@
     padding-left: 280px;
   }
 
+  .layout.is-tinder-focus .desktop-mood-sidebar,
+  .layout.is-tinder-focus .tab-bar {
+    display: none;
+  }
+
+  .layout.is-tinder-focus .main-content {
+    padding-left: 0;
+    padding-bottom: 0;
+  }
+
   .tab-bar {
     left: calc(50% + 140px);
   }

@@ -63,14 +63,22 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   window.__lastTabKind = tabKind;
   const tabSwap = previousTabKind && previousTabKind !== tabKind;
   const activeActivityName = activeActivity ? activeActivity.name : 'Bonsai';
+  const isDesktop = typeof window.matchMedia === 'function'
+    && window.matchMedia('(min-width: 1000px)').matches;
+  const isTinderFocus = isDesktop && currentMode === 'tinder' && !isTraining;
 
   app.innerHTML = `
-    <div class="layout">
+    <div class="layout ${isTinderFocus ? 'is-tinder-focus' : ''}">
       ${showHeader ? `
       <header class="header">
         <button class="burger-menu" aria-label="Меню">☰</button>
         <span class="desktop-brand">Bonsai</span>
         <button class="logo-btn" style="background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 700; color: var(--text-main); margin-left: 8px; padding: 8px 16px; font-family: inherit; flex: 1; text-align: left; transition: border-color 0.2s;">${activeActivityName}</button>
+        ${isTinderFocus ? `
+          <button id="focus-toggle" class="focus-toggle" type="button" title="Показать панели" aria-label="Показать панели">
+            ${ICONS.sliders}
+          </button>
+        ` : ''}
         <button id="global-timer" class="global-timer" type="button" aria-label="Активный таймер">
           ${ICONS.timer}
           <span id="global-timer-value">0:00</span>
@@ -100,6 +108,17 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
 
   mountGlobalTimer(app);
   mountDesktopMoodSidebar(app);
+
+  // Полный экран Тиндера: панели скрыты, кнопка в шапке возвращает их.
+  app.querySelector('#focus-toggle')?.addEventListener('click', (event) => {
+    const layout = app.querySelector('.layout');
+    if (!layout) return;
+    const focused = layout.classList.toggle('is-tinder-focus');
+    const button = event.currentTarget;
+    const title = focused ? 'Показать панели' : 'Скрыть панели';
+    button.title = title;
+    button.setAttribute('aria-label', title);
+  });
 
   // Обработчик бургер-меню (открывает меню импорта/экспорта)
   app.querySelector('.burger-menu')?.addEventListener('click', () => {

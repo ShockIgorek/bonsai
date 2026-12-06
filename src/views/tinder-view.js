@@ -487,6 +487,7 @@ style.textContent = `
     width: 100%;
     max-width: 620px;
     height: 100%;
+    overflow: hidden;
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
@@ -1235,8 +1236,8 @@ export function renderTinderView() {
               <div class="tinder-task-stats">
                 ${averageActualMinutes !== null ? `<span>среднее ${formatTaskDuration({ estimated: averageActualMinutes })}</span>` : ''}
                 ${difficultyLabel ? `<span>сложность: ${difficultyLabel}</span>` : ''}
+                ${path ? `<span class="tinder-task-stats-path" title="${escapeHtml(path)}">${escapeHtml(path)}</span>` : ''}
               </div>
-              <div style="font-size: 13px; line-height: 1.3; min-height: 1.3em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;">${path}</div>
               ${leaf.desc ? `
                 <div class="tinder-desc-line">
                   <button id="tinder-desc-open" class="tinder-desc-open" type="button" aria-label="Открыть описание" title="Открыть описание">

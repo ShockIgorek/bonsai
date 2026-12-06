@@ -244,10 +244,43 @@ iframe[id*="netlify"] {
 /* Средние показатели на карточке Тиндера */
 .tinder-task-stats {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   font-size: 11px;
   line-height: 1.3;
   color: var(--text-secondary);
+  min-width: 0;
+}
+
+.tinder-task-stats-path {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+@media (max-width: 999px) {
+  .tinder-task-stats {
+    gap: 8px;
+    font-size: 10px;
+    margin-bottom: 2px;
+  }
+}
+
+@media (max-width: 999px) {
+  /* На телефоне карточка должна вмещать текст над таб-баром */
+  .tinder-title {
+    min-height: 1.15em !important;
+  }
+
+  #tinder-text .tinder-meta {
+    margin-bottom: 4px !important;
+  }
+
+  #tinder-text .tinder-task-status {
+    margin-bottom: 2px;
+  }
 }

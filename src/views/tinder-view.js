@@ -1814,7 +1814,6 @@ export function renderTinderView() {
           taskName: leaf.name,
           canHideForMood: activeMoodId !== 'default',
           onSelect: (reason) => {
-            appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
             const defaultMinutes = (
               reason === 'too_long' || reason === 'too_hard'
                 ? 6 * 60
@@ -1825,7 +1824,10 @@ export function renderTinderView() {
             openHorizonForTask(leaf.id, {
               reason,
               defaultMinutes,
-              onSaved: () => rebuildDeckAfterAction(leaf.id)
+              onSaved: () => {
+                appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
+                rebuildDeckAfterAction(leaf.id);
+              }
             });
           },
           onHideForMood: () => {

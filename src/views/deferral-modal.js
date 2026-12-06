@@ -40,6 +40,7 @@ export function openDeferralModal(options = {}) {
   let mode = options.mode === 'tasks' ? 'tasks' : 'time';
   let minutes = defaultMinutes;
   let tasks = defaultTasks;
+  let hasChosen = false;
   let timeKind = options.timeKind === 'day' ? 'day' : 'custom';
   let dayOffset = Number.isFinite(Number(options.dayOffset)) ? Number(options.dayOffset) : null;
   const now = Date.now();
@@ -134,9 +135,11 @@ export function openDeferralModal(options = {}) {
         ` : ''}
       </div>
 
-      <div class="modal-footer completion-footer">
-        <button class="btn-save completion-cancel" type="button" data-action="close">Отмена</button>
-        <button class="btn-save completion-submit" type="button" data-action="save">Показать позже</button>
+      <div class="modal-footer completion-footer" style="flex-direction: column; gap: 8px;">
+        <button class="btn-save completion-submit" type="button" data-action="save" disabled>Показать позже</button>
+        <div id="deferral-choice-hint" style="font-size:11px; line-height:1.35; color:var(--text-muted); text-align:center;">
+          Выбери срок или измени значение, чтобы сохранить.
+        </div>
       </div>
     </div>
   `;
@@ -149,6 +152,8 @@ export function openDeferralModal(options = {}) {
   const timeUnit = overlay.querySelector('#deferral-time-unit');
   const taskNumber = overlay.querySelector('#deferral-task-number');
   const preview = overlay.querySelector('#deferral-preview');
+  const saveBtn = overlay.querySelector('[data-action="save"]');
+  const choiceHint = overlay.querySelector('#deferral-choice-hint');
 
   function readTimeFromInputs() {
     const value = toMinutes(timeNumber.value, timeUnit.value);
@@ -161,7 +166,13 @@ export function openDeferralModal(options = {}) {
     timeUnit.value = parts.unit;
   }
 
+  function refreshSave() {
+    saveBtn.disabled = !hasChosen;
+    if (choiceHint) choiceHint.style.opacity = hasChosen ? '0.55' : '1';
+  }
+
   function refresh() {
+    refreshSave();
     timeBlock.style.display = mode === 'time' ? 'flex' : 'none';
     taskBlock.style.display = mode === 'tasks' ? 'flex' : 'none';
     overlay.querySelectorAll('[data-mode]').forEach(button => {
@@ -189,25 +200,32 @@ export function openDeferralModal(options = {}) {
   overlay.querySelectorAll('[data-mode]').forEach(button => {
     button.addEventListener('click', () => {
       mode = button.dataset.mode;
+      hasChosen = true;
       refresh();
     });
   });
 
   timeNumber.addEventListener('input', () => {
+    hasChosen = true;
     timeKind = 'custom';
     dayOffset = null;
     refresh();
   });
   timeUnit.addEventListener('change', () => {
+    hasChosen = true;
     timeKind = 'custom';
     dayOffset = null;
     readTimeFromInputs();
     refresh();
   });
-  taskNumber.addEventListener('input', refresh);
+  taskNumber.addEventListener('input', () => {
+    hasChosen = true;
+    refresh();
+  });
 
   overlay.querySelectorAll('[data-step-time]').forEach(button => {
     button.addEventListener('click', () => {
+      hasChosen = true;
       const currentValue = Math.max(1, Math.round(Number(timeNumber.value) || 1));
       const nextValue = clamp(currentValue + Number(button.dataset.stepTime), 1, 3650 * 31);
       timeNumber.value = String(nextValue);
@@ -220,6 +238,7 @@ export function openDeferralModal(options = {}) {
 
   overlay.querySelectorAll('[data-time-preset]').forEach(button => {
     button.addEventListener('click', () => {
+      hasChosen = true;
       minutes = Math.max(1, Number(button.dataset.timePreset) || defaultMinutes);
       timeKind = button.dataset.dayOffset === undefined ? 'custom' : 'day';
       dayOffset = button.dataset.dayOffset === undefined ? null : Number(button.dataset.dayOffset);
@@ -231,6 +250,7 @@ export function openDeferralModal(options = {}) {
 
   overlay.querySelectorAll('[data-step-tasks]').forEach(button => {
     button.addEventListener('click', () => {
+      hasChosen = true;
       tasks = clamp(tasks + Number(button.dataset.stepTasks), 1, 500);
       taskNumber.value = String(tasks);
       refresh();
@@ -238,19 +258,27 @@ export function openDeferralModal(options = {}) {
   });
 
   overlay.querySelector('[data-average-tasks]')?.addEventListener('click', (event) => {
+    hasChosen = true;
     tasks = Math.max(1, Number(event.currentTarget.dataset.averageTasks) || defaultTasks);
     taskNumber.value = String(tasks);
     refresh();
   });
 
+  const requestClose = () => {
+    const ok = window.confirm(
+      'Закрыть без выбора срока?\n\nЗадача получит стандартное восстановление.'
+    );
+    if (ok) close();
+  };
+
   overlay.querySelectorAll('[data-action="close"]').forEach(button => {
-    button.addEventListener('click', close);
+    button.addEventListener('click', requestClose);
   });
-  overlay.addEventListener('click', event => {
-    if (event.target === overlay) close();
-  });
+  // Клик по фону больше не закрывает окно: срок восстановления
+  // нужно выбрать осознанно, а не случайным тапом.
 
   overlay.querySelector('[data-action="save"]').addEventListener('click', () => {
+    if (!hasChosen) return;
     if (mode === 'time') readTimeFromInputs();
     if (mode === 'tasks') tasks = Math.max(1, Math.round(Number(taskNumber.value) || tasks));
     close();

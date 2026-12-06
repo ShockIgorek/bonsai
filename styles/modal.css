@@ -1693,3 +1693,8 @@
   line-height: 1.4;
   color: var(--text-muted);
 }
+
+.completion-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

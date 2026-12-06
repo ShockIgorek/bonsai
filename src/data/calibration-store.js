@@ -1,5 +1,5 @@
 const SESSIONS_KEY = 'bonsai-calibration-sessions';
-const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
+const DIMENSIONS = ['importance', 'time', 'difficulty'];
 const SESSION_VERSION = 2;
 
 function readAll() {

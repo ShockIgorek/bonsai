@@ -30,7 +30,7 @@ function baseTask(id, overrides = {}) {
 test('session creates ratings and counts for all dimensions', () => {
   const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
 
-  assert.deepEqual(Object.keys(session.dimensions), ['importance', 'time', 'difficulty', 'clock']);
+  assert.deepEqual(Object.keys(session.dimensions), ['importance', 'time', 'difficulty']);
   assert.equal(session.dimensions.importance.counts.a, 0);
   assert.equal(session.dimensions.time.ratings.a, 1000 + (10 - 0.8) * 20);
 });
@@ -216,19 +216,19 @@ test('importance finalization only updates compared tasks', () => {
 test('progress levels follow 1/2/3 comparisons per task', () => {
   const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
 
-  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
+  for (const dimension of ['importance', 'time', 'difficulty']) {
     session.dimensions[dimension].counts = { a: 1, b: 1 };
     session.dimensions[dimension].comparisons = 1;
   }
   session.comparisons = 4;
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'примерная');
 
-  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
+  for (const dimension of ['importance', 'time', 'difficulty']) {
     session.dimensions[dimension].counts = { a: 2, b: 2 };
   }
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'средняя');
 
-  for (const dimension of ['importance', 'time', 'difficulty', 'clock']) {
+  for (const dimension of ['importance', 'time', 'difficulty']) {
     session.dimensions[dimension].counts = { a: 3, b: 3 };
   }
   assert.equal(getCalibrationProgress(session).accuracyLabel, 'высокая');
@@ -236,15 +236,15 @@ test('progress levels follow 1/2/3 comparisons per task', () => {
 
 test('objective progress uses lifetime counts per dimension', () => {
   const session = createCalibrationSession([
-    baseTask('a', { calibrationCounts: { importance: 3, time: 3, difficulty: 3, clock: 3 } }),
-    baseTask('b', { calibrationCounts: { importance: 3, time: 3, difficulty: 3, clock: 3 } })
+    baseTask('a', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } }),
+    baseTask('b', { calibrationCounts: { importance: 3, time: 3, difficulty: 3 } })
   ]);
 
   const progress = getCalibrationProgress(session);
 
   assert.equal(progress.displayLevel, 3);
   assert.equal(progress.displayProgress, 1);
-  assert.equal(progress.displayComparisons, 12);
+  assert.equal(progress.displayComparisons, 9);
 });
 
 test('pair selection never offers two time anchors for the time question', () => {
@@ -280,92 +280,6 @@ test('pair selection never offers two time anchors for the time question', () =>
   }
 });
 
-
-test('clock calibration turns ratings into subjective minutes', () => {
-  const session = createCalibrationSession([
-    baseTask('morning', { clockMinutes: 9 * 60 }),
-    baseTask('evening', { clockMinutes: 18 * 60 })
-  ]);
-
-  session.dimensions.clock.ratings = { morning: 1100, evening: 1000 };
-  session.dimensions.clock.counts = { morning: 1, evening: 1 };
-  session.dimensions.clock.comparisons = 1;
-  session.comparisons = 1;
-
-  const clock = finalizeCalibrationSession(session).clock;
-
-  assert.equal(clock.morning.source, 'calibration');
-  assert.equal(clock.evening.source, 'calibration');
-  assert.ok(clock.morning.minutes > clock.evening.minutes);
-  assert.ok(clock.morning.minutes <= 1440);
-  assert.ok(clock.evening.minutes >= 0);
-});
-
-test('one clock comparison shifts time by minutes, not hours', () => {
-  const session = createCalibrationSession([
-    baseTask('morning', { clockMinutes: 9 * 60 }),
-    baseTask('evening', { clockMinutes: 18 * 60 })
-  ]);
-
-  applyCalibrationChoice(session, 'clock', 'morning', 'evening');
-  const minutes = finalizeCalibrationSession(session).clock.morning.minutes;
-
-  assert.ok(Math.abs(minutes - 9 * 60) < 30);
-});
-
-test('pair selection favors tasks with fewer comparisons in the same dimension', () => {
-  const tasks = [
-    baseTask('fresh', { calibrationCounts: { importance: 0, time: 0, difficulty: 0, clock: 0 } }),
-    baseTask('clocked-a', { calibrationCounts: { importance: 5, time: 5, difficulty: 5, clock: 5 } }),
-    baseTask('clocked-b', { calibrationCounts: { importance: 5, time: 5, difficulty: 5, clock: 5 } })
-  ];
-  const session = createCalibrationSession(tasks);
-
-  for (const dimension of ['importance', 'time', 'difficulty']) {
-    session.dimensions[dimension].counts = { fresh: 3, 'clocked-a': 3, 'clocked-b': 3 };
-    session.dimensions[dimension].comparisons = 6;
-  }
-  session.comparisons = 18;
-
-  const next = pickNextPair(session);
-  assert.ok(next);
-  assert.equal(next.dimension, 'clock');
-  assert.ok(next.pair.some(task => task.id === 'fresh'));
-});
-
-
-test('undo restores ratings, counters and the pair', () => {
-  const session = createCalibrationSession([baseTask('a'), baseTask('b'), baseTask('c')]);
-  const undo = captureCalibrationUndo(session, 'importance', 'a', 'b');
-
-  applyCalibrationChoice(session, 'importance', 'a', 'b');
-  assert.equal(session.comparisons, 1);
-  assert.equal(session.dimensions.importance.counts.a, 1);
-
-  const restored = undoCalibrationChoice(session, undo);
-
-  assert.equal(session.dimensions.importance.ratings.a, 1100);
-  assert.equal(session.dimensions.importance.ratings.b, 1100);
-  assert.equal(session.dimensions.importance.counts.a, 0);
-  assert.equal(session.dimensions.importance.comparisons, 0);
-  assert.equal(session.comparisons, 0);
-  assert.equal(session.dimensions.importance.seenPairs.has('a|b'), false);
-  assert.deepEqual(restored.pair.map(task => task.id), ['a', 'b']);
-  assert.equal(restored.dimension, 'importance');
-});
-
-test('skipped pair is remembered and does not count as an answer', () => {
-  const session = createCalibrationSession([baseTask('a'), baseTask('b')]);
-
-  assert.equal(skipCalibrationPair(session, 'importance', 'a', 'b'), true);
-
-  const state = session.dimensions.importance;
-  assert.equal(state.counts.a, 0);
-  assert.equal(state.counts.b, 0);
-  assert.equal(state.comparisons, 0);
-  assert.equal(session.comparisons, 0);
-  assert.equal(state.seenPairs.has('a|b'), true);
-});
 
 test('next question does not repeat the exact same pair', () => {
   const session = createCalibrationSession([

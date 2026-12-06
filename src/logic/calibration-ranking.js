@@ -2,15 +2,13 @@
 // Elo-рейтинги живут только внутри сессии, а задачи с фактическими
 // замерами являются неподвижными якорями.
 
-export const DIMENSIONS = ['importance', 'time', 'difficulty', 'clock'];
+export const DIMENSIONS = ['importance', 'time', 'difficulty'];
 export const TEST_START_RATING = 1000;
 export const TEST_K_MAX = 32;
 export const TEST_K_MIN = 8;
 export const MAX_ACCURACY_LEVEL = 3;
 
 const POINTS_PER_RATING = 20;
-const CLOCK_RATING_PER_MINUTE = 5;
-const MINUTES_PER_RATING = 1 / CLOCK_RATING_PER_MINUTE;
 
 function clamp(value, min = 0, max = 10) {
   const number = Number(value);
@@ -53,12 +51,6 @@ function initialRating(task, dimension) {
 
   if (dimension === 'difficulty') {
     return TEST_START_RATING + clamp(task.difficulty) * 20;
-  }
-
-  if (dimension === 'clock') {
-    const minutes = Number(task.clockMinutes);
-    const value = Number.isFinite(minutes) ? minutes : 720;
-    return TEST_START_RATING + (value - 720) * CLOCK_RATING_PER_MINUTE;
   }
 
   return TEST_START_RATING + clamp(task.values && task.values.importance) * 20;
@@ -720,39 +712,12 @@ function buildDifficultyResult(session) {
   return result;
 }
 
-function buildClockResult(session) {
-  const state = dimensionState(session, 'clock');
-  if (!state || state.comparisons === 0) return null;
-
-  const result = {};
-  for (const task of session.tasks) {
-    if (isAnchor(task, 'clock')) {
-      result[task.id] = {
-        minutes: Math.round(Number(task.clockMinutes) || 720),
-        source: 'fact',
-        comparisons: 0
-      };
-      continue;
-    }
-
-    if ((state.counts[task.id] || 0) === 0) continue;
-
-    const minutes = 720 + (state.ratings[task.id] - TEST_START_RATING) * MINUTES_PER_RATING;
-    result[task.id] = {
-      minutes: Math.round(clamp(minutes, 0, 1440)),
-      source: 'calibration',
-      comparisons: state.counts[task.id] || 0
-    };
-  }
-  return result;
-}
 
 export function finalizeCalibrationSession(session) {
   return {
     importance: buildImportanceResult(session),
     time: buildTimeResult(session),
     difficulty: buildDifficultyResult(session),
-    clock: buildClockResult(session),
     progress: getCalibrationProgress(session)
   };
 }

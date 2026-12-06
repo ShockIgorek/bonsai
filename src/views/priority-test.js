@@ -30,14 +30,8 @@ import { ICONS } from '../utils/icons.js';
 const QUESTION_HTML = {
   importance: 'Какая задача <strong>важнее</strong>?',
   time: 'Какую задачу выполнишь <strong>быстрее</strong>?',
-  difficulty: 'Какая задача <strong>сложнее</strong>?',
-  clock: 'Какую задачу выполнишь <strong>раньше</strong>?'
+  difficulty: 'Какая задача <strong>сложнее</strong>?'
 };
-
-function formatClock(minutes) {
-  const value = ((Math.round(Number(minutes) || 0) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
-}
 
 function renderChoice(task, dimension, side = '') {
   return `
@@ -89,36 +83,6 @@ async function saveCalibration(mood, result) {
 
       node.difficulty = info.value;
       node.difficultyCalibrated = true;
-      treeChanged = true;
-    }
-  }
-
-  if (result.clock) {
-    const now = Date.now();
-
-    for (const [taskId, info] of Object.entries(result.clock)) {
-      if (info.source === 'fact') continue;
-      if (!Number.isFinite(Number(info.minutes))) continue;
-
-      const node = findNodeById(tree, taskId);
-      if (!node) continue;
-
-      const existing = Array.isArray(node.timeProfileSubjective)
-        ? node.timeProfileSubjective
-        : [];
-      const otherMood = existing.filter(point => point && point.moodId && point.moodId !== mood.id);
-      const moodPoints = existing
-        .filter(point => !point || !point.moodId || point.moodId === mood.id)
-        .map(point => (point ? { ...point, moodId: mood.id } : point));
-      const count = Math.max(1, Math.min(10, Number(info.comparisons) || 1));
-      const fresh = Array.from({ length: count }, () => ({
-        minutes: Math.round(Math.max(0, Math.min(1440, Number(info.minutes)))),
-        moodId: mood.id,
-        at: now,
-        weight: 1
-      }));
-
-      node.timeProfileSubjective = [...otherMood, ...[...moodPoints, ...fresh].slice(-10)];
       treeChanged = true;
     }
   }

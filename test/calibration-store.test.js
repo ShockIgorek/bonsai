@@ -32,7 +32,7 @@ function task(id, overrides = {}) {
     timeScore: 5,
     difficulty: 5,
     calibrationCount: 0,
-    calibrationCounts: { importance: 0, time: 0, difficulty: 0, clock: 0 },
+    calibrationCounts: { importance: 0, time: 0, difficulty: 0 },
     ...overrides
   };
 }
@@ -62,8 +62,8 @@ test('objective progress survives save and restore', () => {
   installMemoryStorage();
 
   const tasks = [
-    task('a', { calibrationCounts: { importance: 2, time: 2, difficulty: 2, clock: 2 } }),
-    task('b', { calibrationCounts: { importance: 2, time: 2, difficulty: 2, clock: 2 } })
+    task('a', { calibrationCounts: { importance: 2, time: 2, difficulty: 2 } }),
+    task('b', { calibrationCounts: { importance: 2, time: 2, difficulty: 2 } })
   ];
   const session = createCalibrationSession(tasks);
   const before = getCalibrationProgress(session);
@@ -155,29 +155,11 @@ test('lifetime calibration counts accumulate by dimension', () => {
   assert.equal(getCalibrationCount('b'), 1);
 
   const dimensions = getAllCalibrationCountsByDimension();
-  assert.deepEqual(dimensions.a, { importance: 1, time: 1, difficulty: 0, clock: 0 });
-  assert.deepEqual(dimensions.b, { importance: 1, time: 0, difficulty: 0, clock: 0 });
+  assert.deepEqual(dimensions.a, { importance: 1, time: 1, difficulty: 0 });
+  assert.deepEqual(dimensions.b, { importance: 1, time: 0, difficulty: 0 });
 
   // Старый числовой формат распределяется по трём измерениям.
-  assert.deepEqual(dimensions.old, { importance: 1, time: 1, difficulty: 1, clock: 0 });
-});
-
-
-test('clock progress and last pair survive save and restore', () => {
-  installMemoryStorage();
-
-  const tasks = [task('a'), task('b')];
-  const session = createCalibrationSession(tasks);
-  applyCalibrationChoice(session, 'clock', 'a', 'b');
-  saveCalibrationSession('default', session);
-
-  const saved = loadCalibrationSession('default');
-  assert.equal(saved.dimensions.clock.comparisons, 1);
-  assert.deepEqual(saved.lastPairIds, ['a', 'b']);
-
-  const restored = restoreCalibrationSession(saved, tasks);
-  assert.equal(restored.dimensions.clock.comparisons, 1);
-  assert.deepEqual(restored.lastPairIds, ['a', 'b']);
+  assert.deepEqual(dimensions.old, { importance: 1, time: 1, difficulty: 1 });
 });
 
 

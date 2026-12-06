@@ -85,8 +85,7 @@ export function getMoodTasks(moodId) {
       calibrationCounts: calibrationCountsByDimension[node.id] || {
         importance: 0,
         time: 0,
-        difficulty: 0,
-        clock: 0
+        difficulty: 0
       },
       timeMinutes,
       timeScore: Number.isFinite(node.timeScore) ? node.timeScore : 5,
@@ -97,8 +96,7 @@ export function getMoodTasks(moodId) {
       difficultyCalibrated: !!node.difficultyCalibrated,
       anchors: {
         time: actualMinutes !== null,
-        difficulty: difficultyRatings.length > 0,
-        clock: objectiveClockCount >= 10
+        difficulty: difficultyRatings.length > 0
       },
       values: {
         importance: resolver.resolve(node.id),

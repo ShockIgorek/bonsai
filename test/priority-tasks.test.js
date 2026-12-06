@@ -131,5 +131,4 @@ test('ten objective completions make a clock anchor with median time', () => {
   assert.equal(task.clockAnchor, true);
   assert.equal(task.clockCount, 10);
   assert.equal(task.clockMinutes, 9 * 60 + 30);
-  assert.equal(task.anchors.clock, true);
 });

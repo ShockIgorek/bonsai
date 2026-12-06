@@ -15,3 +15,19 @@ export function difficultyLevel(value) {
 
   return DIFFICULTY_LEVELS.find(level => Math.abs(level.value - number) < 0.01) || null;
 }
+
+/**
+ * Шесть подписей для средней сложности 0–10.
+ * Три базовых уровня (2.5 / 5 / 8.5) получают «+» и «−» между ними.
+ */
+export function difficultyLabel6(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '';
+
+  if (number <= 2.5) return 'легко';
+  if (number <= 3.75) return 'легко+';
+  if (number <= 5) return 'средне-';
+  if (number <= 6.25) return 'средне+';
+  if (number <= 8) return 'сложно-';
+  return 'сложно';
+}

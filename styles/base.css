@@ -239,3 +239,15 @@ iframe[id*="netlify"] {
 .tinder-counter-total {
   opacity: 0.55;
 }
+
+
+/* Средние показатели на карточке Тиндера */
+.tinder-task-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}

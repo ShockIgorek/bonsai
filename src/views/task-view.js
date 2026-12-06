@@ -17,6 +17,7 @@ import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openDeleteTaskModal } from './task-modal.js';
+import { openHorizonForTask } from './task-horizon.js';
 
 /**
  * Открывает полноэкранный экран деталей задачи.
@@ -197,7 +198,10 @@ export function openTaskView(task, onChanged) {
 
     if (isCyclic) {
       import('./completion-modal.js').then(({ openCompletionModal }) => {
-        openCompletionModal(task, activeMoodId, () => close());
+        openCompletionModal(task, activeMoodId, () => {
+          close();
+          openHorizonForTask(task.id, { reason: 'completed' });
+        });
       });
       return;
     }

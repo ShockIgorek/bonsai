@@ -3,6 +3,7 @@ import { getTasksTree } from '../data/tasks-store.js';
 import { getMoods, isTaskHiddenForMood, hideTaskForMood } from '../data/moods-store.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
+import { openHorizonForTask } from './task-horizon.js';
 import { formatInterval, formatTaskDuration, formatCountdown, formatLastCompleted, formatShortDateTime } from '../utils/format-time.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
@@ -18,14 +19,14 @@ import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logi
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { getActiveActivity } from '../data/activities-store.js';
-import { getRecoveryState, getNaturalGapMinutes, getRecoveryMinutes } from '../logic/recovery.js';
+import { getRecoveryState } from '../logic/recovery.js';
+import { difficultyLabel6 } from '../logic/difficulty.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
   setTimeDeferral,
   setTaskDeferral
 } from '../data/deferral-store.js';
-import { getNaturalCompletionGap } from '../logic/completion-gap.js';
 import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
 import { getActivityHistogram } from '../data/activity-store.js';
 import { appendActivity } from '../data/activity-store.js';
@@ -42,7 +43,6 @@ import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
 import { completeSingleTask, getLog } from '../data/archive-store.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
-import { findNodeById } from '../data/task-tree-utils.js';
 
 // Стили для SVG внутри карточки
 const style = document.createElement('style');
@@ -874,68 +874,6 @@ export function renderTinderView() {
     render();
   }
 
-  function horizonDefaults(task) {
-    const naturalMinutes = getNaturalGapMinutes(task);
-    const naturalTasks = getNaturalCompletionGap(getLog(), task.id);
-    const defaultMinutes = naturalMinutes || getRecoveryMinutes(task);
-    const defaultTasks = naturalTasks || 10;
-    const parts = [];
-
-    if (naturalMinutes) parts.push(`обычно раз в ${formatInterval(naturalMinutes)}`);
-    if (naturalTasks) parts.push(`обычно после ${naturalTasks} задач`);
-    if (!parts.length) parts.push(`по умолчанию ${formatInterval(defaultMinutes)}`);
-
-    return {
-      defaultMinutes,
-      defaultTasks,
-      averageMinutes: naturalMinutes,
-      averageTasks: naturalTasks,
-      averageText: parts.join(' · ')
-    };
-  }
-
-  function openHorizonForTask(taskId, options = {}) {
-    const node = findNodeById(getTasksTree(), taskId);
-    if (!node) return;
-
-    const defaults = horizonDefaults(node);
-    import('./deferral-modal.js').then(({ openDeferralModal }) => {
-      openDeferralModal({
-        task: node,
-        reason: options.reason || 'completed',
-        mode: options.mode,
-        defaultMinutes: options.defaultMinutes || defaults.defaultMinutes,
-        defaultTasks: options.defaultTasks || defaults.defaultTasks,
-        averageMinutes: defaults.averageMinutes,
-        averageTasks: defaults.averageTasks,
-        averageText: defaults.averageText,
-        dayBoundaryMinutes,
-        onSave: choice => {
-          const deferral = choice.mode === 'tasks'
-            ? setTaskDeferral(taskId, {
-              tasks: choice.tasks,
-              reason: choice.reason
-            })
-            : setTimeDeferral(taskId, {
-              minutes: choice.minutes,
-              reason: choice.reason,
-              timeKind: choice.timeKind,
-              dayOffset: choice.dayOffset,
-              boundaryMinutes: dayBoundaryMinutes
-            });
-
-          appendActivity('defer', {
-            id: taskId,
-            mode: choice.mode,
-            reason: choice.reason
-          });
-          if (options.rebuildOnSave) rebuildDeckAfterAction(taskId);
-          else render();
-        }
-      });
-    });
-  }
-
   /**
    * Обновляет порядок колоды раз в минуту, не переключая карточку.
    */
@@ -1039,6 +977,8 @@ export function renderTinderView() {
     const difficultySource = difficultyIsActual ? 'факт' : (difficultyIsCalibrated ? 'калибровка' : 'оценка');
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
+    const averageActualMinutes = getAverageActualMinutes(leaf);
+    const difficultyLabel = difficultyLabel6(difficultyBreakdown.effective);
     const timeSummary = summarizeTimeProfile(timeProfile);
     const cooldownMultiplier = recovery
       ? 1
@@ -1143,14 +1083,14 @@ export function renderTinderView() {
         ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
         : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1291,6 +1231,10 @@ export function renderTinderView() {
                 ${isCyclic && lastCompletedAt ? `
                   <span style="margin-left: auto; font-size: 11px; color: var(--text-muted);" title="Последнее выполнение">последнее ${formatLastCompleted(lastCompletedAt)}</span>
                 ` : ''}
+              </div>
+              <div class="tinder-task-stats">
+                ${averageActualMinutes !== null ? `<span>среднее ${formatTaskDuration({ estimated: averageActualMinutes })}</span>` : ''}
+                ${difficultyLabel ? `<span>сложность: ${difficultyLabel}</span>` : ''}
               </div>
               <div style="font-size: 13px; line-height: 1.3; min-height: 1.3em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;">${path}</div>
               ${leaf.desc ? `
@@ -1659,7 +1603,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1817,7 +1761,13 @@ export function renderTinderView() {
         openCompletionModal(completionTask, activeMoodId, () => {
           recordTempoEvidence();
           rebuildDeckAfterAction(completedId);
-          openHorizonForTask(completedId, { reason: 'completed' });
+          openHorizonForTask(completedId, {
+            reason: 'completed',
+            onSaved: () => {
+              resortLeaves();
+              render();
+            }
+          });
         });
       });
     }
@@ -1871,7 +1821,11 @@ export function renderTinderView() {
                   ? 24 * 60
                   : undefined)
             );
-            openHorizonForTask(leaf.id, { reason, defaultMinutes, rebuildOnSave: true });
+            openHorizonForTask(leaf.id, {
+              reason,
+              defaultMinutes,
+              onSaved: () => rebuildDeckAfterAction(leaf.id)
+            });
           },
           onHideForMood: () => {
             hideTaskForMood(activeMoodId, leaf.id);

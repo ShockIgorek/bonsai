@@ -31,6 +31,7 @@ import {
 } from '../utils/format-time.js';
 import { ICONS } from '../utils/icons.js';
 import { openTaskView } from './task-view.js';
+import { openHorizonForTask } from './task-horizon.js';
 
 const SORT_STORAGE = 'bonsai-list-sort';
 const GROUP_STORAGE = 'bonsai-list-group';
@@ -345,7 +346,13 @@ export function renderListView() {
 
           if (task.type === 'cyclic') {
             import('./completion-modal.js').then(({ openCompletionModal }) => {
-              openCompletionModal(task, activeMoodId, () => renderItems());
+              openCompletionModal(task, activeMoodId, () => {
+                renderItems();
+                openHorizonForTask(task.id, {
+                  reason: 'completed',
+                  onSaved: () => renderItems()
+                });
+              });
             });
             return;
           }

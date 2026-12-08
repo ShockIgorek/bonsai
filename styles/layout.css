@@ -239,3 +239,13 @@
   width: 18px;
   height: 18px;
 }
+
+/* Подпись поля в настройках занятия */
+.field-label {
+  margin-bottom: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

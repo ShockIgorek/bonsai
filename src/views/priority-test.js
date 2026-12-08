@@ -19,7 +19,6 @@ import {
 } from '../data/calibration-store.js';
 import { incrementCalibrationCounts, decrementCalibrationCounts } from '../data/calibration-stats.js';
 import { getMoodSorting, getSortingPreferences } from '../logic/tinder-ranking.js';
-import { getTempoSummary } from '../logic/tempo-profile.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
@@ -215,7 +214,6 @@ export function openPriorityTest(mood, onDone) {
           </div>
         `).join('')}
       </div>
-      <div class="priority-weights-tempo">${escapeHtml(getTempoSummary(sorting.directions))}</div>
     `;
   }
 

@@ -40,15 +40,6 @@ function createDefaultActivities(mood) {
       theme,
       moodId: 'default',
       createdAt: now
-    },
-    {
-      id: 'training',
-      name: 'Тренировка',
-      type: 'training',
-      description: 'Разминка, упражнения, подходы и восстановление',
-      theme: 'training',
-      moodId: null,
-      createdAt: now
     }
   ];
 }
@@ -57,14 +48,9 @@ function upgradeActivities(activities) {
   const version = Number(localStorage.getItem(ACTIVITY_VERSION_KEY)) || 1;
   if (version >= ACTIVITY_VERSION) return activities;
 
-  const upgraded = activities.map(activity => (
-    activity.id === 'training'
-      ? { ...activity, theme: 'training' }
-      : activity
-  ));
-  writeActivities(upgraded);
+  writeActivities(activities);
   localStorage.setItem(ACTIVITY_VERSION_KEY, String(ACTIVITY_VERSION));
-  return upgraded;
+  return activities;
 }
 
 function migrate() {
@@ -98,10 +84,6 @@ function migrate() {
 }
 
 function normalizeActivity(activity) {
-  if (activity && activity.id === 'training') {
-    const { soon, ...rest } = activity;
-    return { ...rest, type: 'training', theme: 'training' };
-  }
   return activity;
 }
 
@@ -110,8 +92,8 @@ export function getActivities() {
 }
 
 /**
- * Тренировка скрыта из интерфейса, но её данные и код остаются.
- * Вернуть можно, убрав фильтр ниже.
+ * Записи тренировки из старых версий остаются в хранилище,
+ * но в интерфейс не попадают.
  */
 export function isActivityHidden(activity) {
   return !!(activity && (activity.hidden || activity.type === 'training'));

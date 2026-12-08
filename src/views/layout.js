@@ -49,25 +49,18 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   // Текущий режим (для подсветки таб-бара)
   const activities = getVisibleActivities();
   const activeActivity = getActiveActivity();
-  const isTraining = Boolean(activeActivity && activeActivity.type === 'training');
-  const trainingModes = ['workout', 'exercises', 'stats'];
+  const MODES = ['tinder', 'navigation', 'list'];
   let currentMode = localStorage.getItem('bonsai-current-mode') || 'tinder';
-  if (isTraining && !trainingModes.includes(currentMode)) currentMode = 'workout';
-  if (!isTraining && trainingModes.includes(currentMode)) currentMode = 'tinder';
+  if (!MODES.includes(currentMode)) currentMode = 'tinder';
   localStorage.setItem('bonsai-current-mode', currentMode);
 
-  localStorage.setItem('bonsai-current-mode', currentMode);
   if (activeActivity) setActivityMode(activeActivity.id, currentMode);
 
-  const tabKind = isTraining ? 'training' : 'normal';
-  const previousTabKind = window.__lastTabKind || null;
-  window.__lastTabKind = tabKind;
-  const tabSwap = previousTabKind && previousTabKind !== tabKind;
   const activeActivityName = activeActivity ? activeActivity.name : 'Bonsai';
   const isDesktop = DESKTOP_LAYOUT_ENABLED
     && typeof window.matchMedia === 'function'
     && window.matchMedia('(min-width: 1000px)').matches;
-  const isTinderFocus = isDesktop && currentMode === 'tinder' && !isTraining;
+  const isTinderFocus = isDesktop && currentMode === 'tinder';
 
   app.innerHTML = `
     <div class="layout ${isTinderFocus ? 'is-tinder-focus' : ''}">
@@ -92,19 +85,13 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
 
       <main id="main-content" class="main-content"></main>
 
-      ${showTabs ? (isTraining ? `
-      <nav class="tab-bar is-training ${tabSwap ? 'is-swapping' : ''}">
-        <button class="tab-item ${currentMode === 'workout' ? 'active' : ''}" data-view="workout">${ICONS.dumbbell}<span>Тренировка</span></button>
-        <button class="tab-item ${currentMode === 'exercises' ? 'active' : ''}" data-view="exercises">${ICONS.book}<span>Упражнения</span></button>
-        <button class="tab-item ${currentMode === 'stats' ? 'active' : ''}" data-view="stats">${ICONS.medal}<span>Статистика</span></button>
-      </nav>
-      ` : `
-      <nav class="tab-bar ${tabSwap ? 'is-swapping' : ''}">
+      ${showTabs ? `
+      <nav class="tab-bar">
         <button class="tab-item ${currentMode === 'tinder' ? 'active' : ''}" data-view="tinder">${ICONS.tinder}</button>
         <button class="tab-item ${currentMode === 'navigation' ? 'active' : ''}" data-view="navigation">${ICONS.folder}</button>
         <button class="tab-item ${currentMode === 'list' ? 'active' : ''}" data-view="list">${ICONS.list}</button>
       </nav>
-      `) : ''}
+      ` : ''}
     </div>
   `;
 
@@ -199,7 +186,7 @@ function mountDesktopMoodSidebar(app) {
               <span class="desktop-mood-thumb">
                 ${activity.image
                   ? `<img src="${escapeHtml(activity.image)}" alt="">`
-                  : `<span style="filter: ${filter};">${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}</span>`}
+                  : `<span style="filter: ${filter};">${ICONS.sprout}</span>`}
               </span>
               <button class="desktop-mood-select" type="button" data-activity-id="${escapeHtml(activity.id)}">
                 <span class="desktop-mood-name">${escapeHtml(activity.name)}</span>

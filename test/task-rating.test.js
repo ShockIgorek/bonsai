@@ -135,8 +135,6 @@ test('rating breakdown shows formula, time and modifiers', () => {
   assert.ok(html.includes('Почему такой рейтинг?'));
   assert.ok(html.includes('6.700'));
   assert.ok(html.includes('Что повлияло на цифру'));
-  assert.ok(html.includes('Сейчас выше: важное, короткое, простое.'));
-  assert.ok(html.includes('Это не универсальное правило'));
   assert.ok(html.includes('Простое поднимает место'));
   assert.equal(html.includes('Чем проще'), false);
   assert.ok(html.includes('Когда лучше делать'));
@@ -162,7 +160,7 @@ test('rating time score matches Tinder sorting after calibration', () => {
 });
 
 
-test('difficulty hint changes when hard-first tempo is learned', () => {
+test('difficulty hint changes when the difficulty direction is reversed', () => {
   const base = buildTaskRating({
     importance: 8,
     timeScore: 6,

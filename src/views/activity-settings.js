@@ -30,7 +30,7 @@ export function openActivitySettings(activity, onSaved) {
         </div>
         <button class="btn-save" type="button" id="activity-image" style="background: var(--bg-panel); color: var(--text-main);">Выбрать изображение</button>
 
-        <div class="exercise-detail-label" style="margin-top: 14px;">Тема</div>
+        <div class="field-label" style="margin-top: 14px;">Тема</div>
         <div class="activity-theme-list">
           ${THEMES.map(theme => `
             <button type="button" class="activity-theme-btn ${activity.theme === theme.id ? 'is-active' : ''}" data-theme="${theme.id}">

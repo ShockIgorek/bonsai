@@ -312,17 +312,6 @@ export function renderRatingBreakdown(data) {
 
         <div class="rating-section">
           <div class="rating-section-title">Что повлияло на цифру</div>
-          ${data.tempoSummary ? `
-            <div class="rating-tempo-note">
-              <strong>${escapeHtml(data.tempoSummary)}</strong>
-              <span>Это не универсальное правило — приложение подстраивается под ваши выборы.</span>
-              ${data.canResetTempo ? `
-                <button class="rating-tempo-reset" type="button" data-action="reset-tempo">
-                  Сбросить темп
-                </button>
-              ` : ''}
-            </div>
-          ` : ''}
           ${criteria}
         </div>
 
@@ -384,15 +373,6 @@ export function openTaskRatingModal(data) {
     button.addEventListener('click', close);
   });
 
-  overlay.querySelector('[data-action="reset-tempo"]')?.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!window.confirm('Сбросить личный темп? Приложение снова начнёт учиться по новым выборам.')) {
-      return;
-    }
-    if (typeof data.onResetTempo === 'function') data.onResetTempo();
-    close();
-  });
 
   overlay.addEventListener('click', event => {
     if (event.target === overlay) close();

@@ -27,15 +27,13 @@ function seed() {
   });
 }
 
-test('migration creates Дела and Тренировку without touching mood data', () => {
+test('migration creates Дела without touching mood data', () => {
   const memory = seed();
   const activities = getActivities();
 
-  assert.deepEqual(activities.map(item => item.id), ['dela', 'training']);
+  assert.deepEqual(activities.map(item => item.id), ['dela']);
   assert.equal(activities[0].name, 'Дела');
   assert.equal(activities[0].type, 'routine');
-  assert.equal(activities[1].type, 'training');
-  assert.equal(activities[1].theme, 'training');
   assert.equal(getActiveActivity().id, 'dela');
 
   assert.equal(memory.storage.getItem('bonsai-active-mood'), 'default');
@@ -65,18 +63,19 @@ test('скрытая тренировка не показывается и не 
 });
 
 
-test('existing activities get the training theme upgrade once', () => {
+test('старая тренировка в хранилище остаётся скрытой', () => {
   installMemoryStorage({
     'bonsai-moods': [{ id: 'default', name: 'Норма', theme: 'bonsai', priorities: {}, sorting: {}, hiddenTasks: [] }],
     'bonsai-activities': [
       { id: 'dela', name: 'Дела', type: 'routine', theme: 'bonsai', moodId: 'default' },
-      { id: 'training', name: 'Тренировка', type: 'training', theme: 'bonsai', moodId: null }
+      { id: 'training', name: 'Тренировка', type: 'training', theme: 'training', moodId: null }
     ]
   });
 
   const activities = getActivities();
-  assert.equal(activities[1].theme, 'training');
-  assert.equal(activities[0].theme, 'bonsai');
+  assert.equal(activities.length, 2);
+  assert.deepEqual(getVisibleActivities().map(item => item.id), ['dela']);
+  assert.equal(setActiveActivity('training'), null);
 });
 
 

@@ -20,8 +20,8 @@ export function setActivityMode(activityId, mode) {
   localStorage.setItem(KEY, JSON.stringify(map));
 }
 
-export function defaultMode(activity) {
-  return activity && activity.type === 'training' ? 'workout' : 'tinder';
+export function defaultMode() {
+  return 'tinder';
 }
 
 export function resolveActivityMode(activity) {

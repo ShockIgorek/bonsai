@@ -57,7 +57,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
               ${activity.image
                 ? `<img class="mood-cover-img" src="${escapeHtml(activity.image)}" alt="">`
                 : `<div class="mood-cover-placeholder" style="filter: ${filter};">
-                    ${activity.type === 'training' ? ICONS.cyclic : ICONS.sprout}
+                    ${ICONS.sprout}
                   </div>`}
               <button class="mood-settings-btn" type="button" data-activity-settings="${escapeHtml(activity.id)}" aria-label="Настройки занятия">
                 ${ICONS.sliders}

@@ -1,6 +1,7 @@
 import { getMoods, updateMood } from '../data/moods-store.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
+import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -36,7 +37,8 @@ export const THEMES = [
  *                                       и после выбора возвращаемся на экран настроений.
  */
 function leaveThemesScreen() {
-  const isDesktop = typeof window.matchMedia === 'function'
+  const isDesktop = DESKTOP_LAYOUT_ENABLED
+    && typeof window.matchMedia === 'function'
     && window.matchMedia('(min-width: 1000px)').matches;
 
   if (isDesktop) {

@@ -18,6 +18,7 @@ import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../lo
 import { buildTempoEvidence, applyTempoEvidence, getTempoSummary } from '../logic/tempo-profile.js';
 import { saveMoodSorting, resetMoodTempo } from '../data/mood-sorting.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
+import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
 import { getActiveActivity } from '../data/activities-store.js';
 import { getRecoveryState } from '../logic/recovery.js';
 import { difficultyLabel6 } from '../logic/difficulty.js';
@@ -581,6 +582,11 @@ style.textContent = `
   .tinder-stage.is-animating {
     pointer-events: none;
   }
+  /*
+    ВРЕМЕННО ОТКЛЮЧЕНО: ПК-адаптив колоды — сайд-карточки, стрелки, широкий карусель.
+    Причина: нужен привычный мобильный интерфейс для тестов.
+    Вернуть: удалить этот комментарий-обёртку и включить DESKTOP_LAYOUT_ENABLED.
+
   @media (min-width: 640px) and (max-width: 999px) {
     .tinder-stage {
       align-items: center;
@@ -628,7 +634,8 @@ style.textContent = `
     .tinder-side-slot {
       height: min(calc((100vw - 390px) / 3 * 19 / 9), 100%, 760px);
     }
-  }
+  }  */
+
 `;
 document.head.appendChild(style);
 
@@ -1338,7 +1345,10 @@ export function renderTinderView() {
   let carouselToken = 0;
 
   function isWideCarousel() {
-    return typeof window.matchMedia === 'function'
+    // ПК-карусель выключен вместе с остальным ПК-адаптивом
+    // (см. src/utils/layout-flags.js).
+    return DESKTOP_LAYOUT_ENABLED
+      && typeof window.matchMedia === 'function'
       && window.matchMedia('(min-width: 1000px)').matches;
   }
 

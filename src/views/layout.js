@@ -15,6 +15,7 @@ import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
 import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -63,7 +64,8 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
   window.__lastTabKind = tabKind;
   const tabSwap = previousTabKind && previousTabKind !== tabKind;
   const activeActivityName = activeActivity ? activeActivity.name : 'Bonsai';
-  const isDesktop = typeof window.matchMedia === 'function'
+  const isDesktop = DESKTOP_LAYOUT_ENABLED
+    && typeof window.matchMedia === 'function'
     && window.matchMedia('(min-width: 1000px)').matches;
   const isTinderFocus = isDesktop && currentMode === 'tinder' && !isTraining;
 

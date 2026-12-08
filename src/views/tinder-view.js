@@ -260,18 +260,18 @@ style.textContent = `
   .time-eq-curve.is-animated {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: tinderEqDraw 0.35s ease-out forwards;
+    animation: tinderEqDraw 0.18s ease-out forwards;
   }
   .time-eq-area.is-animated {
     opacity: 0;
-    animation: tinderEqArea 0.3s ease-out 0.08s forwards;
+    animation: tinderEqArea 0.15s ease-out 0.04s forwards;
   }
   .time-eq-point.is-animated {
     opacity: 0;
-    animation: tinderEqPoint 0.2s ease-out forwards;
+    animation: tinderEqPoint 0.1s ease-out forwards;
   }
   .time-eq-now.is-animated::before {
-    animation: tinderEqNow 0.9s ease-out 0.25s 1;
+    animation: tinderEqNow 0.45s ease-out 0.12s 1;
   }
   @keyframes tinderEqDraw {
     to { stroke-dashoffset: 0; }
@@ -1645,13 +1645,17 @@ export function renderTinderView() {
     function mountSwipe(card, blockedCheck) {
       if (!card) return;
 
+      // Скорость пролистывания: видно, но почти мгновенно.
+      const swipeMs = 120;
+      const settleMs = 90;
+
       const resetCard = () => {
-        card.style.transition = 'transform 0.3s ease-out';
+        card.style.transition = `transform ${settleMs}ms ease-out`;
         card.style.transform = 'translateX(0)';
       };
 
       const finishSwipe = (dx) => {
-        card.style.transition = 'transform 0.3s ease-out';
+        card.style.transition = `transform ${swipeMs}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
 
         if (Math.abs(dx) <= 80) {
           resetCard();
@@ -1673,7 +1677,7 @@ export function renderTinderView() {
         window.setTimeout(() => {
           if (dx < 0) goNext();
           else goPrev();
-        }, 200);
+        }, swipeMs);
       };
 
       card.addEventListener('touchstart', (e) => {
@@ -1719,8 +1723,9 @@ export function renderTinderView() {
           if (isWideCarousel()) {
             goNext();
           } else {
+            card.style.transition = `transform ${swipeMs}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
             card.style.transform = 'translateX(500px)';
-            window.setTimeout(() => goNext(), 300);
+            window.setTimeout(() => goNext(), swipeMs);
           }
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
@@ -1728,8 +1733,9 @@ export function renderTinderView() {
           if (isWideCarousel()) {
             goPrev();
           } else {
+            card.style.transition = `transform ${swipeMs}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
             card.style.transform = 'translateX(-500px)';
-            window.setTimeout(() => goPrev(), 300);
+            window.setTimeout(() => goPrev(), swipeMs);
           }
         }
       };

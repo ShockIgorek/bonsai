@@ -104,7 +104,7 @@ export function renderTimeEq(profile, options = {}) {
     const x = xForMinutes(point.minutes);
     const y = yForValue(valueAt(curve, point.minutes));
     const subjective = point.type === 'subjective';
-    const delay = animate ? `style="animation-delay:${0.12 + index * 0.025}s"` : '';
+    const delay = animate ? `style="animation-delay:${0.06 + index * 0.0125}s"` : '';
     return `
       <g class="time-eq-point ${subjective ? 'is-subjective' : 'is-objective'} ${animate ? 'is-animated' : ''}" ${delay}>
         <line class="time-eq-drop" x1="${x.toFixed(2)}" y1="${(y + 2.6).toFixed(2)}" x2="${x.toFixed(2)}" y2="${AXIS_Y}" />

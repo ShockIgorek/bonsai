@@ -4,7 +4,7 @@ import { getMoods, isTaskHiddenForMood, hideTaskForMood } from '../data/moods-st
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
 import { openHorizonForTask } from './task-horizon.js';
-import { formatInterval, formatTaskDuration, formatCountdown, formatLastCompleted, formatShortDateTime } from '../utils/format-time.js';
+import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime } from '../utils/format-time.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
@@ -19,7 +19,6 @@ import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
 import { getActiveActivity } from '../data/activities-store.js';
 import { getRecoveryState } from '../logic/recovery.js';
-import { difficultyLabel6 } from '../logic/difficulty.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
@@ -374,7 +373,13 @@ style.textContent = `
     background: color-mix(in srgb, var(--bg-main) 78%, transparent);
     outline: none;
   }
-  .tinder-rating {
+  .tinder-metrics-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+  }
+  .tinder-metric-item {
+    appearance: none;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -384,22 +389,26 @@ style.textContent = `
     background: none;
     color: var(--text-main);
     font-family: inherit;
-    cursor: pointer;
-    pointer-events: auto;
+    cursor: default;
+    pointer-events: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .tinder-rating-value {
-    display: flex;
-    align-items: center;
-    height: 38px;
-    color: var(--accent);
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.3px;
+  button.tinder-metric-item {
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  button.tinder-metric-item:focus-visible { outline: none; }
+  #tinder-rating-value { color: var(--accent); }
+  #tinder-difficulty-value { color: var(--text-main); }
+  .tinder-metrics-time {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--text-secondary);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-    transition: opacity 0.3s, text-shadow 0.3s;
+    white-space: nowrap;
   }
   .tinder-rating-recovery {
     min-height: 9px;
@@ -413,35 +422,6 @@ style.textContent = `
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
-  .tinder-rating-line {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--text-main);
-  }
-  .tinder-rating-label {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    opacity: 0.72;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-  }
-  .tinder-rating-hint {
-    display: flex;
-    width: 12px;
-    height: 12px;
-    opacity: 0.62;
-    transition: opacity 0.2s;
-  }
-  .tinder-rating-hint svg {
-    width: 12px;
-    height: 12px;
-    stroke: var(--text-main);
-  }
-  .tinder-rating:hover .tinder-rating-hint,
-  .tinder-rating:focus-visible .tinder-rating-hint { opacity: 1; }
-  .tinder-rating:focus-visible { outline: none; }
   @keyframes tinderTimerRunPulse {
     0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
     50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
@@ -941,7 +921,6 @@ export function renderTinderView() {
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
     const averageActualMinutes = getAverageActualMinutes(leaf);
-    const difficultyLabel = difficultyLabel6(difficultyBreakdown.effective);
     const timeSummary = summarizeTimeProfile(timeProfile);
     const cooldownMultiplier = recovery
       ? 1
@@ -1037,14 +1016,14 @@ export function renderTinderView() {
         ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
         : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1112,15 +1091,19 @@ export function renderTinderView() {
             ` : ''}
           </div>
 
-          <!-- Единый рейтинг: по нажатию раскрывается формула -->
-          <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
-            <button id="tinder-rating" class="tinder-rating" type="button" title="Почему такой рейтинг?" aria-label="Рейтинг ${(rating.base * recoveryMultiplier).toFixed(3)} из 10. Показать разбор">
-              <span id="tinder-rating-value" class="tinder-rating-value">${(rating.base * recoveryMultiplier).toFixed(3)}</span>
-              <span class="tinder-rating-line">
-                <span class="tinder-rating-label">рейтинг</span>
-                <span class="tinder-rating-hint">${ICONS.help}</span>
-              </span>
-            </button>
+          <!-- Важность и сложность: по нажатию на важность раскрывается формула -->
+          <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
+            <div class="tinder-metrics-row">
+              <button id="tinder-rating" class="tinder-metric-item" type="button" title="Почему такая важность?" aria-label="Важность ${rating.base.toFixed(1)} из 10. Показать разбор">
+                <span id="tinder-rating-value" class="tinder-metric-value">${rating.base.toFixed(1)}</span>
+                <span class="tinder-metric-label">важность</span>
+              </button>
+              <div class="tinder-metric-item">
+                <span id="tinder-difficulty-value" class="tinder-metric-value">${Number(leafDifficulty).toFixed(1)}</span>
+                <span class="tinder-metric-label">сложность</span>
+              </div>
+            </div>
+            <div id="tinder-avg-time" class="tinder-metrics-time" title="Среднее по последним 10 замерам">${averageActualMinutes !== null ? `среднее ${formatActualDuration(averageActualMinutes)}` : 'среднее —'}</div>
             <span id="tinder-rating-recovery" class="tinder-rating-recovery">${weightLabel}</span>
           </div>
 
@@ -1187,8 +1170,6 @@ export function renderTinderView() {
                 ` : ''}
               </div>
               <div class="tinder-task-stats">
-                ${averageActualMinutes !== null ? `<span>среднее ${formatTaskDuration({ estimated: averageActualMinutes })}</span>` : ''}
-                ${difficultyLabel ? `<span>сложность: ${difficultyLabel}</span>` : ''}
                 ${path ? `<span class="tinder-task-stats-path" title="${escapeHtml(path)}">${escapeHtml(path)}</span>` : ''}
               </div>
               ${leaf.desc ? `
@@ -1560,7 +1541,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, difficultyLabel, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1898,7 +1879,8 @@ export function renderTinderView() {
     });
 
     // Единый рейтинг: прозрачность и свечение растут вместе со значением.
-    applyMetricStyle(main.querySelector('#tinder-rating-value'), rating.base * recoveryMultiplier);
+    applyMetricStyle(main.querySelector('#tinder-rating-value'), rating.base);
+    applyMetricStyle(main.querySelector('#tinder-difficulty-value'), leafDifficulty);
 
     // Разбор рейтинга: почему получилась именно такая цифра.
     const ratingButton = main.querySelector('#tinder-rating');
@@ -1993,12 +1975,11 @@ export function renderTinderView() {
 
       const ratingEl = main.querySelector('#tinder-rating-value');
       if (ratingEl) {
-        const effective = rating.base * multiplier;
-        ratingEl.textContent = effective.toFixed(3);
-        applyMetricStyle(ratingEl, effective);
-        const button = ratingEl.closest('.tinder-rating');
+        ratingEl.textContent = rating.base.toFixed(1);
+        applyMetricStyle(ratingEl, rating.base);
+        const button = ratingEl.closest('.tinder-metric-item');
         if (button) {
-          button.setAttribute('aria-label', `Рейтинг ${effective.toFixed(3)} из 10. Показать разбор`);
+          button.setAttribute('aria-label', `Важность ${rating.base.toFixed(1)} из 10. Показать разбор`);
         }
       }
 

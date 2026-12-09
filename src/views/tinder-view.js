@@ -35,7 +35,6 @@ import { renderTimeEq } from './time-eq.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { resolveImageSrc, imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
-import { getMoodSorting, scoreTask } from '../logic/tinder-ranking.js';
 import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
@@ -709,7 +708,6 @@ export function renderTinderView() {
   const themeFilter = activeMood ? getThemeFilter(activeMood.theme) : 'none';
   const isNormalMode = activeMoodId === 'default';
   let priorityResolver = createPriorityResolver(nav, activeMoodId);
-  let sorting = getMoodSorting(activeMood);
   let connectionBoosts = new Map();
   let connectionGraph = buildConnectionGraph([], { now: Date.now() });
   const recoveryEnabled = isRecoveryMigrationDone();
@@ -752,14 +750,10 @@ export function renderTinderView() {
     connectionBoosts = getActiveConnectionBoosts(now);
     connectionGraph = buildConnectionGraph(getLog(), { now });
 
+    // Порядок колоды задаёт только важность.
+    // Время и сложность остаются свойствами задачи, но не двигают очередь.
     const score = task => {
-      const base = scoreTask({
-        importance: priorityResolver.resolve(task.id),
-        timeScore: task.sortTimeScore !== null && task.sortTimeScore !== undefined
-          ? task.sortTimeScore
-          : task.timeScore,
-        difficulty: getEffectiveDifficulty(task)
-      }, sorting);
+      const base = priorityResolver.resolve(task.id);
 
       let value = 0;
       let connectionEligible = true;
@@ -967,7 +961,7 @@ export function renderTinderView() {
       importance: leafPriority,
       timeScore: leafTimeScore,
       difficulty: leafDifficulty
-    }, sorting, {
+    }, {
       cooldownMultiplier,
       timerBoost,
       recoveryMultiplier: deferral ? deferral.multiplier : (recovery ? recovery.multiplier : 1),

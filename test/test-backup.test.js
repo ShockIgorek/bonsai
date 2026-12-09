@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { buildTestBackup, TEST_NOW } from './fixtures/test-backup.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 import { buildNavIndex } from '../src/store.js';
-import { getMoodSorting, scoreTask } from '../src/logic/tinder-ranking.js';
 import { createPriorityResolver } from '../src/data/mood-priorities.js';
-import { getCooldownState, getEffectiveDifficulty } from '../src/logic/cyclic-schedule.js';
+import { getCooldownState } from '../src/logic/cyclic-schedule.js';
 import { getStreakSegments } from '../src/logic/streak.js';
 import { isTaskHiddenForMood } from '../src/data/moods-store.js';
 import { validateFullBackup, restoreFullBackup } from '../src/data/backup-store.js';
@@ -21,7 +20,6 @@ function prepare() {
 }
 
 function moodOrder(nav, mood) {
-  const sorting = getMoodSorting(mood);
   const resolver = createPriorityResolver(nav, mood.id);
   const items = [];
 
@@ -30,13 +28,7 @@ function moodOrder(nav, mood) {
     if (mood.id !== 'default' && isTaskHiddenForMood(mood.id, node.id)) return;
 
     const cooldown = getCooldownState(node, TEST_NOW);
-    const base = scoreTask({
-      importance: resolver.resolve(node.id),
-      timeScore: node.sortTimeScore !== null && node.sortTimeScore !== undefined
-        ? node.sortTimeScore
-        : node.timeScore,
-      difficulty: getEffectiveDifficulty(node)
-    }, sorting);
+    const base = resolver.resolve(node.id);
 
     items.push({
       id: node.id,
@@ -114,45 +106,45 @@ test('Tinder order per mood is predictable', () => {
 
   assert.deepEqual(moodOrder(nav, moods.get('default')), [
     'task-hidden',
-    'task-bonus',
     'task-single',
-    'task-calibrated',
+    'task-bonus',
     'task-streak-21',
     'task-no-bonus',
+    'task-calibrated',
     'task-streak-31',
-    'task-streak-41',
-    'task-streak-61',
-    'task-subjective',
     'task-cooldown-50',
+    'task-streak-41',
+    'task-subjective',
+    'task-streak-61',
     'task-cooldown-0'
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('tired')), [
-    'task-streak-61',
-    'task-bonus',
-    'task-streak-41',
-    'task-no-bonus',
-    'task-streak-21',
-    'task-streak-31',
     'task-calibrated',
-    'task-single',
     'task-subjective',
+    'task-streak-21',
+    'task-single',
+    'task-bonus',
+    'task-streak-31',
+    'task-streak-41',
+    'task-streak-61',
+    'task-no-bonus',
     'task-cooldown-50',
     'task-cooldown-0'
   ]);
 
   assert.deepEqual(moodOrder(nav, moods.get('machine')), [
+    'task-hidden',
     'task-single',
     'task-no-bonus',
     'task-streak-31',
-    'task-hidden',
-    'task-subjective',
     'task-bonus',
     'task-streak-21',
     'task-streak-41',
     'task-streak-61',
     'task-calibrated',
     'task-cooldown-50',
+    'task-subjective',
     'task-cooldown-0'
   ]);
 });

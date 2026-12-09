@@ -18,7 +18,6 @@ import {
   clearCalibrationSession
 } from '../data/calibration-store.js';
 import { incrementCalibrationCounts, decrementCalibrationCounts } from '../data/calibration-stats.js';
-import { getMoodSorting, getSortingPreferences } from '../logic/tinder-ranking.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { timeToScore } from '../logic/task-metrics.js';
@@ -177,7 +176,6 @@ export function openPriorityTest(mood, onDone) {
         <span data-accuracy="3">высокая</span>
       </div>
       <div class="priority-progress-text"></div>
-      <div class="priority-weights" id="priority-weights"></div>
     </div>
     <div class="priority-pair"></div>
     <div class="priority-footer">
@@ -197,25 +195,7 @@ export function openPriorityTest(mood, onDone) {
   const pairEl = screen.querySelector('.priority-pair');
   const progressFill = screen.querySelector('.priority-progress-fill');
   const progressText = screen.querySelector('.priority-progress-text');
-  const weightsEl = screen.querySelector('#priority-weights');
   const finishBtn = screen.querySelector('[data-action="finish"]');
-
-  function renderWeights() {
-    const sorting = getMoodSorting(mood);
-    const preferences = getSortingPreferences(sorting);
-    weightsEl.innerHTML = `
-      <div class="priority-weights-title">Текущие веса</div>
-      <div class="priority-weights-grid">
-        ${preferences.map(preference => `
-          <div class="priority-weight">
-            <span class="priority-weight-label">${escapeHtml(preference.label)}</span>
-            <span class="priority-weight-share">${Math.round(preference.share * 100)}%</span>
-            <span class="priority-weight-bar"><i style="width:${Math.max(2, Math.round(preference.share * 100))}%;"></i></span>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
 
   function updateProgress() {
     const progress = getCalibrationProgress(session);
@@ -229,7 +209,6 @@ export function openPriorityTest(mood, onDone) {
       label.classList.toggle('is-current', progress.displayLevel === level);
     });
 
-    renderWeights();
     updateUndoButton();
     return progress;
   }

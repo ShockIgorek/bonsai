@@ -4,9 +4,8 @@ import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 import { validateFullBackup } from '../src/data/backup-store.js';
 import { buildNavIndex } from '../src/store.js';
-import { getMoodSorting, scoreTask } from '../src/logic/tinder-ranking.js';
 import { createPriorityResolver } from '../src/data/mood-priorities.js';
-import { getCooldownState, getEffectiveDifficulty } from '../src/logic/cyclic-schedule.js';
+import { getCooldownState } from '../src/logic/cyclic-schedule.js';
 
 const NOW = Date.UTC(2026, 11, 31, 12, 0, 0);
 const backup = JSON.parse(readFileSync(
@@ -19,7 +18,6 @@ function countTasks(node) {
 }
 
 function moodOrder(nav, mood) {
-  const sorting = getMoodSorting(mood);
   const resolver = createPriorityResolver(nav, mood.id);
   const hidden = new Set(mood.hiddenTasks || []);
   const items = [];
@@ -34,13 +32,7 @@ function moodOrder(nav, mood) {
     }
 
     const cooldown = getCooldownState(node, NOW);
-    const base = scoreTask({
-      importance: resolver.resolve(node.id),
-      timeScore: node.sortTimeScore !== null && node.sortTimeScore !== undefined
-        ? node.sortTimeScore
-        : node.timeScore,
-      difficulty: getEffectiveDifficulty(node)
-    }, sorting);
+    const base = resolver.resolve(node.id);
 
     items.push({ id: node.id, score: base * cooldown.multiplier });
   });
@@ -96,55 +88,55 @@ test('manual test backup order is stable and predictable', () => {
     'test-hidden',
     'test-important',
     'test-quick-easy',
+    'test-quick-hard',
     'test-cooldown',
     'test-streak',
-    'test-anchor-a',
     'test-timer',
+    'test-anchor-a',
+    'test-anchor-b',
+    'test-single',
+    'test-long-easy',
+    'test-long-hard',
+    'test-calibrated',
+    'test-nested-a',
+    'test-nested-b',
+    'test-unimportant'
+  ]);
+
+  assert.deepEqual(moodOrder(nav, moods.get('tired')), [
+    'test-quick-easy',
+    'test-important',
+    'test-cooldown',
+    'test-streak',
+    'test-calibrated',
+    'test-timer',
+    'test-anchor-a',
+    'test-quick-hard',
+    'test-long-easy',
     'test-single',
     'test-nested-a',
-    'test-quick-hard',
     'test-anchor-b',
-    'test-calibrated',
-    'test-long-easy',
     'test-nested-b',
     'test-long-hard',
     'test-unimportant'
   ]);
 
-  assert.deepEqual(moodOrder(nav, moods.get('tired')), [
-    'test-nested-b',
+  assert.deepEqual(moodOrder(nav, moods.get('machine')), [
+    'test-important',
+    'test-long-hard',
+    'test-hidden',
+    'test-quick-hard',
+    'test-anchor-b',
+    'test-single',
+    'test-long-easy',
+    'test-cooldown',
+    'test-streak',
+    'test-timer',
+    'test-anchor-a',
+    'test-calibrated',
     'test-nested-a',
     'test-quick-easy',
-    'test-anchor-a',
-    'test-cooldown',
-    'test-streak',
-    'test-long-easy',
-    'test-unimportant',
-    'test-timer',
-    'test-single',
-    'test-calibrated',
-    'test-important',
-    'test-anchor-b',
-    'test-quick-hard',
-    'test-long-hard'
-  ]);
-
-  assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'test-long-hard',
-    'test-important',
-    'test-anchor-b',
-    'test-quick-hard',
-    'test-single',
-    'test-hidden',
-    'test-long-easy',
-    'test-timer',
-    'test-calibrated',
-    'test-cooldown',
-    'test-streak',
-    'test-anchor-a',
-    'test-nested-a',
-    'test-unimportant',
     'test-nested-b',
-    'test-quick-easy'
+    'test-unimportant'
   ]);
 });

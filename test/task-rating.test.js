@@ -25,57 +25,37 @@ function baseProfile() {
   };
 }
 
-test('rating equals the weighted Tinder score', () => {
+test('рейтинг карточки равен важности', () => {
   const rating = buildTaskRating({
     importance: 8,
     timeScore: 6,
     difficulty: 4
   });
 
-  // 8*0.6 + (10-6)*0.25 + (10-4)*0.15 = 6.7
-  assert.equal(rating.base, 6.7);
-  assert.equal(rating.baseExact, 6.7);
-  assert.equal(rating.criteria.length, 3);
-
-  const byKey = Object.fromEntries(rating.criteria.map(item => [item.key, item]));
-  assert.equal(byKey.importance.contribution, 4.8);
-  assert.equal(byKey.time.contribution, 1);
-  assert.equal(byKey.difficulty.contribution, 0.9);
-  assert.equal(byKey.time.direction, -1);
-  assert.equal(byKey.time.directed, 4);
+  assert.equal(rating.base, 8);
+  assert.equal(rating.baseExact, 8);
+  assert.equal(rating.criteria.length, 1);
+  assert.equal(rating.criteria[0].key, 'importance');
+  assert.equal(rating.criteria[0].contribution, 8);
 });
 
-test('rating follows mood sorting weights', () => {
-  const rating = buildTaskRating({
-    importance: 8,
-    timeScore: 6,
-    difficulty: 4
-  }, {
-    weights: { importance: 0.2, time: 0.3, difficulty: 0.5 },
-    directions: { importance: 1, time: -1, difficulty: -1 }
-  });
+test('время и сложность больше не двигают очередь', () => {
+  const first = buildTaskRating({ importance: 5, timeScore: 0, difficulty: 0 });
+  const second = buildTaskRating({ importance: 5, timeScore: 10, difficulty: 10 });
 
-  // 8*0.2 + 4*0.3 + 6*0.5 = 5.8
-  assert.equal(rating.base, 5.8);
-  assert.deepEqual(
-    rating.criteria.map(item => item.sharePercent).sort((a, b) => a - b),
-    [20, 30, 50]
-  );
+  assert.equal(first.base, second.base);
+  assert.equal(first.deckScore, second.deckScore);
 });
 
-test('rating keeps deck modifiers outside the base value', () => {
-  const rating = buildTaskRating({
-    importance: 8,
-    timeScore: 6,
-    difficulty: 4
-  }, undefined, {
+test('модификаторы колоды не входят в базовую цифру', () => {
+  const rating = buildTaskRating({ importance: 8 }, {
     cooldownMultiplier: 0.5,
     timerBoost: 1000
   });
 
-  assert.equal(rating.base, 6.7);
+  assert.equal(rating.base, 8);
   assert.equal(rating.multiplier, 0.5);
-  assert.equal(rating.deckScore, 1003.35);
+  assert.equal(rating.deckScore, 1004);
 });
 
 test('time profile summary finds current match and peak', () => {
@@ -104,25 +84,21 @@ test('source labels are human readable', () => {
   assert.equal(sourceLabel('unknown'), 'оценка');
 });
 
-test('rating breakdown shows formula, time and modifiers', () => {
-  const rating = buildTaskRating({
-    importance: 8,
-    timeScore: 6,
-    difficulty: 4
-  }, undefined, { cooldownMultiplier: 0.5, timerBoost: 0 });
+test('rating breakdown shows importance, time and modifiers', () => {
+  const rating = buildTaskRating({ importance: 8 }, {
+    cooldownMultiplier: 0.5,
+    timerBoost: 0
+  });
 
   const html = renderRatingBreakdown({
     taskName: 'Задача',
     taskPath: 'Дом / Дела',
     moodName: 'Норма',
-    tempoSummary: 'Сейчас выше: важное, короткое, простое.',
     rating,
     profile: baseProfile(),
     summary: summarizeTimeProfile(baseProfile()),
     criteriaMeta: {
-      importance: { source: 'mood' },
-      time: { source: 'fact', durationLabel: '30 мин' },
-      difficulty: { source: 'estimate' }
+      importance: { source: 'mood' }
     },
     connections: {
       targets: [{ toTaskName: 'Почистить зубы', multiplier: 1.4, count: 3 }],
@@ -133,17 +109,14 @@ test('rating breakdown shows formula, time and modifiers', () => {
   });
 
   assert.ok(html.includes('Почему такой рейтинг?'));
-  assert.ok(html.includes('6.700'));
+  assert.ok(html.includes('8.000'));
   assert.ok(html.includes('Что повлияло на цифру'));
-  assert.ok(html.includes('Простое поднимает место'));
-  assert.equal(html.includes('Чем проще'), false);
   assert.ok(html.includes('Когда лучше делать'));
   assert.ok(html.includes('Связи'));
   assert.ok(html.includes('Почистить зубы'));
   assert.ok(html.includes('× 1.40'));
   assert.ok(html.includes('Что меняет порядок карточек'));
   assert.ok(html.includes('Положение в очереди'));
-  assert.ok(html.includes('30 мин'));
   assert.ok(html.includes('× 0.5'));
   assert.equal(html.includes('эквалайзер'), false);
   assert.equal(html.includes('Кулдаун'), false);
@@ -160,61 +133,21 @@ test('rating time score matches Tinder sorting after calibration', () => {
 });
 
 
-test('difficulty hint changes when the difficulty direction is reversed', () => {
-  const base = buildTaskRating({
-    importance: 8,
-    timeScore: 6,
-    difficulty: 4
-  }, {
-    weights: { importance: 0.6, time: 0.25, difficulty: 0.15 },
-    directions: { importance: 1, time: -1, difficulty: 1 }
-  });
-
-  const html = renderRatingBreakdown({
-    taskName: 'Задача',
-    taskPath: 'Дом',
-    moodName: 'Норма',
-    tempoSummary: 'Сейчас выше: важное, короткое, сложное.',
-    rating: base,
-    profile: baseProfile(),
-    summary: summarizeTimeProfile(baseProfile()),
-    criteriaMeta: {
-      importance: { source: 'mood' },
-      time: { source: 'fact', durationLabel: '30 мин' },
-      difficulty: { source: 'estimate' }
-    },
-    modifiers: {},
-    facts: []
-  });
-
-  assert.ok(html.includes('Сложное поднимает место'));
-  assert.equal(html.includes('Простое поднимает место'), false);
-});
-
-
 test('connection multiplier multiplies the deck score only', () => {
-  const rating = buildTaskRating({
-    importance: 3,
-    timeScore: 2,
-    difficulty: 2
-  }, undefined, {
+  const rating = buildTaskRating({ importance: 4 }, {
     cooldownMultiplier: 1,
     timerBoost: 0,
     connectionMultiplier: 1.5
   });
 
-  assert.equal(rating.base, 5);
+  assert.equal(rating.base, 4);
   assert.equal(rating.connectionMultiplier, 1.5);
-  assert.equal(rating.deckScore, 7.5);
+  assert.equal(rating.deckScore, 6);
 });
 
 
 test('rating modal shows current weight and base weight during recovery', () => {
-  const rating = buildTaskRating({
-    importance: 8,
-    timeScore: 6,
-    difficulty: 4
-  }, undefined, {
+  const rating = buildTaskRating({ importance: 8 }, {
     recoveryMultiplier: 0.5
   });
 
@@ -222,7 +155,7 @@ test('rating modal shows current weight and base weight during recovery', () => 
     taskName: 'Задача',
     taskPath: 'Дом',
     moodName: 'Норма',
-    displayRating: 3.35,
+    displayRating: 4,
     rating,
     profile: baseProfile(),
     summary: summarizeTimeProfile(baseProfile()),
@@ -231,7 +164,7 @@ test('rating modal shows current weight and base weight during recovery', () => 
     facts: []
   });
 
-  assert.ok(html.includes('3.350'));
-  assert.ok(html.includes('Базовый 6.700'));
-  assert.ok(html.includes('восстановление ×0.50'));
+  assert.ok(html.includes('4.000'));
+  assert.ok(html.includes('Базовый 8.000'));
+  assert.ok(html.includes('×0.50'));
 });

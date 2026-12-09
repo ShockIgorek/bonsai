@@ -1,5 +1,3 @@
-import { DEFAULT_SORTING, getSortingPreferences } from './tinder-ranking.js';
-
 const CRITERIA = ['importance', 'time', 'difficulty'];
 
 const RATING_LABELS = {
@@ -52,40 +50,24 @@ export function getRatingTimeScore(task) {
 }
 
 /**
- * Единый рейтинг карточки: те же веса, что и у сортировки Тиндера.
- * Кулдаун и таймер возвращаются отдельно, чтобы базовая цифра
- * не менялась от минутных пересчётов колоды.
+ * Рейтинг карточки = важность. Время и сложность больше не двигают очередь,
+ * поэтому и в рейтинге они не участвуют.
  */
-export function buildTaskRating(features, sorting = DEFAULT_SORTING, modifiers = {}) {
-  const preferences = getSortingPreferences(sorting);
-  const values = {
-    importance: clamp(features && features.importance),
-    time: clamp(features && features.timeScore),
-    difficulty: clamp(features && features.difficulty)
-  };
-
-  const criteria = preferences
-    .filter(preference => CRITERIA.includes(preference.key))
-    .map(preference => {
-      const raw = values[preference.key];
-      const directed = preference.direction > 0 ? raw : 10 - raw;
-      const contribution = directed * preference.share;
-
-      return {
-        key: preference.key,
-        label: RATING_LABELS[preference.key] || preference.label,
-        direction: preference.direction,
-        directionLabel: preference.directionLabel,
-        weight: round(preference.weight, 3),
-        share: preference.share,
-        sharePercent: Math.round(preference.share * 100),
-        raw: round(raw, 1),
-        directed: round(directed, 2),
-        contribution: round(contribution, 2)
-      };
-    });
-
-  const base = criteria.reduce((sum, criterion) => sum + criterion.contribution, 0);
+export function buildTaskRating(features, modifiers = {}) {
+  const importance = clamp(features && features.importance);
+  const criteria = [{
+    key: 'importance',
+    label: RATING_LABELS.importance,
+    direction: 1,
+    directionLabel: 'выше',
+    weight: 1,
+    share: 1,
+    sharePercent: 100,
+    raw: round(importance, 1),
+    directed: round(importance, 2),
+    contribution: round(importance, 2)
+  }];
+  const base = importance;
   const cooldownMultiplier = Number.isFinite(Number(modifiers.cooldownMultiplier))
     ? Math.max(0, Number(modifiers.cooldownMultiplier))
     : 1;

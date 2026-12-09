@@ -11,7 +11,6 @@ import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
-import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
 import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
@@ -172,9 +171,6 @@ function mountDesktopMoodSidebar(app) {
       ${activities.map(activity => {
         const isActive = activity.id === activeId;
         const mood = getActivityMood(activity);
-        const sorting = mood
-          ? getSortingSummary(getMoodSorting(mood)).map(item => item.word).join(' → ')
-          : '';
         const topNodes = mood
           ? getMoodTopNodes(nav, mood.id, 2).map(node => node.name).join(' · ')
           : '';
@@ -190,7 +186,6 @@ function mountDesktopMoodSidebar(app) {
               </span>
               <button class="desktop-mood-select" type="button" data-activity-id="${escapeHtml(activity.id)}">
                 <span class="desktop-mood-name">${escapeHtml(activity.name)}</span>
-                <span class="desktop-mood-sort">${escapeHtml(activity.soon ? 'скоро' : sorting)}</span>
               </button>
             </div>
             ${activity.soon ? '' : `

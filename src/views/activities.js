@@ -10,7 +10,6 @@ import { buildNavIndex } from '../store.js';
 import { getActivityMode, defaultMode } from '../data/activity-modes.js';
 import { openActivitySettings } from './activity-settings.js';
 import { ICONS } from '../utils/icons.js';
-import { getMoodSorting, getSortingSummary } from '../logic/tinder-ranking.js';
 import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { updateHeaderActivityName } from './layout.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
@@ -48,7 +47,6 @@ export function renderActivitiesScreen({ startup = false } = {}) {
           const theme = getActivityTheme(activity);
           const filter = getThemeFilter(theme);
           const mood = getActivityMood(activity);
-          const sortingSummary = mood ? getSortingSummary(getMoodSorting(mood)) : [];
           const topNodes = mood ? getMoodTopNodes(nav, mood.id, 3) : [];
 
           return `
@@ -73,15 +71,6 @@ export function renderActivitiesScreen({ startup = false } = {}) {
                   скоро
                 </div>
               ` : `
-                <div class="mood-sorting">
-                  <div class="mood-sorting-summary">
-                    <span class="mood-sorting-prefix">Сначала:</span>
-                    ${sortingSummary.map((item, index) => `
-                      <span class="mood-sorting-word ${index === 0 ? 'is-top' : ''}">${escapeHtml(item.word)}</span>${index < sortingSummary.length - 1 ? '<span class="mood-sorting-arrow">→</span>' : ''}
-                    `).join('')}
-                  </div>
-                </div>
-
                 <div class="mood-top">
                   <div class="mood-top-title">Сейчас в фокусе</div>
                   <div class="mood-top-list">

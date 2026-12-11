@@ -85,21 +85,27 @@ export function openActivitySettings(activity, onSaved) {
 
   overlay.querySelector('#activity-image')?.addEventListener('click', () => {
     openImagePicker(activity.image || '', async (src) => {
-      updateActivity(activity.id, { image: src });
-      activity.image = src;
+      try {
+        updateActivity(activity.id, { image: src });
+        activity.image = src;
 
-      const preview = overlay.querySelector('#activity-preview');
-      if (!preview) return;
+        const preview = overlay.querySelector('#activity-preview');
+        if (preview) {
+          if (!src) {
+            preview.innerHTML = '<span>Без изображения</span>';
+          } else {
+            const resolved = await resolveImageSrc(src);
+            preview.innerHTML = resolved
+              ? `<img src="${escapeHtml(resolved)}" alt="">`
+              : '<span>Без изображения</span>';
+          }
+        }
 
-      if (!src) {
-        preview.innerHTML = '<span>Без изображения</span>';
-        return;
+        if (typeof onSaved === 'function') onSaved();
+      } catch (err) {
+        console.error('Не удалось сохранить фото занятия', err);
+        alert('Не удалось сохранить фото. Попробуй другое или меньшее по размеру.');
       }
-
-      const resolved = await resolveImageSrc(src);
-      preview.innerHTML = resolved
-        ? `<img src="${escapeHtml(resolved)}" alt="">`
-        : '<span>Без изображения</span>';
     }, { useImageStore: true });
   });
 

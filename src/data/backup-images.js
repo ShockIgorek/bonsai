@@ -5,7 +5,17 @@ import { saveImageDataUrl } from './image-store.js';
  * Так восстановление не упирается в лимит localStorage.
  */
 export async function migrateBackupImages(backup, onProgress) {
-  const root = backup && backup.data && backup.data.tasksTree;
+  const data = backup && backup.data ? backup.data : null;
+  if (!data) return;
+
+  // Обложки занятий: data URL -> IndexedDB
+  for (const activity of Array.isArray(data.activities) ? data.activities : []) {
+    if (typeof activity.image === 'string' && activity.image.startsWith('data:image/')) {
+      activity.image = await saveImageDataUrl(activity.image);
+    }
+  }
+
+  const root = data.tasksTree;
   if (!root) return;
 
   const nodes = [];

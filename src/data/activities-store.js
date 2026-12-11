@@ -87,6 +87,15 @@ function normalizeActivity(activity) {
   return activity;
 }
 
+/**
+ * Полная замена списка занятий. Используется при восстановлении бэкапа.
+ */
+export function saveActivities(list) {
+  if (!Array.isArray(list)) return false;
+  writeActivities(list.filter(item => item && typeof item === 'object' && item.id));
+  return true;
+}
+
 export function getActivities() {
   return migrate().map(normalizeActivity);
 }

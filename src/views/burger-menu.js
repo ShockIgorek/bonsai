@@ -122,7 +122,12 @@ export function openBurgerMenu() {
   `;
   document.getElementById('app').appendChild(screen);
 
-  const close = () => screen.remove();
+  const close = () => {
+    screen.remove();
+    // Настройки могли изменить сортировку — перерисовываем текущий экран.
+    const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+    import('../router.js').then(module => module.showMainView(mode));
+  };
 
   screen.querySelector('#burger-log').addEventListener('click', () => {
     import('./log-view.js').then(module => module.openLogView());

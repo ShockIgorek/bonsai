@@ -7,6 +7,7 @@ import {
   restoreFullBackup
 } from '../src/data/backup-store.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
+import { getActivities } from '../src/data/activities-store.js';
 
 function seedStorage() {
   return installMemoryStorage({
@@ -106,6 +107,7 @@ test('backup summary counts tasks, moods, archive and log', () => {
     includesImages: false,
     tasks: 3,
     moods: 1,
+    activities: getActivities().length,
     archive: 1,
     log: 1
   });

@@ -1,5 +1,6 @@
 import { getTasksTree, saveTasksTree } from './tasks-store.js';
 import { getMoods, saveMoods } from './moods-store.js';
+import { getActivities, saveActivities } from './activities-store.js';
 import { getArchive, getLog, saveArchive, saveLog } from './archive-store.js';
 import { isImageRef, getImageDataUrl } from './image-store.js';
 
@@ -10,6 +11,7 @@ export const BACKUP_KIND = 'full-backup';
 const EXPLICIT_KEYS = new Set([
   'bonsai-tasks-tree',
   'bonsai-moods',
+  'bonsai-activities',
   'bonsai-archive',
   'bonsai-log',
   'bonsai-theme',
@@ -113,6 +115,7 @@ export function createFullBackup({ includeImages = false, keepImageRefs = false 
     data: {
       tasksTree: cloneForBackup(getTasksTree(), includeImages, keepImageRefs),
       moods: cloneForBackup(getMoods(), includeImages, keepImageRefs),
+      activities: cloneForBackup(getActivities(), includeImages, keepImageRefs),
       archive: cloneForBackup(getArchive(), includeImages, keepImageRefs),
       log: cloneForBackup(getLog(), includeImages, keepImageRefs),
       settings: {
@@ -134,6 +137,19 @@ function countTreeImages(node) {
 
 function countMoodImages(moods) {
   return (moods || []).reduce((sum, mood) => sum + (isImageRef(mood.image) ? 1 : 0), 0);
+}
+
+function countActivityImages(activities) {
+  return (activities || []).reduce((sum, activity) => sum + (isImageRef(activity.image) ? 1 : 0), 0);
+}
+
+async function inlineActivityImages(activities, report) {
+  for (const activity of activities || []) {
+    if (isImageRef(activity.image)) {
+      activity.image = await getImageDataUrl(activity.image);
+      report();
+    }
+  }
 }
 
 async function inlineTreeImages(node, report) {
@@ -162,7 +178,9 @@ async function inlineMoodImages(moods, report) {
  */
 export async function createFullBackupWithImages(onProgress) {
   const backup = createFullBackup({ includeImages: true });
-  const total = countTreeImages(backup.data.tasksTree) + countMoodImages(backup.data.moods);
+  const total = countTreeImages(backup.data.tasksTree)
+    + countMoodImages(backup.data.moods)
+    + countActivityImages(backup.data.activities);
   let done = 0;
 
   const report = () => {
@@ -174,6 +192,7 @@ export async function createFullBackupWithImages(onProgress) {
 
   await inlineTreeImages(backup.data.tasksTree, report);
   await inlineMoodImages(backup.data.moods, report);
+  await inlineActivityImages(backup.data.activities, report);
   backup.includesImages = true;
   return backup;
 }
@@ -208,6 +227,10 @@ export function validateFullBackup(backup) {
     return 'В бэкапе нет настроений.';
   }
 
+  if (data.activities != null && !Array.isArray(data.activities)) {
+    return 'Повреждён список занятий.';
+  }
+
   if (data.archive != null && !Array.isArray(data.archive)) {
     return 'Повреждён архив задач.';
   }
@@ -234,6 +257,7 @@ export function getBackupSummary(backup) {
     includesImages: !!(backup && backup.includesImages),
     tasks: countTasks(data.tasksTree),
     moods: Array.isArray(data.moods) ? data.moods.length : 0,
+    activities: Array.isArray(data.activities) ? data.activities.length : 0,
     archive: Array.isArray(data.archive) ? data.archive.length : 0,
     log: Array.isArray(data.log) ? data.log.length : 0
   };
@@ -249,6 +273,16 @@ export function restoreFullBackup(backup) {
 
   saveTasksTree(data.tasksTree);
   saveMoods(moods);
+  if (Array.isArray(data.activities)) {
+    saveActivities(data.activities);
+  } else if (data.extra && typeof data.extra['bonsai-activities'] === 'string') {
+    // Старые бэкапы хранили занятия в extra.
+    try {
+      saveActivities(JSON.parse(data.extra['bonsai-activities']));
+    } catch (err) {
+      console.warn('Не удалось восстановить занятия из старого бэкапа', err);
+    }
+  }
   saveArchive(Array.isArray(data.archive) ? data.archive : []);
   saveLog(Array.isArray(data.log) ? data.log : []);
 

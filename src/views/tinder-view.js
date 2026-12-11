@@ -16,7 +16,7 @@ import {
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
 import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
-import { getActivityDeckSort, setActivityDeckSort, deckSortKey } from '../data/deck-sort.js';
+import { getActivityDeckSort, setActivityDeckSort, deckSortKey, orderByMood } from '../data/deck-sort.js';
 import { openDeckSortSheet } from './deck-sort-sheet.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
@@ -788,10 +788,9 @@ export function renderTinderView() {
 
     const METRIC_UNKNOWN_OFFSET = -1000;
 
-    // Активное настроение не скрывает задачи. Задачи этого настроения
-    // нормируются между собой в 1..10 и получают смещение, чтобы чужая
-    // высокая важность не перекрывала выбранную цель.
-    const MOOD_OFFSET = 10;
+    // Активное настроение не скрывает и не взвешивает задачи.
+    // Колода просто делится на две части: сначала все задачи настроения
+    // (включая восстанавливающиеся), потом всё остальное.
     const activeActivityId = activeActivity ? activeActivity.id : '';
 
     const metricOf = task => {
@@ -816,23 +815,9 @@ export function renderTinderView() {
       };
     });
 
-    const taggedKeys = entries
-      .filter(entry => entry.tagged && entry.known)
-      .map(entry => entry.key);
-    const minKey = taggedKeys.length ? Math.min(...taggedKeys) : 0;
-    const maxKey = taggedKeys.length ? Math.max(...taggedKeys) : 0;
-
-    const sortKeyOf = entry => {
-      if (!entry.tagged || !entry.known) return entry.key;
-      const normalized = maxKey > minKey
-        ? 1 + ((entry.key - minKey) / (maxKey - minKey)) * 9
-        : 10;
-      return normalized + MOOD_OFFSET;
-    };
-
     const score = entry => {
       const { task, known } = entry;
-      const key = sortKeyOf(entry);
+      const key = entry.key;
 
       let multiplier = 1;
       let connectionEligible = true;
@@ -862,9 +847,7 @@ export function renderTinderView() {
         + key - cooldownPenalty + connectionBonus + unknownOffset;
     };
 
-    return entries
-      .sort((a, b) => score(b) - score(a))
-      .map(entry => entry.task);
+    return orderByMood(entries, score).map(entry => entry.task);
   }
 
   let deckSort = getActivityDeckSort(activeActivity ? activeActivity.id : '');

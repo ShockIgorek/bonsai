@@ -6,7 +6,8 @@ import {
   deckSortKey,
   DECK_SORT_DEFAULT,
   getActivityDeckSort,
-  setActivityDeckSort
+  setActivityDeckSort,
+  orderByMood
 } from '../src/data/deck-sort.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 
@@ -80,5 +81,20 @@ test('без своей настройки занятие берёт общую'
   assert.deepEqual(
     getActivityDeckSort('clean'),
     { metric: 'frequency', order: 'asc' }
+  );
+});
+
+test('сначала задачи настроения, потом остальные', () => {
+  const entries = [
+    { task: 'a', tagged: false },
+    { task: 'b', tagged: true },
+    { task: 'c', tagged: false },
+    { task: 'd', tagged: true }
+  ];
+  const score = entry => ({ a: 10, b: 1, c: 9, d: 2 }[entry.task]);
+
+  assert.deepEqual(
+    orderByMood(entries, score).map(entry => entry.task),
+    ['d', 'b', 'a', 'c']
   );
 });

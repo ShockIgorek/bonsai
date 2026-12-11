@@ -105,3 +105,14 @@ export function setActivityDeckSort(activityId, value) {
   if (!updated) return setDeckSort(next);
   return next;
 }
+
+/**
+ * Делит колоду на две части: задачи выбранного настроения, затем остальные.
+ * Внутри каждой части порядок задаёт переданный счётчик.
+ */
+export function orderByMood(entries, score) {
+  return entries.slice().sort((a, b) => {
+    if (a.tagged !== b.tagged) return a.tagged ? -1 : 1;
+    return score(b) - score(a);
+  });
+}

@@ -245,3 +245,27 @@
   height: 36px;
   flex-shrink: 0;
 }
+
+/* Круглая кнопка «+» в шапке экрана */
+button.screen-header-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+button.screen-header-side:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button.screen-header-side svg {
+  width: 18px;
+  height: 18px;
+}

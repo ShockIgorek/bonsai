@@ -3,6 +3,41 @@ const KEY = 'bonsai-deck-sort';
 export const DECK_METRICS = ['importance', 'time', 'difficulty', 'frequency'];
 export const DECK_ORDERS = ['desc', 'asc'];
 
+export const DECK_SORT_GROUPS = [
+  {
+    metric: 'importance',
+    title: 'Важность',
+    options: [
+      { order: 'desc', label: 'важные → неважные' },
+      { order: 'asc', label: 'неважные → важные' }
+    ]
+  },
+  {
+    metric: 'time',
+    title: 'Время',
+    options: [
+      { order: 'asc', label: 'короткие → длинные' },
+      { order: 'desc', label: 'длинные → короткие' }
+    ]
+  },
+  {
+    metric: 'difficulty',
+    title: 'Сложность',
+    options: [
+      { order: 'asc', label: 'простые → сложные' },
+      { order: 'desc', label: 'сложные → простые' }
+    ]
+  },
+  {
+    metric: 'frequency',
+    title: 'Частота',
+    options: [
+      { order: 'desc', label: 'частые → редкие' },
+      { order: 'asc', label: 'редкие → частые' }
+    ]
+  }
+];
+
 export const DECK_SORT_DEFAULT = Object.freeze({
   metric: 'importance',
   order: 'desc'

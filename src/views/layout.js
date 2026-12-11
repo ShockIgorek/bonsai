@@ -172,7 +172,7 @@ function mountDesktopMoodSidebar(app) {
             <div class="desktop-mood-row">
               <span class="desktop-mood-thumb">
                 ${activity.image
-                  ? `<img src="${escapeHtml(activity.image)}" alt="">`
+                  ? `<img ${imageAttrs(activity.image)} alt="">`
                   : `<span style="filter: ${filter};">${ICONS.sprout}</span>`}
               </span>
               <button class="desktop-mood-select" type="button" data-activity-id="${escapeHtml(activity.id)}">

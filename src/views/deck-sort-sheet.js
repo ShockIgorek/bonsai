@@ -1,39 +1,7 @@
 import { escapeHtml } from '../utils/escape-html.js';
+import { DECK_SORT_GROUPS as GROUPS } from '../data/deck-sort.js';
 
-const GROUPS = [
-  {
-    metric: 'importance',
-    title: 'Важность',
-    options: [
-      { order: 'desc', label: 'важные → неважные' },
-      { order: 'asc', label: 'неважные → важные' }
-    ]
-  },
-  {
-    metric: 'time',
-    title: 'Время',
-    options: [
-      { order: 'asc', label: 'короткие → длинные' },
-      { order: 'desc', label: 'длинные → короткие' }
-    ]
-  },
-  {
-    metric: 'difficulty',
-    title: 'Сложность',
-    options: [
-      { order: 'asc', label: 'простые → сложные' },
-      { order: 'desc', label: 'сложные → простые' }
-    ]
-  },
-  {
-    metric: 'frequency',
-    title: 'Частота',
-    options: [
-      { order: 'desc', label: 'частые → редкие' },
-      { order: 'asc', label: 'редкие → частые' }
-    ]
-  }
-];
+
 
 /**
  * Выбор сортировки колоды. Один тап по строке — новый порядок.

@@ -13,6 +13,7 @@ import { getTaskMoodIds } from '../data/task-moods.js';
 import { ICONS } from '../utils/icons.js';
 import { updateHeaderActivityName } from './layout.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
+import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -62,7 +63,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
           <div class="mood-card ${isActive ? 'is-active' : ''}" data-activity="${escapeHtml(activity.id)}" data-theme="${theme}" role="button" tabindex="0">
             <div class="mood-cover">
               ${activity.image
-                ? `<img class="mood-cover-img" src="${escapeHtml(activity.image)}" alt="">`
+                ? `<img class="mood-cover-img" ${imageAttrs(activity.image)} alt="">`
                 : `<div class="mood-cover-placeholder" style="filter: ${filter};">
                     ${ICONS.sprout}
                   </div>`}
@@ -73,7 +74,6 @@ export function renderActivitiesScreen({ startup = false } = {}) {
 
             <div class="mood-info">
               <span class="mood-name">${escapeHtml(activity.name)}</span>
-              ${activity.description ? `<span class="mood-desc">${escapeHtml(activity.description)}</span>` : ''}
 
               ${activity.soon ? `
                 <div style="display:inline-flex; align-self:flex-start; padding:2px 7px; border:1px dashed var(--border); border-radius:999px; font-size:9px; font-weight:800; letter-spacing:0.3px; text-transform:uppercase; color:var(--text-muted);">
@@ -98,6 +98,8 @@ export function renderActivitiesScreen({ startup = false } = {}) {
       </div>
     </div>
   `;
+
+  hydrateImages(main);
 
   main.querySelectorAll('.mood-card[data-activity]').forEach(card => {
     card.addEventListener('click', (event) => {

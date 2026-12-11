@@ -112,7 +112,7 @@
 .image-picker-overlay {
   position: absolute;
   inset: 0;
-  z-index: 2500;
+  z-index: 3000;
   background: color-mix(in srgb, var(--bg-main) 75%, transparent);
 }
 
@@ -1808,4 +1808,11 @@
 
 .mood-picker-done {
   align-self: stretch;
+}
+
+
+/* Редактор занятия: не выше экрана, прокрутка внутри */
+.activity-settings-card {
+  max-height: 88vh;
+  overflow-y: auto;
 }

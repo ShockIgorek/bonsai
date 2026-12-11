@@ -22,6 +22,8 @@ function formatBackupDate(timestamp) {
 /**
  * Открывает бургер-меню (полноэкранный экран).
  */
+import { getDeckSort, setDeckSort, DECK_SORT_GROUPS } from '../data/deck-sort.js';
+
 export function openBurgerMenu() {
   const screen = document.createElement('div');
   screen.className = 'burger-screen';
@@ -62,6 +64,11 @@ export function openBurgerMenu() {
       <button id="burger-recovery-migration" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Переезд: интервал → минимальный отдых
       </button>
+
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
+        Сортировка колоды
+      </div>
+      <div id="burger-deck-sort" style="display: flex; flex-direction: column; gap: 10px;"></div>
 
       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
         Полный бэкап
@@ -188,6 +195,37 @@ export function openBurgerMenu() {
   }
 
   // Закрыть
+  const renderDeckSort = () => {
+    const box = screen.querySelector('#burger-deck-sort');
+    if (!box) return;
+    const current = getDeckSort();
+
+    box.innerHTML = DECK_SORT_GROUPS.map(group => `
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="font-size: 11px; color: var(--text-muted);">${group.title}</div>
+        <div style="display: flex; gap: 8px;">
+          ${group.options.map(option => {
+            const active = current.metric === group.metric && current.order === option.order;
+            return `<button class="deck-sort-option ${active ? 'is-active' : ''}" type="button"
+              data-burger-metric="${group.metric}" data-burger-order="${option.order}">${option.label}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    box.querySelectorAll('[data-burger-metric]').forEach(button => {
+      button.addEventListener('click', () => {
+        setDeckSort({
+          metric: button.dataset.burgerMetric,
+          order: button.dataset.burgerOrder
+        });
+        renderDeckSort();
+      });
+    });
+  };
+
+  renderDeckSort();
+
   screen.querySelector('#burger-close').addEventListener('click', close);
 
   // Экспорт только задач

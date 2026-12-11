@@ -403,13 +403,19 @@ style.textContent = `
   .tinder-metric-item.is-active .tinder-metric-label { color: var(--accent); opacity: 1; }
   .tinder-mood-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 5px;
     margin: 0 0 7px;
     pointer-events: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+  .tinder-mood-row::-webkit-scrollbar { display: none; }
   .tinder-mood-chip {
     appearance: none;
+    flex: 0 0 auto;
     max-width: 100%;
     padding: 3px 8px;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -424,6 +430,11 @@ style.textContent = `
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
+  }
+  .tinder-mood-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg-main);
   }
   .tinder-mood-chip.is-empty {
     border-color: var(--border);
@@ -777,8 +788,10 @@ export function renderTinderView() {
 
     const METRIC_UNKNOWN_OFFSET = -1000;
 
-    // Активное настроение не скрывает задачи, а поднимает помеченные выше.
-    const MOOD_BOOST = 3;
+    // Активное настроение не скрывает задачи. Задачи этого настроения
+    // нормируются между собой в 1..10 и получают смещение, чтобы чужая
+    // высокая важность не перекрывала выбранную цель.
+    const MOOD_OFFSET = 10;
     const activeActivityId = activeActivity ? activeActivity.id : '';
 
     const metricOf = task => {
@@ -793,9 +806,33 @@ export function renderTinderView() {
       return { value: priorityResolver.resolve(task.id), known: true };
     };
 
-    const score = task => {
+    const entries = result.map(task => {
       const metric = metricOf(task);
-      const key = deckSortKey(metric.value, deckSort.order);
+      return {
+        task,
+        key: deckSortKey(metric.value, deckSort.order),
+        known: metric.known,
+        tagged: Boolean(activeActivityId) && getTaskMoodIds(task).includes(activeActivityId)
+      };
+    });
+
+    const taggedKeys = entries
+      .filter(entry => entry.tagged && entry.known)
+      .map(entry => entry.key);
+    const minKey = taggedKeys.length ? Math.min(...taggedKeys) : 0;
+    const maxKey = taggedKeys.length ? Math.max(...taggedKeys) : 0;
+
+    const sortKeyOf = entry => {
+      if (!entry.tagged || !entry.known) return entry.key;
+      const normalized = maxKey > minKey
+        ? 1 + ((entry.key - minKey) / (maxKey - minKey)) * 9
+        : 10;
+      return normalized + MOOD_OFFSET;
+    };
+
+    const score = entry => {
+      const { task, known } = entry;
+      const key = sortKeyOf(entry);
 
       let multiplier = 1;
       let connectionEligible = true;
@@ -819,17 +856,15 @@ export function renderTinderView() {
 
       const cooldownPenalty = (1 - Math.max(0, Math.min(1, multiplier))) * COOLDOWN_WEIGHT;
       const connectionBonus = (connectionMultiplier - 1) * COOLDOWN_WEIGHT;
-
-      const unknownOffset = metric.known ? 0 : METRIC_UNKNOWN_OFFSET;
-      const moodBoost = activeActivityId && getTaskMoodIds(task).includes(activeActivityId)
-        ? MOOD_BOOST
-        : 0;
+      const unknownOffset = known ? 0 : METRIC_UNKNOWN_OFFSET;
 
       return timerPriorityBoost(task.id, timerPriority)
-        + key - cooldownPenalty + connectionBonus + unknownOffset + moodBoost;
+        + key - cooldownPenalty + connectionBonus + unknownOffset;
     };
 
-    return result.sort((a, b) => score(b) - score(a));
+    return entries
+      .sort((a, b) => score(b) - score(a))
+      .map(entry => entry.task);
   }
 
   let deckSort = getDeckSort();
@@ -1265,7 +1300,7 @@ export function renderTinderView() {
                     ? taskMoodIds.map(id => {
                         const mood = moodList.find(item => item.id === id);
                         return mood
-                          ? `<button class="tinder-mood-chip" type="button" data-mood-chip>${escapeHtml(mood.name)}</button>`
+                          ? `<button class="tinder-mood-chip${id === (activeActivity && activeActivity.id) ? ' is-active' : ''}" type="button" data-mood-chip>${escapeHtml(mood.name)}</button>`
                           : '';
                       }).join('')
                     : '<button class="tinder-mood-chip is-empty" type="button" data-mood-chip>+ настроение</button>'}

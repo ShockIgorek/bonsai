@@ -114,3 +114,19 @@ export function formatFrequencyGap(gapDays) {
   const months = Math.round(days / 30);
   return months <= 1 ? 'раз в месяц' : `раз в ${months} мес`;
 }
+
+/**
+ * Короткое значение без предлога: «3 дн», «каждый день».
+ */
+export function formatFrequencyValue(gapDays) {
+  const days = Number(gapDays);
+  if (!Number.isFinite(days) || days <= 0) return '—';
+
+  if (days < 0.25) return 'несколько раз в день';
+  if (days < 1) return `${Math.max(1, Math.round(days * 24))} ч`;
+  if (days < 1.5) return 'каждый день';
+  if (days < 30) return `${Math.round(days)} дн`;
+
+  const months = Math.round(days / 30);
+  return months <= 1 ? 'месяц' : `${months} мес`;
+}

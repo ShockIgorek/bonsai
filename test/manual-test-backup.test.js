@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 import { validateFullBackup } from '../src/data/backup-store.js';
 import { buildNavIndex } from '../src/store.js';
-import { createPriorityResolver } from '../src/data/mood-priorities.js';
+import { createPriorityResolver } from '../src/data/priority-resolver.js';
 import { getCooldownState } from '../src/logic/cyclic-schedule.js';
 
 const NOW = Date.UTC(2026, 11, 31, 12, 0, 0);
@@ -18,18 +18,11 @@ function countTasks(node) {
 }
 
 function moodOrder(nav, mood) {
-  const resolver = createPriorityResolver(nav, mood.id);
-  const hidden = new Set(mood.hiddenTasks || []);
+  const resolver = createPriorityResolver(nav);
   const items = [];
 
   nav.byId.forEach(node => {
     if (node.id === nav.rootId || !node.isLeaf) return;
-
-    let current = node;
-    while (current) {
-      if (hidden.has(current.id)) return;
-      current = current.parentId ? nav.byId.get(current.parentId) : null;
-    }
 
     const cooldown = getCooldownState(node, NOW);
     const base = resolver.resolve(node.id);
@@ -83,8 +76,7 @@ test('manual test backup order is stable and predictable', () => {
   });
   const nav = buildNavIndex(backup.data.tasksTree);
   const moods = new Map(backup.data.moods.map(mood => [mood.id, mood]));
-
-  assert.deepEqual(moodOrder(nav, moods.get('default')), [
+  const expected = [
     'test-hidden',
     'test-important',
     'test-quick-easy',
@@ -94,49 +86,17 @@ test('manual test backup order is stable and predictable', () => {
     'test-timer',
     'test-anchor-a',
     'test-anchor-b',
+    'test-calibrated',
     'test-single',
     'test-long-easy',
     'test-long-hard',
-    'test-calibrated',
     'test-nested-a',
     'test-nested-b',
     'test-unimportant'
-  ]);
+  ];
 
-  assert.deepEqual(moodOrder(nav, moods.get('tired')), [
-    'test-quick-easy',
-    'test-important',
-    'test-cooldown',
-    'test-streak',
-    'test-calibrated',
-    'test-timer',
-    'test-anchor-a',
-    'test-quick-hard',
-    'test-long-easy',
-    'test-single',
-    'test-nested-a',
-    'test-anchor-b',
-    'test-nested-b',
-    'test-long-hard',
-    'test-unimportant'
-  ]);
-
-  assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'test-important',
-    'test-long-hard',
-    'test-hidden',
-    'test-quick-hard',
-    'test-anchor-b',
-    'test-single',
-    'test-long-easy',
-    'test-cooldown',
-    'test-streak',
-    'test-timer',
-    'test-anchor-a',
-    'test-calibrated',
-    'test-nested-a',
-    'test-quick-easy',
-    'test-nested-b',
-    'test-unimportant'
-  ]);
+  assert.deepEqual(moodOrder(nav, moods.get('default')), expected);
+  // Настроения больше не меняют порядок: метки только поднимают задачи.
+  assert.deepEqual(moodOrder(nav, moods.get('tired')), expected);
+  assert.deepEqual(moodOrder(nav, moods.get('machine')), expected);
 });

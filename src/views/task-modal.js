@@ -1,7 +1,7 @@
 import { getTasksTree } from '../data/tasks-store.js';
 import { insertTaskIntoFolder } from '../data/task-tree-utils.js';
 import { buildNavIndex } from '../store.js';
-import { createPriorityResolver } from '../data/mood-priorities.js';
+import { createPriorityResolver } from '../data/priority-resolver.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { applyMetricStyle } from '../utils/metric-style.js';

@@ -26,8 +26,7 @@ export const UI_STATES = [
       ['view-task-single', 'Задача: одноразовая'],
       ['view-task-folder', 'Папка'],
       ['view-archive-list', 'Архив'],
-      ['view-log-list', 'Лог'],
-      ['view-calibration', 'Калибровка']
+      ['view-log-list', 'Лог']
     ]
   },
   {
@@ -215,12 +214,6 @@ export async function openUiState(id) {
     case 'view-log-list': {
       const { openLogView } = await import('../views/log-view.js');
       openLogView();
-      return;
-    }
-
-    case 'view-calibration': {
-      const { openPriorityTest } = await import('../views/priority-test.js');
-      if (mood) openPriorityTest(mood);
       return;
     }
 

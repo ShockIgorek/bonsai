@@ -1,7 +1,6 @@
 import {
   getVisibleActivities,
   getActiveActivity,
-  getActivityMood,
   getActivityTheme,
   setActiveActivity
 } from '../data/activities-store.js';
@@ -9,9 +8,6 @@ import { ICONS } from '../utils/icons.js';
 import { getActivityMode, setActivityMode, defaultMode } from '../data/activity-modes.js';
 import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
-import { buildNavIndex } from '../store.js';
-import { getTasksTree } from '../data/tasks-store.js';
-import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
@@ -159,7 +155,6 @@ function mountDesktopMoodSidebar(app) {
   const activities = getVisibleActivities();
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
-  const nav = buildNavIndex(getTasksTree());
   const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
 
   sidebar.innerHTML = `
@@ -170,10 +165,6 @@ function mountDesktopMoodSidebar(app) {
     <div class="desktop-moods-list">
       ${activities.map(activity => {
         const isActive = activity.id === activeId;
-        const mood = getActivityMood(activity);
-        const topNodes = mood
-          ? getMoodTopNodes(nav, mood.id, 2).map(node => node.name).join(' · ')
-          : '';
         const filter = getThemeFilter(getActivityTheme(activity));
 
         return `
@@ -188,18 +179,6 @@ function mountDesktopMoodSidebar(app) {
                 <span class="desktop-mood-name">${escapeHtml(activity.name)}</span>
               </button>
             </div>
-            ${activity.soon ? '' : `
-              <div class="desktop-mood-focus">
-                <span class="desktop-mood-focus-label">В фокусе</span>
-                <span class="desktop-mood-focus-list">${escapeHtml(topNodes || 'Пока нет задач')}</span>
-              </div>
-              ${mood ? `
-                <button class="desktop-mood-calibrate" type="button" data-calibrate-activity="${escapeHtml(activity.id)}">
-                  ${ICONS.sliders}
-                  <span>Калибровка</span>
-                </button>
-              ` : ''}
-            `}
           </div>
         `;
       }).join('')}
@@ -215,23 +194,6 @@ function mountDesktopMoodSidebar(app) {
       updateHeaderActivityName();
       const mode = getActivityMode(activity.id) || defaultMode(activity);
       import('../router.js').then(module => module.showMainView(mode));
-    });
-  });
-
-  sidebar.querySelectorAll('[data-calibrate-activity]').forEach(button => {
-    button.addEventListener('click', (event) => {
-      event.stopPropagation();
-      const activity = activities.find(item => item.id === button.dataset.calibrateActivity);
-      const mood = getActivityMood(activity);
-      if (!mood) return;
-
-      import('./priority-test.js').then(module => {
-        module.openPriorityTest(mood, () => {
-          mountDesktopMoodSidebar(app);
-          const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
-          import('../router.js').then(router => router.showMainView(mode));
-        });
-      });
     });
   });
 }

@@ -1,6 +1,6 @@
 import { getTasksTree } from '../data/tasks-store.js';
 import { buildNavIndex } from '../store.js';
-import { createPriorityResolver } from '../data/mood-priorities.js';
+import { createPriorityResolver } from '../data/priority-resolver.js';
 import { completeSingleTask } from '../data/archive-store.js';
 import { getTimerForTask, getTimerElapsedMs, stopTimer } from '../data/timer-store.js';
 import { getCooldownState } from '../logic/cyclic-schedule.js';

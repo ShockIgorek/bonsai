@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { buildTestBackup, TEST_NOW } from './fixtures/test-backup.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 import { buildNavIndex } from '../src/store.js';
-import { createPriorityResolver } from '../src/data/mood-priorities.js';
+import { createPriorityResolver } from '../src/data/priority-resolver.js';
 import { getCooldownState } from '../src/logic/cyclic-schedule.js';
 import { getStreakSegments } from '../src/logic/streak.js';
-import { isTaskHiddenForMood } from '../src/data/moods-store.js';
 import { validateFullBackup, restoreFullBackup } from '../src/data/backup-store.js';
 
 function prepare() {
@@ -20,12 +19,11 @@ function prepare() {
 }
 
 function moodOrder(nav, mood) {
-  const resolver = createPriorityResolver(nav, mood.id);
+  const resolver = createPriorityResolver(nav);
   const items = [];
 
   nav.byId.forEach(node => {
     if (node.id === nav.rootId || !node.isLeaf) return;
-    if (mood.id !== 'default' && isTaskHiddenForMood(mood.id, node.id)) return;
 
     const cooldown = getCooldownState(node, TEST_NOW);
     const base = resolver.resolve(node.id);
@@ -103,8 +101,7 @@ test('streak segments match the documented examples plus current waiting', () =>
 test('Tinder order per mood is predictable', () => {
   const { backup, nav } = prepare();
   const moods = new Map(backup.data.moods.map(mood => [mood.id, mood]));
-
-  assert.deepEqual(moodOrder(nav, moods.get('default')), [
+  const expected = [
     'task-hidden',
     'task-single',
     'task-bonus',
@@ -117,36 +114,11 @@ test('Tinder order per mood is predictable', () => {
     'task-subjective',
     'task-streak-61',
     'task-cooldown-0'
-  ]);
+  ];
 
-  assert.deepEqual(moodOrder(nav, moods.get('tired')), [
-    'task-calibrated',
-    'task-subjective',
-    'task-streak-21',
-    'task-single',
-    'task-bonus',
-    'task-streak-31',
-    'task-streak-41',
-    'task-streak-61',
-    'task-no-bonus',
-    'task-cooldown-50',
-    'task-cooldown-0'
-  ]);
-
-  assert.deepEqual(moodOrder(nav, moods.get('machine')), [
-    'task-hidden',
-    'task-single',
-    'task-no-bonus',
-    'task-streak-31',
-    'task-bonus',
-    'task-streak-21',
-    'task-streak-41',
-    'task-streak-61',
-    'task-calibrated',
-    'task-cooldown-50',
-    'task-subjective',
-    'task-cooldown-0'
-  ]);
+  assert.deepEqual(moodOrder(nav, moods.get('default')), expected);
+  assert.deepEqual(moodOrder(nav, moods.get('tired')), expected);
+  assert.deepEqual(moodOrder(nav, moods.get('machine')), expected);
 });
 
 test('full test backup restores settings, moods, archive and extra data', () => {

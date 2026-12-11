@@ -2,7 +2,7 @@ import Sortable from 'sortablejs';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import { getMoods } from '../data/moods-store.js';
-import { createPriorityResolver } from '../data/mood-priorities.js';
+import { createPriorityResolver } from '../data/priority-resolver.js';
 import { metricOpacity, metricTextShadow } from '../utils/metric-style.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';

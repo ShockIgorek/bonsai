@@ -1,7 +1,6 @@
 import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
-import { getMoods } from '../data/moods-store.js';
-import { createPriorityResolver } from '../data/mood-priorities.js';
+import { createPriorityResolver } from '../data/priority-resolver.js';
 import { formatTaskDuration, formatLastCompleted, formatCountdown } from '../utils/format-time.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
@@ -39,9 +38,7 @@ export function openTaskView(task, onChanged) {
   `;
 
   // Получаем данные
-  const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
-  const activeMood = moods.find(m => m.id === activeMoodId) || moods[0];
   const isFolder = !task.isLeaf;
   const isCyclic = !isFolder && task.type === 'cyclic';
   const canComplete = !isFolder;

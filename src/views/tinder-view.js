@@ -6,7 +6,7 @@ import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
 import { openHorizonForTask } from './task-horizon.js';
 import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime, getTaskDurationMinutes } from '../utils/format-time.js';
-import { createPriorityResolver } from '../data/mood-priorities.js';
+import { createPriorityResolver } from '../data/priority-resolver.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
   getCooldownState,

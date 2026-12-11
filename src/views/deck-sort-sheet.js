@@ -1,4 +1,4 @@
-import { escapeHtml } from './priority-card.js';
+import { escapeHtml } from '../utils/escape-html.js';
 
 const GROUPS = [
   {

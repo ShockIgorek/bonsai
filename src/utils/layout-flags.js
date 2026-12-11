@@ -6,7 +6,6 @@
  *
  * Чтобы вернуть ПК-версию, нужно:
  *   1. поставить здесь true;
- *   2. раскомментировать блоки в styles/adaptive.css;
- *   3. раскомментировать блоки в styles/priority.css.
+ *   2. раскомментировать блоки в styles/adaptive.css.
  */
 export const DESKTOP_LAYOUT_ENABLED = false;

@@ -4,7 +4,7 @@ import { getMoods, isTaskHiddenForMood, hideTaskForMood } from '../data/moods-st
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
 import { openHorizonForTask } from './task-horizon.js';
-import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime } from '../utils/format-time.js';
+import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime, getTaskDurationMinutes } from '../utils/format-time.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
@@ -38,6 +38,7 @@ import { resolveImageSrc, imageAttrs, hydrateImages } from '../utils/image-src.j
 import { fitTextToLines } from '../utils/fit-text.js';
 import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
+import { timeToScore } from '../logic/task-metrics.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
 import { completeSingleTask, getLog } from '../data/archive-store.js';
@@ -746,8 +747,18 @@ export function renderTinderView() {
     // тем ниже карточка. Сила штрафа — COOLDOWN_WEIGHT (по умолчанию 10).
     const COOLDOWN_WEIGHT = 10;
 
+    // Сортировка идёт ровно по тому числу, которое видно на карточке.
+    const timeScoreOf = task => {
+      const average = getAverageActualMinutes(task);
+      if (average !== null) return timeToScore(average);
+
+      const minutes = getTaskDurationMinutes(task && task.duration);
+      if (Number.isFinite(minutes) && minutes > 0) return timeToScore(minutes);
+      return 5;
+    };
+
     const metricValue = task => {
-      if (deckSort.metric === 'time') return getRatingTimeScore(task);
+      if (deckSort.metric === 'time') return timeScoreOf(task);
       if (deckSort.metric === 'difficulty') return getEffectiveDifficulty(task);
       return priorityResolver.resolve(task.id);
     };

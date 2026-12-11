@@ -16,7 +16,7 @@ import {
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
 import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
-import { getDeckSort, setDeckSort, deckSortKey } from '../data/deck-sort.js';
+import { getActivityDeckSort, setActivityDeckSort, deckSortKey } from '../data/deck-sort.js';
 import { openDeckSortSheet } from './deck-sort-sheet.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
@@ -867,7 +867,7 @@ export function renderTinderView() {
       .map(entry => entry.task);
   }
 
-  let deckSort = getDeckSort();
+  let deckSort = getActivityDeckSort(activeActivity ? activeActivity.id : '');
   let leaves = collectLeaves();
   let counterData = null;
   let timerListener = null;
@@ -2041,7 +2041,7 @@ export function renderTinderView() {
           taskName: leaf.name,
           onBreakdown: openBreakdown,
           onSelect: (next) => {
-            deckSort = setDeckSort(next);
+            deckSort = setActivityDeckSort(activeActivity ? activeActivity.id : '', next);
             leaves = collectLeaves();
             currentIndex = leaves.length ? 0 : -1;
             render();

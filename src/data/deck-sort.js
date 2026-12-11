@@ -1,3 +1,5 @@
+import { getActivityById, updateActivity } from './activities-store.js';
+
 const KEY = 'bonsai-deck-sort';
 
 export const DECK_METRICS = ['importance', 'time', 'difficulty', 'frequency'];
@@ -83,4 +85,23 @@ export function deckSortKey(value, order) {
   const number = Number(value);
   const safe = Number.isFinite(number) ? Math.max(0, Math.min(10, number)) : 5;
   return order === 'asc' ? 10 - safe : safe;
+}
+
+/**
+ * Сортировка колоды для конкретного занятия (настроения).
+ * Своя у каждого, общая настройка остаётся запасной для старых данных.
+ */
+export function getActivityDeckSort(activityId) {
+  const activity = activityId ? getActivityById(activityId) : null;
+  if (activity && activity.deckSort) return normalize(activity.deckSort);
+  return getDeckSort();
+}
+
+export function setActivityDeckSort(activityId, value) {
+  const next = normalize(value);
+  if (!activityId) return setDeckSort(next);
+
+  const updated = updateActivity(activityId, { deckSort: next });
+  if (!updated) return setDeckSort(next);
+  return next;
 }

@@ -22,7 +22,8 @@ function formatBackupDate(timestamp) {
 /**
  * Открывает бургер-меню (полноэкранный экран).
  */
-import { getDeckSort, setDeckSort, DECK_SORT_GROUPS } from '../data/deck-sort.js';
+import { getActivityDeckSort, setActivityDeckSort, DECK_SORT_GROUPS } from '../data/deck-sort.js';
+import { getActiveActivity } from '../data/activities-store.js';
 
 export function openBurgerMenu() {
   const screen = document.createElement('div');
@@ -65,7 +66,7 @@ export function openBurgerMenu() {
         Переезд: интервал → минимальный отдых
       </button>
 
-      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
+      <div id="burger-deck-sort-title" style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px;">
         Сортировка колоды
       </div>
       <div id="burger-deck-sort" style="display: flex; flex-direction: column; gap: 10px;"></div>
@@ -203,7 +204,14 @@ export function openBurgerMenu() {
   const renderDeckSort = () => {
     const box = screen.querySelector('#burger-deck-sort');
     if (!box) return;
-    const current = getDeckSort();
+    const active = getActiveActivity();
+    const activeId = active ? active.id : '';
+    const current = getActivityDeckSort(activeId);
+
+    const title = screen.querySelector('#burger-deck-sort-title');
+    if (title) {
+      title.textContent = active ? `Сортировка · ${active.name}` : 'Сортировка колоды';
+    }
 
     box.innerHTML = DECK_SORT_GROUPS.map(group => `
       <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -220,7 +228,7 @@ export function openBurgerMenu() {
 
     box.querySelectorAll('[data-burger-metric]').forEach(button => {
       button.addEventListener('click', () => {
-        setDeckSort({
+        setActivityDeckSort(activeId, {
           metric: button.dataset.burgerMetric,
           order: button.dataset.burgerOrder
         });

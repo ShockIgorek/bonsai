@@ -4,7 +4,9 @@ import {
   getDeckSort,
   setDeckSort,
   deckSortKey,
-  DECK_SORT_DEFAULT
+  DECK_SORT_DEFAULT,
+  getActivityDeckSort,
+  setActivityDeckSort
 } from '../src/data/deck-sort.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 
@@ -44,4 +46,39 @@ test('ключ сортировки зажимается в 0..10', () => {
   assert.equal(deckSortKey(42, 'desc'), 10);
   assert.equal(deckSortKey(-5, 'asc'), 10);
   assert.equal(deckSortKey('нет числа', 'desc'), 5);
+});
+
+test('у каждого занятия своя сортировка', () => {
+  installMemoryStorage({
+    'bonsai-activities': [
+      { id: 'clean', name: 'Уборка', type: 'routine', theme: 'bonsai', moodId: 'default' },
+      { id: 'sport', name: 'Спорт', type: 'routine', theme: 'forest', moodId: 'default' }
+    ]
+  });
+
+  setActivityDeckSort('clean', { metric: 'time', order: 'asc' });
+  setActivityDeckSort('sport', { metric: 'difficulty', order: 'desc' });
+
+  assert.deepEqual(
+    getActivityDeckSort('clean'),
+    { metric: 'time', order: 'asc' }
+  );
+  assert.deepEqual(
+    getActivityDeckSort('sport'),
+    { metric: 'difficulty', order: 'desc' }
+  );
+});
+
+test('без своей настройки занятие берёт общую', () => {
+  installMemoryStorage({
+    'bonsai-activities': [
+      { id: 'clean', name: 'Уборка', type: 'routine', theme: 'bonsai', moodId: 'default' }
+    ]
+  });
+
+  setDeckSort({ metric: 'frequency', order: 'asc' });
+  assert.deepEqual(
+    getActivityDeckSort('clean'),
+    { metric: 'frequency', order: 'asc' }
+  );
 });

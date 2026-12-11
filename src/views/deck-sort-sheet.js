@@ -24,6 +24,14 @@ const GROUPS = [
       { order: 'asc', label: 'простые → сложные' },
       { order: 'desc', label: 'сложные → простые' }
     ]
+  },
+  {
+    metric: 'frequency',
+    title: 'Частота',
+    options: [
+      { order: 'desc', label: 'частые → редкие' },
+      { order: 'asc', label: 'редкие → частые' }
+    ]
   }
 ];
 

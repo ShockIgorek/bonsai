@@ -1,6 +1,6 @@
 const KEY = 'bonsai-deck-sort';
 
-export const DECK_METRICS = ['importance', 'time', 'difficulty'];
+export const DECK_METRICS = ['importance', 'time', 'difficulty', 'frequency'];
 export const DECK_ORDERS = ['desc', 'asc'];
 
 export const DECK_SORT_DEFAULT = Object.freeze({

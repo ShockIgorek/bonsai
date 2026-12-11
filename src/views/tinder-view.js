@@ -38,6 +38,7 @@ import { resolveImageSrc, imageAttrs, hydrateImages } from '../utils/image-src.j
 import { fitTextToLines } from '../utils/fit-text.js';
 import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
+import { getTaskFrequency, formatFrequencyGap } from '../logic/task-frequency.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
@@ -748,23 +749,36 @@ export function renderTinderView() {
     const COOLDOWN_WEIGHT = 10;
 
     // Сортировка идёт ровно по тому числу, которое видно на карточке.
-    const timeScoreOf = task => {
+    // Задачи без замеров и без оценки по времени уходят в конец:
+    // пустая догадка не должна стоять выше измеренного.
+    const timeInfoOf = task => {
       const average = getAverageActualMinutes(task);
-      if (average !== null) return timeToScore(average);
+      if (average !== null) return { value: timeToScore(average), known: true };
 
       const minutes = getTaskDurationMinutes(task && task.duration);
-      if (Number.isFinite(minutes) && minutes > 0) return timeToScore(minutes);
-      return 5;
+      if (Number.isFinite(minutes) && minutes > 0) {
+        return { value: timeToScore(minutes), known: true };
+      }
+      return { value: 5, known: false };
     };
 
-    const metricValue = task => {
-      if (deckSort.metric === 'time') return timeScoreOf(task);
-      if (deckSort.metric === 'difficulty') return getEffectiveDifficulty(task);
-      return priorityResolver.resolve(task.id);
+    const METRIC_UNKNOWN_OFFSET = -1000;
+
+    const metricOf = task => {
+      if (deckSort.metric === 'time') return timeInfoOf(task);
+      if (deckSort.metric === 'difficulty') {
+        return { value: getEffectiveDifficulty(task), known: true };
+      }
+      if (deckSort.metric === 'frequency') {
+        const frequency = getTaskFrequency(task, now);
+        return { value: frequency.score, known: frequency.known };
+      }
+      return { value: priorityResolver.resolve(task.id), known: true };
     };
 
     const score = task => {
-      const key = deckSortKey(metricValue(task), deckSort.order);
+      const metric = metricOf(task);
+      const key = deckSortKey(metric.value, deckSort.order);
 
       let multiplier = 1;
       let connectionEligible = true;
@@ -789,7 +803,10 @@ export function renderTinderView() {
       const cooldownPenalty = (1 - Math.max(0, Math.min(1, multiplier))) * COOLDOWN_WEIGHT;
       const connectionBonus = (connectionMultiplier - 1) * COOLDOWN_WEIGHT;
 
-      return timerPriorityBoost(task.id, timerPriority) + key - cooldownPenalty + connectionBonus;
+      const unknownOffset = metric.known ? 0 : METRIC_UNKNOWN_OFFSET;
+
+      return timerPriorityBoost(task.id, timerPriority)
+        + key - cooldownPenalty + connectionBonus + unknownOffset;
     };
 
     return result.sort((a, b) => score(b) - score(a));
@@ -958,6 +975,7 @@ export function renderTinderView() {
     const difficultySourceClass = difficultyIsActual ? 'is-fact' : (difficultyIsCalibrated ? 'is-calibrated' : 'is-estimate');
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
     const averageActualMinutes = getAverageActualMinutes(leaf);
+    const frequency = getTaskFrequency(leaf, Date.now());
     const timeSummary = summarizeTimeProfile(timeProfile);
     const cooldownMultiplier = recovery
       ? 1
@@ -1053,14 +1071,14 @@ export function renderTinderView() {
         ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
         : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap: frequency.gapDays, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
     const cardClass = interactive
@@ -1140,7 +1158,11 @@ export function renderTinderView() {
                 <span class="tinder-metric-label">сложность</span>
               </button>
             </div>
-            <button id="tinder-avg-time" class="tinder-metrics-time${deckSort.metric === 'time' ? ' is-active' : ''}" type="button" data-deck-sort="time" title="Сортировка по времени. Среднее по последним 10 замерам">${averageActualMinutes !== null ? `среднее ${formatActualDuration(averageActualMinutes)}` : 'среднее —'}</button>
+            <button id="tinder-avg-time" class="tinder-metrics-time${deckSort.metric === 'time' || deckSort.metric === 'frequency' ? ' is-active' : ''}" type="button" data-deck-sort="time" title="Сортировка по времени и частоте. Среднее по последним 10 замерам">
+              ${deckSort.metric === 'frequency'
+                ? (frequencyGap ? `частота · ${formatFrequencyGap(frequencyGap)}` : 'частота —')
+                : (averageActualMinutes !== null ? `среднее ${formatActualDuration(averageActualMinutes)}` : 'среднее —')}
+            </button>
             <span id="tinder-rating-recovery" class="tinder-rating-recovery">${weightLabel}</span>
           </div>
 
@@ -1578,7 +1600,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `

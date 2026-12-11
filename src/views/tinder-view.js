@@ -1,6 +1,5 @@
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
-import { getMoods, hideTaskForMood } from '../data/moods-store.js';
 import { getTaskMoodIds, setTaskMoodIds } from '../data/task-moods.js';
 import { openMoodPicker } from './mood-picker.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
@@ -21,7 +20,7 @@ import { getDeckSort, setDeckSort, deckSortKey } from '../data/deck-sort.js';
 import { openDeckSortSheet } from './deck-sort-sheet.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
-import { getActiveActivity } from '../data/activities-store.js';
+import { getActiveActivity, getVisibleActivities, getActivityTheme } from '../data/activities-store.js';
 import { getRecoveryState } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
@@ -711,12 +710,9 @@ export function renderTinderView() {
   if (!main) return;
 
   let nav = buildNavIndex(getTasksTree());
-  const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
-  const activeMood = moods.find(m => m.id === activeMoodId) || moods[0];
   const activeActivity = getActiveActivity();
-  const themeFilter = activeMood ? getThemeFilter(activeMood.theme) : 'none';
-  const isNormalMode = activeMoodId === 'default';
+  const themeFilter = getThemeFilter(getActivityTheme(activeActivity));
   let priorityResolver = createPriorityResolver(nav, activeMoodId);
   let connectionBoosts = new Map();
   let connectionGraph = buildConnectionGraph([], { now: Date.now() });
@@ -783,7 +779,7 @@ export function renderTinderView() {
 
     // Активное настроение не скрывает задачи, а поднимает помеченные выше.
     const MOOD_BOOST = 3;
-    const activeMoodTag = localStorage.getItem('bonsai-mood-tag') || '';
+    const activeActivityId = activeActivity ? activeActivity.id : '';
 
     const metricOf = task => {
       if (deckSort.metric === 'time') return timeInfoOf(task);
@@ -825,7 +821,7 @@ export function renderTinderView() {
       const connectionBonus = (connectionMultiplier - 1) * COOLDOWN_WEIGHT;
 
       const unknownOffset = metric.known ? 0 : METRIC_UNKNOWN_OFFSET;
-      const moodBoost = activeMoodTag && getTaskMoodIds(task).includes(activeMoodTag)
+      const moodBoost = activeActivityId && getTaskMoodIds(task).includes(activeActivityId)
         ? MOOD_BOOST
         : 0;
 
@@ -1060,7 +1056,7 @@ export function renderTinderView() {
     const ratingData = {
       taskName: leaf.name,
       taskPath: leaf.path.slice(1).join(' / '),
-      moodName: activeActivity ? activeActivity.name : (activeMood ? activeMood.name : ''),
+      moodName: activeActivity ? activeActivity.name : '',
       displayRating: rating.base * recoveryMultiplier,
       rating,
       profile: timeProfile,
@@ -1137,7 +1133,7 @@ export function renderTinderView() {
       path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, taskMoodIds, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
 
-    const moodList = getMoods();
+    const moodList = getVisibleActivities();
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
@@ -1871,7 +1867,6 @@ export function renderTinderView() {
       import('./skip-reason-modal.js').then(({ openSkipReasonModal }) => {
         openSkipReasonModal({
           taskName: leaf.name,
-          canHideForMood: activeMoodId !== 'default',
           onSelect: (reason) => {
             const defaultMinutes = (
               reason === 'too_long' || reason === 'too_hard'
@@ -1889,13 +1884,6 @@ export function renderTinderView() {
               }
             });
           },
-          onHideForMood: () => {
-            hideTaskForMood(activeMoodId, leaf.id);
-            leaves = collectLeaves();
-            counterData = null;
-            if (currentIndex >= leaves.length) currentIndex = Math.max(0, leaves.length - 1);
-            render();
-          }
         });
       });
     });

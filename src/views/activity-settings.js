@@ -1,4 +1,4 @@
-import { updateActivity } from '../data/activities-store.js';
+import { updateActivity, removeActivity } from '../data/activities-store.js';
 import { openImagePicker } from './image-picker.js';
 import { THEMES } from './themes.js';
 
@@ -14,6 +14,7 @@ function escapeHtml(value) {
 
 export function openActivitySettings(activity, onSaved) {
   if (!activity) return;
+
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
   overlay.innerHTML = `
@@ -30,6 +31,12 @@ export function openActivitySettings(activity, onSaved) {
         </div>
         <button class="btn-save" type="button" id="activity-image" style="background: var(--bg-panel); color: var(--text-main);">Выбрать изображение</button>
 
+        <label class="input-label" style="margin-top: 14px;">Название</label>
+        <input class="input-field" id="activity-name" type="text" maxlength="40" value="${escapeHtml(activity.name || '')}">
+
+        <label class="input-label">Описание</label>
+        <textarea class="input-field" id="activity-desc" rows="3" maxlength="200" placeholder="Коротко о занятии">${escapeHtml(activity.description || '')}</textarea>
+
         <div class="field-label" style="margin-top: 14px;">Тема</div>
         <div class="activity-theme-list">
           ${THEMES.map(theme => `
@@ -38,6 +45,9 @@ export function openActivitySettings(activity, onSaved) {
             </button>
           `).join('')}
         </div>
+
+        <button class="btn-save" type="button" id="activity-save" style="margin-top: 16px;">Сохранить</button>
+        <button class="btn-danger" type="button" id="activity-remove" style="margin-top: 8px;">Удалить занятие</button>
       </div>
     </div>
   `;
@@ -75,5 +85,28 @@ export function openActivitySettings(activity, onSaved) {
       });
       if (typeof onSaved === 'function') onSaved();
     });
+  });
+
+  overlay.querySelector('#activity-save')?.addEventListener('click', () => {
+    const nameInput = overlay.querySelector('#activity-name');
+    const descInput = overlay.querySelector('#activity-desc');
+    const name = (nameInput?.value || '').trim();
+    if (!name) {
+      nameInput?.focus();
+      return;
+    }
+
+    updateActivity(activity.id, {
+      name,
+      description: (descInput?.value || '').trim()
+    });
+    close();
+  });
+
+  overlay.querySelector('#activity-remove')?.addEventListener('click', () => {
+    const ok = window.confirm(`Удалить «${activity.name}»? Задачи останутся на месте.`);
+    if (!ok) return;
+    removeActivity(activity.id);
+    close();
   });
 }

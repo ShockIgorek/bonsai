@@ -1,11 +1,5 @@
 import { getTasksTree } from '../data/tasks-store.js';
 import { buildNavIndex } from '../store.js';
-import {
-  getMoods,
-  isTaskHiddenForMood,
-  hideTaskForMood,
-  showTaskForMood
-} from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { completeSingleTask } from '../data/archive-store.js';
 import { getTimerForTask, getTimerElapsedMs, stopTimer } from '../data/timer-store.js';
@@ -108,15 +102,14 @@ export function renderListView() {
     window.__listCleanup = null;
   }
 
-  const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
-  const activeMood = moods.find(mood => mood.id === activeMoodId) || moods[0];
 
   let sort = SORT_OPTIONS.find(option => option.id === (localStorage.getItem(SORT_STORAGE) || 'importance-desc'))
     || SORT_OPTIONS[0];
   let sortId = sort.id;
   let groupByFolder = localStorage.getItem(GROUP_STORAGE) === 'true';
-  let onlyHidden = localStorage.getItem(ONLY_HIDDEN_STORAGE) === 'true';
+  // Скрытие задач по настроению удалено: показываем всё.
+  const onlyHidden = false;
   const collapsedFolders = readCollapsedFolders();
   const expandedDescriptions = new Set();
   let query = '';
@@ -145,9 +138,6 @@ export function renderListView() {
             <input id="list-group" type="checkbox" ${groupByFolder ? 'checked' : ''} />
             Средние по папкам
           </label>
-          <button class="list-hidden-toggle ${onlyHidden ? 'is-active' : ''}" id="list-hidden-toggle" type="button">
-            ${onlyHidden ? 'Все задачи' : 'Только скрытые'}
-          </button>
         </div>
       </div>
 
@@ -160,17 +150,7 @@ export function renderListView() {
   const searchEl = main.querySelector('#list-search');
   const sortEl = main.querySelector('#list-sort');
   const groupEl = main.querySelector('#list-group');
-  const hiddenToggle = main.querySelector('#list-hidden-toggle');
   const helpBtn = main.querySelector('#list-help');
-
-  function isHiddenDeep(nav, node) {
-    let current = node;
-    while (current) {
-      if (isTaskHiddenForMood(activeMoodId, current.id)) return true;
-      current = current.parentId ? nav.byId.get(current.parentId) : null;
-    }
-    return false;
-  }
 
   function collectTasks() {
     const tree = getTasksTree();
@@ -182,7 +162,7 @@ export function renderListView() {
     nav.byId.forEach(node => {
       if (!node.isLeaf || node.id === nav.rootId) return;
 
-      const hidden = activeMoodId !== 'default' && isHiddenDeep(nav, node);
+      const hidden = false;
       if (search && !node.name.toLowerCase().includes(search)) return;
 
       tasks.push({
@@ -207,7 +187,6 @@ export function renderListView() {
     const tinderDisabled = task.hidden ? 'disabled' : '';
     const canStart = canCompleteTask(task);
     const completeDisabled = canStart ? '' : 'disabled';
-    const hideDisabled = !task.hidden && activeMoodId === 'default' ? 'disabled' : '';
     const metric = formatMetricValue(task, sort.key);
     const metricLabel = METRIC_LABELS[sort.key];
     const thumb = task.image
@@ -282,15 +261,6 @@ export function renderListView() {
               <button class="list-row-action" type="button" data-action="nav" data-id="${task.id}" title="Открыть в Навигации">
                 ${ICONS.folder}
               </button>
-              ${task.hidden ? `
-                <button class="list-row-action" type="button" data-action="show" data-id="${task.id}" title="Показать для настроения">
-                  ${ICONS.eye}
-                </button>
-              ` : `
-                <button class="list-row-action" type="button" data-action="hide" data-id="${task.id}" title="${activeMoodId === 'default' ? 'В «Норме» скрытие недоступно' : `Скрыть для «${activeMood.name}»`}" ${hideDisabled}>
-                  ${ICONS.eyeOff}
-                </button>
-              `}
             </div>
           </div>
 
@@ -393,26 +363,6 @@ export function renderListView() {
           return;
         }
 
-        if (action === 'hide') {
-          if (activeMoodId === 'default') {
-            showToast('В «Норме» скрытие недоступно: она всегда показывает все задачи.');
-            return;
-          }
-          hideTaskForMood(activeMoodId, task.id);
-          showToast(`Скрыто для «${activeMood.name}».`);
-          renderItems();
-          return;
-        }
-
-        if (action === 'show') {
-          let current = nav.byId.get(task.id);
-          while (current) {
-            showTaskForMood(activeMoodId, current.id);
-            current = current.parentId ? nav.byId.get(current.parentId) : null;
-          }
-          showToast(`Задача снова видна для «${activeMood.name}».`);
-          renderItems();
-        }
       });
     });
 
@@ -666,13 +616,6 @@ export function renderListView() {
     import('./help-modal.js').then(module => module.openHelpModal('list'));
   });
 
-  hiddenToggle.addEventListener('click', () => {
-    onlyHidden = !onlyHidden;
-    localStorage.setItem(ONLY_HIDDEN_STORAGE, String(onlyHidden));
-    hiddenToggle.textContent = onlyHidden ? 'Все задачи' : 'Только скрытые';
-    hiddenToggle.classList.toggle('is-active', onlyHidden);
-    renderItems();
-  });
 
   renderItems();
 

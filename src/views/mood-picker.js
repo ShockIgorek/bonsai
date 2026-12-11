@@ -1,8 +1,8 @@
 import { escapeHtml } from './priority-card.js';
-import { getMoods, addMood } from '../data/moods-store.js';
+import { getVisibleActivities, addActivity } from '../data/activities-store.js';
 
 /**
- * Выбор настроений задачи. Одна задача может быть в нескольких.
+ * Выбор занятий (настроений) для задачи. Одна задача может быть в нескольких.
  * Ничего не скрывает: метка только поднимает задачу выше в колоде.
  */
 export function openMoodPicker(options = {}) {
@@ -15,7 +15,7 @@ export function openMoodPicker(options = {}) {
   overlay.className = 'completion-modal-overlay';
 
   const render = () => {
-    const moods = getMoods();
+    const activities = getVisibleActivities();
 
     overlay.innerHTML = `
       <div class="modal-card mood-picker-card">
@@ -31,12 +31,12 @@ export function openMoodPicker(options = {}) {
           <div class="mood-picker-hint">Можно выбрать несколько. Колода поднимет эти задачи выше.</div>
 
           <div class="mood-picker-list">
-            ${moods.map(mood => `
+            ${activities.map(activity => `
               <button
-                class="mood-pick ${selected.has(mood.id) ? 'is-on' : ''}"
+                class="mood-pick ${selected.has(activity.id) ? 'is-on' : ''}"
                 type="button"
-                data-mood="${escapeHtml(mood.id)}"
-              >${escapeHtml(mood.name)}</button>
+                data-activity="${escapeHtml(activity.id)}"
+              >${escapeHtml(activity.name)}</button>
             `).join('')}
           </div>
 
@@ -54,9 +54,9 @@ export function openMoodPicker(options = {}) {
       close();
     });
 
-    overlay.querySelectorAll('[data-mood]').forEach(button => {
+    overlay.querySelectorAll('[data-activity]').forEach(button => {
       button.addEventListener('click', () => {
-        const id = button.dataset.mood;
+        const id = button.dataset.activity;
         if (selected.has(id)) selected.delete(id);
         else selected.add(id);
         button.classList.toggle('is-on', selected.has(id));
@@ -67,7 +67,7 @@ export function openMoodPicker(options = {}) {
     const add = () => {
       const name = (input?.value || '').trim();
       if (!name) return;
-      const created = addMood({ name });
+      const created = addActivity({ name });
       selected.add(created.id);
       render();
     };

@@ -1,19 +1,18 @@
 import {
   getVisibleActivities,
   getActiveActivity,
-  getActivityMood,
   getActivityTheme,
-  setActiveActivity
+  setActiveActivity,
+  addActivity
 } from '../data/activities-store.js';
 import { getTasksTree } from '../data/tasks-store.js';
 import { buildNavIndex } from '../store.js';
 import { getActivityMode, defaultMode } from '../data/activity-modes.js';
 import { openActivitySettings } from './activity-settings.js';
+import { getTaskMoodIds } from '../data/task-moods.js';
 import { ICONS } from '../utils/icons.js';
-import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { updateHeaderActivityName } from './layout.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
-import { getMoods } from '../data/moods-store.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -33,26 +32,23 @@ export function renderActivitiesScreen({ startup = false } = {}) {
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
   const nav = buildNavIndex(getTasksTree());
-  const moods = getMoods();
-  const moodTag = localStorage.getItem('bonsai-mood-tag') || '';
+
+  const topTagged = (activityId) => {
+    const items = [];
+    nav.byId.forEach(node => {
+      if (!node.isLeaf || node.id === nav.rootId) return;
+      if (!getTaskMoodIds(node).includes(activityId)) return;
+      items.push(node);
+    });
+    return items.slice(0, 3);
+  };
 
   main.innerHTML = `
     <div class="moods-screen">
       <div class="screen-header">
         <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
         <h1 class="screen-header-title">Занятия</h1>
-        <span class="screen-header-side"></span>
-      </div>
-
-      <div class="mood-tag-section">
-        <div class="mood-tag-title">Настроение</div>
-        <div class="mood-tag-row">
-          <button class="mood-tag ${moodTag ? '' : 'is-active'}" type="button" data-mood-tag="">Без настроения</button>
-          ${moods.map(mood => `
-            <button class="mood-tag ${moodTag === mood.id ? 'is-active' : ''}" type="button" data-mood-tag="${escapeHtml(mood.id)}">${escapeHtml(mood.name)}</button>
-          `).join('')}
-        </div>
-        <div class="mood-tag-note">Колода поднимет задачи с этим настроением выше. Остальные останутся на месте.</div>
+        <button class="screen-header-side" id="activity-add" type="button" aria-label="Новое занятие">${ICONS.plus}</button>
       </div>
 
       <div class="moods-grid">
@@ -60,8 +56,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
           const isActive = activity.id === activeId;
           const theme = getActivityTheme(activity);
           const filter = getThemeFilter(theme);
-          const mood = getActivityMood(activity);
-          const topNodes = mood ? getMoodTopNodes(nav, mood.id, 3) : [];
+          const topNodes = topTagged(activity.id);
 
           return `
           <div class="mood-card ${isActive ? 'is-active' : ''}" data-activity="${escapeHtml(activity.id)}" data-theme="${theme}" role="button" tabindex="0">
@@ -94,9 +89,6 @@ export function renderActivitiesScreen({ startup = false } = {}) {
                   </div>
                 </div>
 
-                <button class="mood-priority-btn" type="button" data-calibrate-activity="${escapeHtml(activity.id)}">
-                  Калибровка
-                </button>
               `}
             </div>
 
@@ -109,7 +101,7 @@ export function renderActivitiesScreen({ startup = false } = {}) {
 
   main.querySelectorAll('.mood-card[data-activity]').forEach(card => {
     card.addEventListener('click', (event) => {
-      if (event.target.closest('[data-calibrate-activity]') || event.target.closest('[data-activity-settings]')) return;
+      if (event.target.closest('[data-activity-settings]')) return;
       const activity = setActiveActivity(card.dataset.activity);
       if (!activity) return;
 
@@ -131,30 +123,10 @@ export function renderActivitiesScreen({ startup = false } = {}) {
     });
   }
 
-  main.querySelectorAll('[data-mood-tag]').forEach(button => {
-    button.addEventListener('click', (event) => {
-      event.stopPropagation();
-      const value = button.dataset.moodTag || '';
-      if (value) localStorage.setItem('bonsai-mood-tag', value);
-      else localStorage.removeItem('bonsai-mood-tag');
-
-      main.querySelectorAll('[data-mood-tag]').forEach(item => {
-        item.classList.toggle('is-active', item.dataset.moodTag === value);
-      });
-    });
-  });
-
-  main.querySelectorAll('[data-calibrate-activity]').forEach(button => {
-    button.addEventListener('click', (event) => {
-      event.stopPropagation();
-      const activity = activities.find(item => item.id === button.dataset.calibrateActivity);
-      const mood = getActivityMood(activity);
-      if (!mood) return;
-
-      import('./priority-test.js').then(module => {
-        module.openPriorityTest(mood, () => renderActivitiesScreen({ startup }));
-      });
-    });
+  main.querySelector('#activity-add')?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const created = addActivity({ name: 'Новое занятие' });
+    openActivitySettings(created, () => renderActivitiesScreen({ startup }));
   });
 
   main.querySelector('.back-btn')?.addEventListener('click', () => {

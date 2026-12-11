@@ -134,6 +134,35 @@ export function getActivityById(id) {
   return getActivities().find(activity => activity.id === id) || null;
 }
 
+export function addActivity({ name, description = '', image = '', theme = 'bonsai' } = {}) {
+  const activities = getActivities();
+  const activity = {
+    id: `activity_${Date.now()}`,
+    name: (name || 'Новое занятие').trim() || 'Новое занятие',
+    type: 'routine',
+    description,
+    image,
+    theme,
+    moodId: 'default',
+    createdAt: Date.now()
+  };
+  activities.push(activity);
+  writeActivities(activities);
+  return activity;
+}
+
+export function removeActivity(id) {
+  const activities = getActivities();
+  const next = activities.filter(activity => activity.id !== id);
+  if (!next.length || next.length === activities.length) return false;
+  writeActivities(next);
+
+  if (localStorage.getItem(ACTIVE_ACTIVITY_KEY) === id) {
+    localStorage.removeItem(ACTIVE_ACTIVITY_KEY);
+  }
+  return true;
+}
+
 export function updateActivity(id, patch) {
   const activities = getActivities();
   const index = activities.findIndex(activity => activity.id === id);

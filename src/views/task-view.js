@@ -1,6 +1,6 @@
 import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
-import { getMoods, hideTaskForMood, isTaskHiddenForMood } from '../data/moods-store.js';
+import { getMoods } from '../data/moods-store.js';
 import { createPriorityResolver } from '../data/mood-priorities.js';
 import { formatTaskDuration, formatLastCompleted, formatCountdown } from '../utils/format-time.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
@@ -42,8 +42,6 @@ export function openTaskView(task, onChanged) {
   const moods = getMoods();
   const activeMoodId = localStorage.getItem('bonsai-active-mood') || 'default';
   const activeMood = moods.find(m => m.id === activeMoodId) || moods[0];
-  const isNormal = activeMoodId === 'default';
-  const isHidden = isTaskHiddenForMood(activeMoodId, task.id);
   const isFolder = !task.isLeaf;
   const isCyclic = !isFolder && task.type === 'cyclic';
   const canComplete = !isFolder;
@@ -124,20 +122,10 @@ export function openTaskView(task, onChanged) {
             </div>
           ` : ''}
         ` : ''}
-        <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-secondary);">Скрыта для настроения</span>
-          <span style="font-weight: 600; color: ${isHidden ? '#e5484d' : '#30a46c'};">${isHidden ? 'Да' : 'Нет'}</span>
-        </div>
       </div>
 
       <!-- Кнопки действий -->
       <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-        ${!isNormal ? `
-        <button id="tv-hide" class="btn-save" style="background: var(--bg-panel); color: var(--text-main);">
-          ${isHidden ? '👁️ Показать для этого настроения' : '🙈 Скрыть для этого настроения'}
-        </button>
-        ` : ''}
-        
         <button id="tv-complete" class="btn-save" style="background: var(--accent); color: var(--bg-main); ${canComplete ? '' : 'opacity: 0.45; cursor: not-allowed;'}" ${canComplete ? '' : 'disabled'}>
           ${canComplete ? 'Выполнить' : 'Сначала закрой подзадачи'}
         </button>
@@ -176,21 +164,6 @@ export function openTaskView(task, onChanged) {
 
   // Закрыть
   screen.querySelector('[data-action="close"]').addEventListener('click', close);
-
-  // Скрыть/показать
-  screen.querySelector('#tv-hide')?.addEventListener('click', () => {
-    if (isHidden) {
-      // Показать
-      import('../data/moods-store.js').then(({ showTaskForMood }) => {
-        showTaskForMood(activeMoodId, task.id);
-        close();
-      });
-    } else {
-      // Скрыть
-      hideTaskForMood(activeMoodId, task.id);
-      close();
-    }
-  });
 
   // Выполнить задачу
   screen.querySelector('#tv-complete')?.addEventListener('click', async () => {

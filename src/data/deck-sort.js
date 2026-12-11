@@ -1,0 +1,51 @@
+const KEY = 'bonsai-deck-sort';
+
+export const DECK_METRICS = ['importance', 'time', 'difficulty'];
+export const DECK_ORDERS = ['desc', 'asc'];
+
+export const DECK_SORT_DEFAULT = Object.freeze({
+  metric: 'importance',
+  order: 'desc'
+});
+
+function normalize(value) {
+  if (!value || typeof value !== 'object') return { ...DECK_SORT_DEFAULT };
+
+  const metric = DECK_METRICS.includes(value.metric)
+    ? value.metric
+    : DECK_SORT_DEFAULT.metric;
+  const order = DECK_ORDERS.includes(value.order)
+    ? value.order
+    : DECK_SORT_DEFAULT.order;
+
+  return { metric, order };
+}
+
+/**
+ * Чем сортируется колода. Одна настройка на устройство:
+ * важность, время или сложность, в любую сторону.
+ */
+export function getDeckSort() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return normalize(raw ? JSON.parse(raw) : null);
+  } catch (err) {
+    return { ...DECK_SORT_DEFAULT };
+  }
+}
+
+export function setDeckSort(value) {
+  const next = normalize(value);
+  localStorage.setItem(KEY, JSON.stringify(next));
+  return next;
+}
+
+/**
+ * Приводит значение метрики к «чем больше, тем выше».
+ * order = desc — большие значения вперёд, asc — маленькие.
+ */
+export function deckSortKey(value, order) {
+  const number = Number(value);
+  const safe = Number.isFinite(number) ? Math.max(0, Math.min(10, number)) : 5;
+  return order === 'asc' ? 10 - safe : safe;
+}

@@ -15,6 +15,8 @@ import {
   getEffectiveDifficulty
 } from '../logic/cyclic-schedule.js';
 import { buildTaskRating, summarizeTimeProfile, getRatingTimeScore } from '../logic/task-rating.js';
+import { getDeckSort, setDeckSort, deckSortKey } from '../data/deck-sort.js';
+import { openDeckSortSheet } from './deck-sort-sheet.js';
 import { getActiveConnectionBoosts } from '../data/connection-store.js';
 import { DESKTOP_LAYOUT_ENABLED } from '../utils/layout-flags.js';
 import { getActiveActivity } from '../data/activities-store.js';
@@ -398,10 +400,18 @@ style.textContent = `
     pointer-events: auto;
   }
   button.tinder-metric-item:focus-visible { outline: none; }
-  #tinder-rating-value { color: var(--accent); }
-  #tinder-difficulty-value { color: var(--text-main); }
+  .tinder-metric-item .tinder-metric-value { color: var(--text-main); }
+  .tinder-metric-item.is-active .tinder-metric-value { color: var(--accent); }
+  .tinder-metric-item.is-active .tinder-metric-label { color: var(--accent); opacity: 1; }
   .tinder-metrics-time {
+    appearance: none;
     margin-top: 2px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    pointer-events: auto;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.2px;
@@ -410,6 +420,7 @@ style.textContent = `
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .tinder-metrics-time.is-active { color: var(--accent); }
   .tinder-rating-recovery {
     min-height: 9px;
     font-size: 8px;
@@ -730,21 +741,32 @@ export function renderTinderView() {
     connectionBoosts = getActiveConnectionBoosts(now);
     connectionGraph = buildConnectionGraph(getLog(), { now });
 
-    // Порядок колоды задаёт только важность.
-    // Время и сложность остаются свойствами задачи, но не двигают очередь.
-    const score = task => {
-      const base = priorityResolver.resolve(task.id);
+    // Порядок колоды задаёт выбранная метрика: важность, время или сложность.
+    // Кулдаун не скрывает задачу, а опускает её: чем дальше от восстановления,
+    // тем ниже карточка. Сила штрафа — COOLDOWN_WEIGHT (по умолчанию 10).
+    const COOLDOWN_WEIGHT = 10;
 
-      let value = 0;
+    const metricValue = task => {
+      if (deckSort.metric === 'time') return getRatingTimeScore(task);
+      if (deckSort.metric === 'difficulty') return getEffectiveDifficulty(task);
+      return priorityResolver.resolve(task.id);
+    };
+
+    const score = task => {
+      const key = deckSortKey(metricValue(task), deckSort.order);
+
+      let multiplier = 1;
       let connectionEligible = true;
       const recovery = recoveryStates.get(task.id);
       const deferral = deferralStates.get(task.id);
 
-      if (deferral || recovery) {
-        value = base * (deferral ? deferral.multiplier : recovery.multiplier);
+      if (deferral) {
+        multiplier = Number(deferral.multiplier) || 1;
+      } else if (recovery) {
+        multiplier = Number(recovery.multiplier) || 1;
       } else {
         const cooldown = getCooldownState(task, now);
-        value = base * cooldown.multiplier;
+        multiplier = Number(cooldown.multiplier) || 1;
         if (cooldown.isCooling) connectionEligible = false;
       }
 
@@ -753,12 +775,16 @@ export function renderTinderView() {
         ? Number(connection.multiplier) || 1
         : 1;
 
-      return timerPriorityBoost(task.id, timerPriority) + value * connectionMultiplier;
+      const cooldownPenalty = (1 - Math.max(0, Math.min(1, multiplier))) * COOLDOWN_WEIGHT;
+      const connectionBonus = (connectionMultiplier - 1) * COOLDOWN_WEIGHT;
+
+      return timerPriorityBoost(task.id, timerPriority) + key - cooldownPenalty + connectionBonus;
     };
 
     return result.sort((a, b) => score(b) - score(a));
   }
 
+  let deckSort = getDeckSort();
   let leaves = collectLeaves();
   let counterData = null;
   let timerListener = null;
@@ -1094,16 +1120,16 @@ export function renderTinderView() {
           <!-- Важность и сложность: по нажатию на важность раскрывается формула -->
           <div id="tinder-metrics" class="tinder-metrics" style="position: absolute; top: 56px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; z-index: 10; pointer-events: none; opacity: ${cardOpacity}; transition: opacity 0.3s;">
             <div class="tinder-metrics-row">
-              <button id="tinder-rating" class="tinder-metric-item" type="button" title="Почему такая важность?" aria-label="Важность ${rating.base.toFixed(1)} из 10. Показать разбор">
+              <button id="tinder-rating" class="tinder-metric-item${deckSort.metric === 'importance' ? ' is-active' : ''}" type="button" data-deck-sort="importance" title="Сортировка по важности" aria-label="Важность ${rating.base.toFixed(1)} из 10. Выбрать сортировку">
                 <span id="tinder-rating-value" class="tinder-metric-value">${rating.base.toFixed(1)}</span>
                 <span class="tinder-metric-label">важность</span>
               </button>
-              <div class="tinder-metric-item">
+              <button id="tinder-difficulty" class="tinder-metric-item${deckSort.metric === 'difficulty' ? ' is-active' : ''}" type="button" data-deck-sort="difficulty" title="Сортировка по сложности" aria-label="Сложность ${Number(leafDifficulty).toFixed(1)} из 10. Выбрать сортировку">
                 <span id="tinder-difficulty-value" class="tinder-metric-value">${Number(leafDifficulty).toFixed(1)}</span>
                 <span class="tinder-metric-label">сложность</span>
-              </div>
+              </button>
             </div>
-            <div id="tinder-avg-time" class="tinder-metrics-time" title="Среднее по последним 10 замерам">${averageActualMinutes !== null ? `среднее ${formatActualDuration(averageActualMinutes)}` : 'среднее —'}</div>
+            <button id="tinder-avg-time" class="tinder-metrics-time${deckSort.metric === 'time' ? ' is-active' : ''}" type="button" data-deck-sort="time" title="Сортировка по времени. Среднее по последним 10 замерам">${averageActualMinutes !== null ? `среднее ${formatActualDuration(averageActualMinutes)}` : 'среднее —'}</button>
             <span id="tinder-rating-recovery" class="tinder-rating-recovery">${weightLabel}</span>
           </div>
 
@@ -1882,18 +1908,31 @@ export function renderTinderView() {
     applyMetricStyle(main.querySelector('#tinder-rating-value'), rating.base);
     applyMetricStyle(main.querySelector('#tinder-difficulty-value'), leafDifficulty);
 
-    // Разбор рейтинга: почему получилась именно такая цифра.
-    const ratingButton = main.querySelector('#tinder-rating');
-    if (ratingButton) {
-      ratingButton.addEventListener('touchstart', e => e.stopPropagation());
-      ratingButton.addEventListener('mousedown', e => e.stopPropagation());
-      ratingButton.addEventListener('click', (e) => {
+    // Тап по метрике открывает выбор сортировки колоды.
+    const openBreakdown = () => {
+      import('./task-rating-view.js').then(({ openTaskRatingModal }) => {
+        openTaskRatingModal(ratingData);
+      });
+    };
+
+    main.querySelectorAll('[data-deck-sort]').forEach(element => {
+      element.addEventListener('touchstart', e => e.stopPropagation());
+      element.addEventListener('mousedown', e => e.stopPropagation());
+      element.addEventListener('click', (e) => {
         e.stopPropagation();
-        import('./task-rating-view.js').then(({ openTaskRatingModal }) => {
-          openTaskRatingModal(ratingData);
+        openDeckSortSheet({
+          current: deckSort,
+          taskName: leaf.name,
+          onBreakdown: openBreakdown,
+          onSelect: (next) => {
+            deckSort = setDeckSort(next);
+            leaves = collectLeaves();
+            currentIndex = leaves.length ? 0 : -1;
+            render();
+          }
         });
       });
-    }
+    });
 
     // Быстрый переход к связанной задаче в колоде.
     main.querySelectorAll('[data-connection-link]').forEach(button => {

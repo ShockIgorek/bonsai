@@ -18,6 +18,9 @@ import {
 } from '../logic/task-validation.js';
 import { resolveImageSrc } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
+import { getMoods } from '../data/moods-store.js';
+import { getTaskMoodIds } from '../data/task-moods.js';
+import { openMoodPicker } from './mood-picker.js';
 
 function formatFormTime(minutes) {
   if (minutes < 60) return `${minutes} мин`;
@@ -30,6 +33,37 @@ function getTimeStep(value) {
   if (value < 10) return 1;
   if (value <= 60) return 5;
   return 10;
+}
+
+/**
+ * Кнопка выбора настроений в форме задачи.
+ * Возвращает функцию, которая отдаёт текущий список меток.
+ */
+function bindMoodsButton(screen, initial = []) {
+  let ids = [...initial];
+  const button = screen.querySelector('#task-moods-btn');
+
+  const refresh = () => {
+    if (!button) return;
+    const moods = getMoods();
+    const names = ids
+      .map(id => (moods.find(mood => mood.id === id) || {}).name)
+      .filter(Boolean);
+    button.textContent = names.length ? names.join(', ') : 'Не выбраны';
+  };
+
+  button?.addEventListener('click', () => {
+    openMoodPicker({
+      selected: ids,
+      onSave: (next) => {
+        ids = next;
+        refresh();
+      }
+    });
+  });
+
+  refresh();
+  return () => ids;
 }
 
 function saveErrorMessage(err, subject) {
@@ -113,6 +147,10 @@ export function openAddTaskModal(folder, onSaved) {
       <label class="input-label">Описание</label>
       <button class="input-field" id="task-desc-btn" type="button" style="text-align: left;">Добавить описание</button>
       <div id="task-desc-preview" style="display: none; font-size: 13px; color: var(--text-secondary); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;"></div>
+
+      <!-- 2б. Настроения -->
+      <label class="input-label">Настроения</label>
+      <button class="input-field" id="task-moods-btn" type="button" style="text-align: left;">Не выбраны</button>
 
       <!-- 3. Тип задачи -->
       <label class="input-label">Тип задачи <span style="color: var(--danger);">*</span></label>
@@ -264,6 +302,7 @@ export function openAddTaskModal(folder, onSaved) {
   let descriptionValue = '';
   const descBtn = screen.querySelector('#task-desc-btn');
   const descPreview = screen.querySelector('#task-desc-preview');
+  const getMoodIds = bindMoodsButton(screen, []);
 
   function refreshDescriptionUI() {
     descBtn.textContent = descriptionValue ? 'Редактировать описание' : 'Добавить описание';
@@ -448,6 +487,7 @@ export function openAddTaskModal(folder, onSaved) {
         name, desc, type, priority,
         difficulty: difficultyValue,
         image: currentImageData,
+        moods: getMoodIds(),
         timeScore: timeToScore(timeMinutes),
         duration: { estimated: timeMinutes, actual: null },
         ...(type === 'cyclic'
@@ -521,6 +561,9 @@ export function openEditTaskModal(task, onSaved) {
         ${task.desc ? 'Редактировать описание' : 'Добавить описание'}
       </button>
       <div id="task-desc-preview" style="font-size: 13px; color: var(--text-secondary); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;">${task.desc || ''}</div>
+
+      <label class="input-label">Настроения</label>
+      <button class="input-field" id="task-moods-btn" type="button" style="text-align: left;">Не выбраны</button>
 
       <!-- Тип задачи -->
       <label class="input-label">Тип задачи <span style="color: var(--danger);">*</span></label>
@@ -626,6 +669,7 @@ export function openEditTaskModal(task, onSaved) {
   let descriptionValue = task.desc || '';
   const descBtn = screen.querySelector('#task-desc-btn');
   const descPreview = screen.querySelector('#task-desc-preview');
+  const getMoodIds = bindMoodsButton(screen, getTaskMoodIds(task));
 
   function refreshDescriptionUI() {
     descBtn.textContent = descriptionValue ? 'Редактировать описание' : 'Добавить описание';
@@ -816,6 +860,7 @@ export function openEditTaskModal(task, onSaved) {
           node.name = name;
           node.desc = desc;
           node.image = currentImageData;
+          node.moods = getMoodIds();
           node.type = type;
           node.duration = { ...(node.duration || {}), estimated: editTimeMinutes };
           node.timeScore = timeToScore(editTimeMinutes);

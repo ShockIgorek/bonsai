@@ -13,6 +13,7 @@ import { ICONS } from '../utils/icons.js';
 import { getMoodTopNodes } from '../logic/mood-summary.js';
 import { updateHeaderActivityName } from './layout.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
+import { getMoods } from '../data/moods-store.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -32,6 +33,8 @@ export function renderActivitiesScreen({ startup = false } = {}) {
   const active = getActiveActivity();
   const activeId = active ? active.id : 'dela';
   const nav = buildNavIndex(getTasksTree());
+  const moods = getMoods();
+  const moodTag = localStorage.getItem('bonsai-mood-tag') || '';
 
   main.innerHTML = `
     <div class="moods-screen">
@@ -39,6 +42,17 @@ export function renderActivitiesScreen({ startup = false } = {}) {
         <button class="back-btn" type="button" aria-label="Назад">${ICONS.back}</button>
         <h1 class="screen-header-title">Занятия</h1>
         <span class="screen-header-side"></span>
+      </div>
+
+      <div class="mood-tag-section">
+        <div class="mood-tag-title">Настроение</div>
+        <div class="mood-tag-row">
+          <button class="mood-tag ${moodTag ? '' : 'is-active'}" type="button" data-mood-tag="">Без настроения</button>
+          ${moods.map(mood => `
+            <button class="mood-tag ${moodTag === mood.id ? 'is-active' : ''}" type="button" data-mood-tag="${escapeHtml(mood.id)}">${escapeHtml(mood.name)}</button>
+          `).join('')}
+        </div>
+        <div class="mood-tag-note">Колода поднимет задачи с этим настроением выше. Остальные останутся на месте.</div>
       </div>
 
       <div class="moods-grid">
@@ -116,6 +130,19 @@ export function renderActivitiesScreen({ startup = false } = {}) {
       openActivitySettings(activity, () => renderActivitiesScreen({ startup }));
     });
   }
+
+  main.querySelectorAll('[data-mood-tag]').forEach(button => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const value = button.dataset.moodTag || '';
+      if (value) localStorage.setItem('bonsai-mood-tag', value);
+      else localStorage.removeItem('bonsai-mood-tag');
+
+      main.querySelectorAll('[data-mood-tag]').forEach(item => {
+        item.classList.toggle('is-active', item.dataset.moodTag === value);
+      });
+    });
+  });
 
   main.querySelectorAll('[data-calibrate-activity]').forEach(button => {
     button.addEventListener('click', (event) => {

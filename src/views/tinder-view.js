@@ -1,6 +1,8 @@
 import { buildNavIndex } from '../store.js';
 import { getTasksTree } from '../data/tasks-store.js';
-import { getMoods, isTaskHiddenForMood, hideTaskForMood } from '../data/moods-store.js';
+import { getMoods, hideTaskForMood } from '../data/moods-store.js';
+import { getTaskMoodIds, setTaskMoodIds } from '../data/task-moods.js';
+import { openMoodPicker } from './mood-picker.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
 import { openHorizonForTask } from './task-horizon.js';
@@ -329,32 +331,32 @@ style.textContent = `
   .tinder-metric-source.is-estimate { color: var(--text-muted); }
   .tinder-connection-links {
     position: absolute;
-    top: 56px;
+    top: 58px;
     z-index: 11;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    max-width: 30%;
+    gap: 6px;
+    max-width: 24%;
     pointer-events: auto;
   }
   .tinder-connection-links.is-prev {
-    left: 16px;
+    left: 34px;
     align-items: flex-start;
   }
   .tinder-connection-links.is-next {
-    right: 16px;
+    right: 34px;
     align-items: flex-end;
   }
   .tinder-connection-link {
     display: block;
     max-width: 100%;
-    padding: 4px 7px;
+    padding: 6px 9px;
     border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text-main) 20%);
     border-radius: 7px;
     background: color-mix(in srgb, var(--bg-main) 58%, transparent);
     color: var(--text-main);
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1.15;
     text-align: left;
@@ -400,6 +402,35 @@ style.textContent = `
   .tinder-metric-item .tinder-metric-value { color: var(--text-main); }
   .tinder-metric-item.is-active .tinder-metric-value { color: var(--accent); }
   .tinder-metric-item.is-active .tinder-metric-label { color: var(--accent); opacity: 1; }
+  .tinder-mood-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 0 0 7px;
+    pointer-events: auto;
+  }
+  .tinder-mood-chip {
+    appearance: none;
+    max-width: 100%;
+    padding: 3px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .tinder-mood-chip.is-empty {
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--bg-main) 55%, transparent);
+    color: var(--text-secondary);
+  }
   .tinder-metric-value.is-text {
     height: 34px;
     max-width: 100%;
@@ -704,7 +735,7 @@ export function renderTinderView() {
     deferralStates = new Map();
 
     nav.byId.forEach(node => {
-      if (!node.isLeaf || isTaskHiddenForMood(activeMoodId, node.id)) return;
+      if (!node.isLeaf) return;
 
       if (node.type === 'cyclic') {
         const deferral = getDeferral(node.id, now, dayBoundaryMinutes);
@@ -750,6 +781,10 @@ export function renderTinderView() {
 
     const METRIC_UNKNOWN_OFFSET = -1000;
 
+    // Активное настроение не скрывает задачи, а поднимает помеченные выше.
+    const MOOD_BOOST = 3;
+    const activeMoodTag = localStorage.getItem('bonsai-mood-tag') || '';
+
     const metricOf = task => {
       if (deckSort.metric === 'time') return timeInfoOf(task);
       if (deckSort.metric === 'difficulty') {
@@ -790,9 +825,12 @@ export function renderTinderView() {
       const connectionBonus = (connectionMultiplier - 1) * COOLDOWN_WEIGHT;
 
       const unknownOffset = metric.known ? 0 : METRIC_UNKNOWN_OFFSET;
+      const moodBoost = activeMoodTag && getTaskMoodIds(task).includes(activeMoodTag)
+        ? MOOD_BOOST
+        : 0;
 
       return timerPriorityBoost(task.id, timerPriority)
-        + key - cooldownPenalty + connectionBonus + unknownOffset;
+        + key - cooldownPenalty + connectionBonus + unknownOffset + moodBoost;
     };
 
     return result.sort((a, b) => score(b) - score(a));
@@ -1089,15 +1127,17 @@ export function renderTinderView() {
         ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
         : 'Таймер');
     return {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap: frequency.gapDays, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap: frequency.gapDays, taskMoodIds: getTaskMoodIds(leaf), sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     };
   }
 
   function renderTaskCard(leaf, index, { interactive = true, outer = false } = {}) {
     const currentIndex = index;
     const {
-      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, parentName, parentIsRoot, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, taskMoodIds, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, index);
+
+    const moodList = getMoods();
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
@@ -1223,6 +1263,18 @@ export function renderTinderView() {
             <div id="tinder-text" style="opacity: ${cardOpacity}; transition: opacity 0.3s;">
               ${connectionBoost ? `<div class="tinder-connection-badge" title="Связь: задача часто идёт после «${escapeHtml(connectionBoost.fromTaskName)}». Наблюдений: ${connectionBoost.count}. Множитель ×${Number(connectionBoost.multiplier).toFixed(2)}.">${connectionBoost.viaTaskName ? `через «${escapeHtml(connectionBoost.viaTaskName)}»` : `после «${escapeHtml(connectionBoost.fromTaskName)}»`} · <strong>×${Number(connectionBoost.multiplier).toFixed(2)}</strong></div>` : ''}
               <h2 id="tinder-title" class="tinder-title" style="font-size: 28px; font-weight: 800; line-height: 1.1; min-height: 2.2em; color: var(--text-main); margin: 0 0 6px 0; white-space: normal; overflow-wrap: anywhere;">${escapeHtml(leaf.name)}${parentName && !parentIsRoot ? ` <span class="tinder-title-parent">(${escapeHtml(parentName)})</span>` : ''}</h2>
+              ${interactive ? `
+                <div class="tinder-mood-row" data-mood-row>
+                  ${taskMoodIds.length
+                    ? taskMoodIds.map(id => {
+                        const mood = moodList.find(item => item.id === id);
+                        return mood
+                          ? `<button class="tinder-mood-chip" type="button" data-mood-chip>${escapeHtml(mood.name)}</button>`
+                          : '';
+                      }).join('')
+                    : '<button class="tinder-mood-chip is-empty" type="button" data-mood-chip>+ настроение</button>'}
+                </div>
+              ` : ''}
               <div class="tinder-task-status"><span class="task-status is-${taskStatus}">${taskStatusLabel}</span></div>
               <div class="tinder-meta" style="display: flex; gap: 12px; font-size: 14px; color: var(--text-secondary); align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
                 <span title="${leaf.type === 'cyclic' ? 'Циклическая' : 'Одноразовая'}">${leaf.type === 'cyclic' ? ICONS.cyclic : ICONS.single}</span>
@@ -1607,7 +1659,7 @@ export function renderTinderView() {
 
     // Данные текущей карточки нужны обработчикам действий.
     const {
-      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
+      path, leafPriority, leafTimeScore, leafDifficulty, isCyclic, cooldown, isCooling, averageActualMinutes, frequencyGap, taskMoodIds, sortValueText, sortValueIsText, sortLabelText, sortNumericValue, cardOpacity, overlayRatio, showCooldownOverlay, overlayNextAt, overlayRemainingMs, overlayRestoreLabel, overlayCountdownLabel, lastCompletedAt, timeProfile, taskTimer, timerIsRunning, timerIsPaused, taskStatus, taskStatusLabel, canUseTimer, canComplete, timeIsActual, timeIsCalibrated, timeSource, timeSourceClass, difficultyIsActual, difficultyIsCalibrated, difficultySource, difficultySourceClass, rating, ratingData, connectionBoost, previousLinks, nextLinks, recovery, recoveryMultiplier, weightLabel, timerButtonBg, timerButtonBorder, timerButtonClass, timerButtonIcon, timerButtonTitle
     } = buildTaskCardContext(leaf, currentIndex);
 
     main.innerHTML = `
@@ -1974,6 +2026,27 @@ export function renderTinderView() {
         });
       });
     });
+
+    // Метки настроений: тап по чипу открывает выбор.
+    const moodRow = main.querySelector('[data-mood-row]');
+    if (moodRow) {
+      moodRow.addEventListener('touchstart', e => e.stopPropagation());
+      moodRow.addEventListener('mousedown', e => e.stopPropagation());
+      moodRow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMoodPicker({
+          taskName: leaf.name,
+          selected: getTaskMoodIds(leaf),
+          onSave: (ids) => {
+            setTaskMoodIds(leaf.id, ids);
+            nav = buildNavIndex(getTasksTree());
+            leaves = collectLeaves();
+            currentIndex = Math.min(currentIndex, Math.max(0, leaves.length - 1));
+            render();
+          }
+        });
+      });
+    }
 
     // Быстрый переход к связанной задаче в колоде.
     main.querySelectorAll('[data-connection-link]').forEach(button => {

@@ -37,6 +37,7 @@ export function buildNavIndex(root) {
       deadline: node.deadline || null,
       interval: node.interval || null,
       completionHistory: Array.isArray(node.completionHistory) ? node.completionHistory : [],
+      moods: Array.isArray(node.moods) ? node.moods.filter(id => typeof id === 'string') : [],
       series: node.series || 0,
       ref: node,
       parentId,

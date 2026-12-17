@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   getTimerForTask,
   getRunningTimer,
+  getRunningTimers,
   getPausedTimers,
   getPreferredTimer,
   getTimerElapsedMs,
@@ -54,7 +55,7 @@ test('timer counts elapsed time, pauses and resumes', () => {
   }
 });
 
-test('starting another timer pauses the running one', () => {
+test('несколько таймеров идут одновременно', () => {
   installMemoryStorage();
   installWindow();
   const clock = setNow(2_000_000);
@@ -68,12 +69,15 @@ test('starting another timer pauses the running one', () => {
     const first = getTimerForTask('task-1');
     const second = getTimerForTask('task-2');
 
-    assert.equal(first.isPaused, true);
-    assert.equal(getTimerElapsedMs(first), 10_000);
+    assert.equal(first.isPaused, false);
     assert.equal(second.isPaused, false);
+    assert.equal(getTimerElapsedMs(first), 15_000);
     assert.equal(getTimerElapsedMs(second), 5_000);
-    assert.equal(getRunningTimer().taskId, 'task-2');
-    assert.deepEqual(getPausedTimers().map(timer => timer.taskId), ['task-1']);
+    assert.deepEqual(
+      getRunningTimers().map(timer => timer.taskId),
+      ['task-2', 'task-1']
+    );
+    assert.deepEqual(getPausedTimers(), []);
   } finally {
     clock.restore();
   }
@@ -95,32 +99,33 @@ test('header prefers running timer, then most recently started paused timer', ()
 
     pauseTimer('task-3');
 
-    assert.equal(getPreferredTimer().taskId, 'task-3');
+    assert.equal(getPreferredTimer().taskId, 'task-2');
     assert.deepEqual(
       getPausedTimers().map(timer => timer.taskId),
-      ['task-3', 'task-2', 'task-1']
+      ['task-3']
     );
   } finally {
     clock.restore();
   }
 });
 
-test('resuming one timer pauses the other running timer', () => {
+test('продолжение одного таймера не останавливает другой', () => {
   installMemoryStorage();
   installWindow();
   const clock = setNow(3_000_000);
 
   try {
     startTimer(taskA, 'default');
+    pauseTimer('task-1');
     startTimer(taskB, 'default');
     clock.advance(5_000);
 
     resumeTimer('task-1');
 
     assert.equal(getTimerForTask('task-1').isPaused, false);
-    assert.equal(getTimerForTask('task-2').isPaused, true);
-    assert.equal(getRunningTimer().taskId, 'task-1');
-    assert.deepEqual(getPausedTimers().map(timer => timer.taskId), ['task-2']);
+    assert.equal(getTimerForTask('task-2').isPaused, false);
+    assert.equal(getRunningTimers().length, 2);
+    assert.deepEqual(getPausedTimers(), []);
   } finally {
     clock.restore();
   }

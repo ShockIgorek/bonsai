@@ -1,4 +1,4 @@
-// Таймеры задач. Активным может быть только один, но пауз может быть много.
+// Таймеры задач. Одновременно может идти несколько таймеров.
 // Храним метки времени, чтобы переживать сворачивание приложения и перезагрузку.
 
 import { appendActivity } from './activity-store.js';
@@ -78,8 +78,17 @@ export function getTimerForTask(taskId) {
   return map[String(taskId)] || null;
 }
 
+export function getRunningTimers() {
+  return getTimers()
+    .filter(timer => !timer.isPaused)
+    .sort((a, b) => (
+      b.lastStartedAt - a.lastStartedAt
+      || b.updatedAt - a.updatedAt
+    ));
+}
+
 export function getRunningTimer() {
-  return getTimers().find(timer => !timer.isPaused) || null;
+  return getRunningTimers()[0] || null;
 }
 
 export function getPausedTimers() {
@@ -96,7 +105,7 @@ export function getPausedTimers() {
  * среди таймеров на паузе.
  */
 export function getPreferredTimer() {
-  return getRunningTimer() || getPausedTimers()[0] || null;
+  return getRunningTimers()[0] || getPausedTimers()[0] || null;
 }
 
 export function getTimerElapsedMs(timer, now = Date.now()) {
@@ -114,17 +123,6 @@ export function getTimerElapsedMs(timer, now = Date.now()) {
 export function startTimer(task, moodId) {
   const now = Date.now();
   const map = readTimerMap();
-
-  // Запуск нового таймера ставит текущий активный на паузу.
-  for (const timer of Object.values(map)) {
-    if (timer.isPaused) continue;
-
-    timer.accumulatedMs = getTimerElapsedMs(timer, now);
-    timer.isPaused = true;
-    timer.startedAt = 0;
-    timer.updatedAt = now;
-    map[timer.taskId] = timer;
-  }
 
   const timer = {
     taskId: String(task.id),
@@ -168,17 +166,6 @@ export function resumeTimer(taskId) {
   const map = readTimerMap();
   const target = map[String(taskId)];
   if (!target || !target.isPaused) return target || null;
-
-  // Активным может быть только один таймер.
-  for (const timer of Object.values(map)) {
-    if (timer.taskId === target.taskId || timer.isPaused) continue;
-
-    timer.accumulatedMs = getTimerElapsedMs(timer, now);
-    timer.isPaused = true;
-    timer.startedAt = 0;
-    timer.updatedAt = now;
-    map[timer.taskId] = timer;
-  }
 
   target.startedAt = now;
   target.isPaused = false;

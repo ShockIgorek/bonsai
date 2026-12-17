@@ -62,6 +62,9 @@ export function openBurgerMenu() {
       <button id="burger-task-stats" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Статистика задач
       </button>
+      <button id="burger-tournament" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
+        Турнир важности
+      </button>
       <button id="burger-recovery-migration" class="btn-save" style="background: var(--bg-panel); color: var(--text-main); text-align: left; padding: 16px; font-size: 16px;">
         Переезд: интервал → минимальный отдых
       </button>
@@ -141,6 +144,16 @@ export function openBurgerMenu() {
         import('../router.js').then(router => router.showMainView(mode));
       }
     }));
+  });
+
+  screen.querySelector('#burger-tournament')?.addEventListener('click', () => {
+    screen.remove();
+    import('./importance-tournament.js').then(module => {
+      module.openImportanceTournament(() => {
+        const mode = localStorage.getItem('bonsai-current-mode') || 'tinder';
+        import('../router.js').then(router => router.showMainView(mode));
+      });
+    });
   });
 
   screen.querySelector('#burger-notifications').addEventListener('click', () => {

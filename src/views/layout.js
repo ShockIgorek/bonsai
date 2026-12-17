@@ -6,7 +6,7 @@ import {
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
 import { getActivityMode, setActivityMode, defaultMode } from '../data/activity-modes.js';
-import { getPreferredTimer, getTimerElapsedMs } from '../data/timer-store.js';
+import { getPreferredTimer, getRunningTimers, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
@@ -222,12 +222,16 @@ function mountGlobalTimer(app) {
       return;
     }
 
+    const running = getRunningTimers();
     const isRunning = !timer.isPaused;
     button.style.display = 'inline-flex';
     button.style.opacity = isRunning ? '1' : '0.65';
     button.classList.toggle('is-running', isRunning);
-    value.textContent = formatTimerClock(getTimerElapsedMs(timer));
-    button.title = `${isRunning ? 'Таймер' : 'Пауза'}: ${timer.taskName}`;
+    const clock = formatTimerClock(getTimerElapsedMs(timer));
+    value.textContent = running.length > 1 ? `${clock} +${running.length - 1}` : clock;
+    button.title = running.length > 1
+      ? `Идут таймеры: ${running.map(item => item.taskName).join(', ')}`
+      : `${isRunning ? 'Таймер' : 'Пауза'}: ${timer.taskName}`;
   };
 
   const handleClick = () => {

@@ -25,12 +25,12 @@ import { getRecoveryState } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
-  setTimeDeferral,
-  setTaskDeferral
+  setTimeDeferral
 } from '../data/deferral-store.js';
 import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
 import { getActivityHistogram } from '../data/activity-store.js';
 import { appendActivity } from '../data/activity-store.js';
+import { showToast } from '../utils/toast.js';
 import { buildConnectionGraph, getConnectionsForTask, pickConnectionLinks } from '../logic/connection-profile.js';
 import { getTimeProfile } from '../logic/time-profile.js';
 import { renderTimeEq } from './time-eq.js';
@@ -1262,7 +1262,7 @@ export function renderTinderView() {
 
             <!-- Кнопки (наполовину поверх картинки) -->
             <div style="display: flex; justify-content: space-evenly; align-items: center; margin-top: -32px; margin-bottom: 8px;">
-              <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить или скрыть">${ICONS.x}</button>
+              <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить на сутки">${ICONS.x}</button>
               <button id="tinder-timer-main" class="tinder-action-btn tinder-timer-btn ${timerButtonClass}" style="background: ${timerButtonBg}; border: 3px solid ${timerButtonBorder}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${canUseTimer ? 'pointer' : 'not-allowed'}; display: flex; align-items: center; justify-content: center; opacity: ${canUseTimer ? '1' : '0.3'}; pointer-events: ${canUseTimer ? 'auto' : 'none'};" title="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
               <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
             </div>
@@ -1882,28 +1882,13 @@ export function renderTinderView() {
 
     main.querySelector('#tinder-hide')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      import('./skip-reason-modal.js').then(({ openSkipReasonModal }) => {
-        openSkipReasonModal({
-          taskName: leaf.name,
-          onSelect: (reason) => {
-            const defaultMinutes = (
-              reason === 'too_long' || reason === 'too_hard'
-                ? 6 * 60
-                : (reason === 'done_already' || reason === 'not_yet' || reason === 'not_now'
-                  ? 24 * 60
-                  : undefined)
-            );
-            openHorizonForTask(leaf.id, {
-              reason,
-              defaultMinutes,
-              onSaved: () => {
-                appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
-                rebuildDeckAfterAction(leaf.id);
-              }
-            });
-          },
-        });
-      });
+      // Один тап: откладываем задачу до завтра, без вопросов и модалок.
+      const reason = 'not_now';
+      setTimeDeferral(leaf.id, { minutes: 24 * 60, reason });
+      appendActivity('defer', { id: leaf.id, mode: 'time', reason });
+      appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
+      showToast('Отложено', 'Задача вернётся через сутки.');
+      rebuildDeckAfterAction(leaf.id);
     });
 
     main.querySelector('#tinder-open-in-nav')?.addEventListener('click', (e) => {

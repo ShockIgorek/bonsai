@@ -1,6 +1,6 @@
 import {
   getTimerForTask,
-  getRunningTimer,
+  getRunningTimers,
   getTimerElapsedMs,
   startTimer,
   pauseTimer,
@@ -22,7 +22,7 @@ function escapeHtml(value) {
 
 /**
  * Модалка таймера задачи.
- * Один таймер может идти, остальные — стоять на паузе.
+ * Одновременно может идти несколько таймеров.
  */
 export function openTimerModal(task, moodId, onChanged) {
   const overlay = document.createElement('div');
@@ -67,8 +67,7 @@ export function openTimerModal(task, moodId, onChanged) {
 
   function refresh() {
     const current = getTimerForTask(task.id);
-    const running = getRunningTimer();
-    const other = running && running.taskId !== String(task.id) ? running : null;
+    const others = getRunningTimers().filter(item => item.taskId !== String(task.id));
     const elapsed = current ? getTimerElapsedMs(current) : 0;
 
     displayEl.textContent = formatTimerClock(elapsed);
@@ -79,9 +78,9 @@ export function openTimerModal(task, moodId, onChanged) {
       statusEl.textContent = 'Таймер не запущен';
     }
 
-    if (other) {
+    if (others.length) {
       otherEl.style.display = 'block';
-      otherEl.innerHTML = `Сейчас идёт таймер: <strong style="color: var(--text-main);">${escapeHtml(other.taskName)}</strong>. При запуске этого он встанет на паузу.`;
+      otherEl.innerHTML = `Сейчас также идёт: <strong style="color: var(--text-main);">${others.map(item => escapeHtml(item.taskName)).join(', ')}</strong>. Они продолжат идти.`;
     } else {
       otherEl.style.display = 'none';
     }

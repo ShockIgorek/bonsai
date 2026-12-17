@@ -1,151 +1,152 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createTournament,
-  recordResult,
-  undoResult,
-  currentPair,
-  rankParticipants,
-  isFinished,
-  expectedScore,
-  pickParticipants,
-  TOURNAMENT_SIZE,
-  TOURNAMENT_ROUNDS
+  pickPair,
+  applyResult,
+  normalizePriority,
+  tournamentProgress,
+  gamesOf,
+  winsOf
 } from '../src/logic/importance-tournament.js';
 
-function tasks(count = 20) {
+function makeTasks(count = 8) {
   return Array.from({ length: count }, (_, index) => ({
-    id: `task-${index + 1}`,
-    priority: index === 0 ? 9 : (index === 1 ? 8 : 5)
+    id: `t${index + 1}`,
+    priority: 5,
+    wins: 0,
+    games: 0
   }));
 }
 
-function playAll(state, pick = 'a') {
-  let current = state;
-  let guard = 0;
-  while (!isFinished(current) && guard < 100) {
-    current = recordResult(current, pick);
-    guard += 1;
+test('пара собирается из карточек с наименьшим числом игр', () => {
+  const tasks = [
+    { id: 'a', games: 2 },
+    { id: 'b', games: 0 },
+    { id: 'c', games: 1 },
+    { id: 'd', games: 0 }
+  ];
+
+  const pair = pickPair(tasks, () => 0);
+  assert.deepEqual(pair.slice().sort(), ['b', 'd']);
+});
+
+test('если карточка с минимумом одна — вторая берётся из следующего уровня', () => {
+  const tasks = [
+    { id: 'a', games: 3 },
+    { id: 'b', games: 1 },
+    { id: 'c', games: 2 },
+    { id: 'd', games: 2 }
+  ];
+
+  const pair = pickPair(tasks, () => 0);
+  assert.equal(pair[0], 'b');
+  assert.ok(['c', 'd'].includes(pair[1]));
+});
+
+test('пары случайны внутри уровня', () => {
+  const tasks = makeTasks(4);
+  const values = [0.1, 0.9];
+  let calls = 0;
+  const rng = () => values[calls++ % values.length];
+
+  const pair = pickPair(tasks, rng);
+  assert.equal(new Set(pair).size, 2);
+});
+
+test('меньше двух карточек — пары нет', () => {
+  assert.equal(pickPair([{ id: 'a', games: 0 }]), null);
+  assert.equal(pickPair([]), null);
+});
+
+test('победа даёт очко, поражение очков не отнимает, обе карточки получают игру', () => {
+  const tasks = makeTasks(3);
+  const next = applyResult(tasks, 't1', 't2', 'a');
+
+  const a = next.find(task => task.id === 't1');
+  const b = next.find(task => task.id === 't2');
+  const c = next.find(task => task.id === 't3');
+
+  assert.equal(winsOf(a), 1);
+  assert.equal(gamesOf(a), 1);
+  assert.equal(winsOf(b), 0);
+  assert.equal(gamesOf(b), 1);
+  assert.equal(gamesOf(c), 0);
+  assert.equal(winsOf(c), 0);
+});
+
+test('ничья даёт игру обоим, но не даёт очков', () => {
+  const next = applyResult(makeTasks(2), 't1', 't2', 'draw');
+  assert.equal(winsOf(next[0]), 0);
+  assert.equal(winsOf(next[1]), 0);
+  assert.equal(gamesOf(next[0]), 1);
+  assert.equal(gamesOf(next[1]), 1);
+});
+
+test('важность нормализуется в 0..10 по набранным очкам', () => {
+  let tasks = makeTasks(3);
+  tasks = applyResult(tasks, 't1', 't2', 'a');
+
+  const byId = Object.fromEntries(tasks.map(task => [task.id, task]));
+  assert.equal(byId.t1.priority, 10);
+  assert.equal(byId.t2.priority, 0);
+  assert.equal(byId.t3.priority, 0);
+
+  tasks = applyResult(tasks, 't1', 't2', 'a');
+  tasks = applyResult(tasks, 't1', 't3', 'b');
+
+  const next = Object.fromEntries(tasks.map(task => [task.id, task]));
+  // t1: 2 очка, t3: 1 очко
+  assert.equal(next.t1.priority, 10);
+  assert.equal(next.t3.priority, 5);
+  assert.equal(next.t2.priority, 0);
+});
+
+test('при нуле очков важность не меняется', () => {
+  assert.equal(normalizePriority(0, 0), null);
+  assert.equal(normalizePriority(2, 0), null);
+});
+
+test('прогресс растёт по мере того, как все карточки получают игры', () => {
+  let tasks = makeTasks(4);
+  const initial = tournamentProgress(tasks);
+  assert.equal(initial.level, 0);
+  assert.equal(initial.progress, 0);
+
+  tasks = applyResult(tasks, 't1', 't2', 'a');
+  tasks = applyResult(tasks, 't3', 't4', 'a');
+
+  const firstRound = tournamentProgress(tasks);
+  assert.equal(firstRound.level, 1);
+  assert.equal(firstRound.comparisons, 2);
+  assert.ok(firstRound.progress >= 1 / 3);
+
+  // все по два раза
+  let twice = tasks;
+  for (const [a, b] of [['t1', 't3'], ['t2', 't4']]) {
+    twice = applyResult(twice, a, b, 'a');
   }
-  return current;
-}
-
-test('в турнир попадают 4 самых важных и 4 случайных', () => {
-  const picked = pickParticipants(tasks(20), () => 0);
-  assert.equal(picked.length, TOURNAMENT_SIZE);
-
-  const ids = picked.map(item => item.id);
-  assert.ok(ids.includes('task-1'), 'самая важная участвует');
-  assert.ok(ids.includes('task-2'), 'вторая по важности участвует');
-  assert.equal(new Set(ids).size, TOURNAMENT_SIZE);
+  const secondRound = tournamentProgress(twice);
+  assert.equal(secondRound.level, 2);
+  assert.ok(secondRound.progress > firstRound.progress);
 });
 
-test('если задач меньше восьми — участвуют все', () => {
-  const picked = pickParticipants(tasks(5), () => 0);
-  assert.equal(picked.length, 5);
-});
+test('новая карточка участвует чаще, пока не догонит остальных', () => {
+  let tasks = [
+    { id: 'old1', wins: 3, games: 3 },
+    { id: 'old2', wins: 2, games: 3 },
+    { id: 'new', wins: 0, games: 0 }
+  ];
 
-test('первый раунд: 4 пары без повторов', () => {
-  const state = createTournament(tasks(20), () => 0.5);
-  assert.equal(state.participants.length, 8);
-  assert.equal(state.pending.length, 4);
-
-  const [a, b] = currentPair(state);
-  assert.ok(a && b && a !== b);
-});
-
-test('равные по важности расходятся на 0.2 за победу', () => {
-  const state = createTournament(tasks(20), () => 0.5);
-  const pair = currentPair(state);
-  const byId = new Map(state.participants.map(item => [item.id, item]));
-  const a = byId.get(pair[0]);
-  const b = byId.get(pair[1]);
-
-  // Выравниваем важность, чтобы проверить чистый шаг.
-  a.priority = 5;
-  b.priority = 5;
-
-  const next = recordResult(state, 'a');
-  const nextById = new Map(next.participants.map(item => [item.id, item]));
-
-  assert.equal(nextById.get(pair[0]).priority, 5.2);
-  assert.equal(byId.get(pair[1]).priority, 5);
-  assert.equal(nextById.get(pair[1]).priority, 4.8);
-});
-
-test('победа слабого над сильным даёт больше, чем победа сильного', () => {
-  const base = createTournament(tasks(20), () => 0.5);
-  const pair = currentPair(base);
-  const [idA, idB] = pair;
-
-  const withPriorities = (aPriority, bPriority) => {
-    const state = {
-      ...base,
-      participants: base.participants.map(item => (
-        item.id === idA
-          ? { ...item, priority: aPriority }
-          : (item.id === idB ? { ...item, priority: bPriority } : { ...item })
-      ))
-    };
-    return state;
-  };
-
-  const strongWins = recordResult(withPriorities(9, 4), 'a');
-  const weakWins = recordResult(withPriorities(4, 9), 'a');
-
-  const gainStrong = new Map(strongWins.participants.map(p => [p.id, p])).get(idA).priority - 9;
-  const gainWeak = new Map(weakWins.participants.map(p => [p.id, p])).get(idA).priority - 4;
-
-  assert.ok(gainWeak > gainStrong, 'слабый получает больше за победу');
-  assert.ok(gainStrong >= 0);
-});
-
-test('турнир заканчивается после 12 сравнений и пары не повторяются', () => {
-  let state = createTournament(tasks(20), () => 0.5);
-  let guard = 0;
-
-  while (!isFinished(state) && guard < 50) {
-    state = recordResult(state, 'a');
-    guard += 1;
+  const seen = new Set();
+  for (let i = 0; i < 6; i += 1) {
+    const pair = pickPair(tasks, () => 0.4);
+    assert.ok(pair.includes('new') || pair.every(id => id.startsWith('old')), 'в паре есть новая карточка');
+    seen.add(pair.join('+'));
+    tasks = applyResult(tasks, pair[0], pair[1], 'a');
   }
 
-  assert.equal(isFinished(state), true);
-  assert.equal(state.history.length, TOURNAMENT_SIZE / 2 * TOURNAMENT_ROUNDS);
-
-  const keys = state.history.map(entry => {
-    const [a, b] = entry.pair;
-    return a < b ? `${a}|${b}` : `${b}|${a}`;
-  });
-  assert.equal(new Set(keys).size, keys.length, 'пары не повторяются');
-});
-
-test('отмена возвращает важность и счёт', () => {
-  const state = createTournament(tasks(20), () => 0.5);
-  const pair = currentPair(state);
-  const next = recordResult(state, 'a');
-  const undone = undoResult(next);
-
-  const byId = new Map(undone.participants.map(item => [item.id, item]));
-  const original = new Map(state.participants.map(item => [item.id, item]));
-
-  assert.equal(byId.get(pair[0]).priority, original.get(pair[0]).priority);
-  assert.equal(byId.get(pair[1]).priority, original.get(pair[1]).priority);
-  assert.equal(byId.get(pair[0]).score, 0);
-  assert.equal(undone.history.length, 0);
-  assert.deepEqual(undone.pending[0], pair);
-});
-
-test('итог сортируется по очкам, затем по соперникам', () => {
-  const state = playAll(createTournament(tasks(20), () => 0.5), 'a');
-  const ranked = rankParticipants(state);
-
-  assert.equal(ranked.length, 8);
-  for (let i = 1; i < ranked.length; i += 1) {
-    assert.ok(ranked[i - 1].score >= ranked[i].score || ranked[i - 1].score === ranked[i].score);
-  }
-});
-
-test('ожидаемый результат растёт с разницей важности', () => {
-  assert.ok(expectedScore(8, 4) > expectedScore(5, 4));
-  assert.ok(expectedScore(4, 8) < 0.5);
+  const updated = Object.fromEntries(tasks.map(task => [task.id, task]));
+  assert.ok(updated.new.games > 0);
+  assert.ok(updated.new.games <= updated.old1.games + 1);
+  assert.ok(seen.size >= 2, 'пары меняются');
 });

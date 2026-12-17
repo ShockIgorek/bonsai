@@ -2,163 +2,194 @@ import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import { findNodeById } from '../data/task-tree-utils.js';
 import { buildNavIndex } from '../store.js';
 import {
-  createTournament,
-  recordResult,
-  undoResult,
-  currentPair,
-  rankParticipants,
-  isFinished,
-  answeredCount,
-  totalMatches,
-  TOURNAMENT_ROUNDS
+  pickPair,
+  applyResult,
+  gamesOf,
+  winsOf,
+  tournamentProgress
 } from '../logic/importance-tournament.js';
+import { hydrateImages, imageAttrs } from '../utils/image-src.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { ICONS } from '../utils/icons.js';
 
-function collectLeafTasks() {
-  const tree = getTasksTree();
-  const nav = buildNavIndex(tree);
-  const tasks = [];
+function gamesLabel(value) {
+  const count = Number(value) || 0;
+  const mod10 = count % 10;
+  const mod100 = count % 100;
 
-  nav.byId.forEach(node => {
-    if (node.isLeaf && node.id !== nav.rootId) {
-      tasks.push({ id: node.id, priority: node.priority });
-    }
-  });
-
-  return { tree, nav, tasks };
+  if (mod10 === 1 && mod100 !== 11) return `${count} сравнение`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} сравнения`;
+  }
+  return `${count} сравнений`;
 }
 
-function applyPriorities(state) {
+function collectLeaves(nav) {
+  const list = [];
+  nav.byId.forEach(node => {
+    if (!node.isLeaf || node.id === nav.rootId) return;
+    list.push({
+      id: node.id,
+      priority: Number(node.priority) || 5,
+      wins: winsOf(node),
+      games: gamesOf(node)
+    });
+  });
+  return list;
+}
+
+function persistTasks(tasks) {
   const tree = getTasksTree();
-  for (const participant of state.participants) {
-    const node = findNodeById(tree, participant.id);
-    if (node) node.priority = participant.priority;
+  for (const task of tasks) {
+    const node = findNodeById(tree, task.id);
+    if (!node) continue;
+    node.wins = task.wins;
+    node.games = task.games;
+    node.priority = task.priority;
   }
   saveTasksTree(tree);
 }
 
 /**
- * Турнир важности: швейцарская система, меняет только priority.
- * Закрытие до конца ничего не сохраняет.
+ * Турнир важности: две карточки с фото, случайные пары среди тех,
+ * у кого меньше всего сравнений. Каждая победа +1 очко, важность
+ * нормализуется в 0..10. Каждый ответ сразу сохраняется.
  */
 export function openImportanceTournament(onDone) {
-  const { nav, tasks } = collectLeafTasks();
-  if (tasks.length < 2) return;
+  const tree = getTasksTree();
+  const nav = buildNavIndex(tree);
+  let tasks = collectLeaves(nav);
+  const history = [];
 
-  let state = createTournament(tasks);
-
-  const overlay = document.createElement('div');
-  overlay.className = 'tournament-screen';
+  const screen = document.createElement('div');
+  screen.className = 'priority-screen';
+  document.getElementById('app').appendChild(screen);
 
   const close = () => {
-    overlay.remove();
+    screen.remove();
     if (typeof onDone === 'function') onDone();
   };
 
-  const nameOf = id => {
-    const node = nav.byId.get(id);
-    return node ? node.name : 'Задача';
-  };
+  const renderCard = (task, side) => {
+    const node = nav.byId.get(task.id);
+    if (!node) return '';
 
-  const pathOf = id => {
-    const node = nav.byId.get(id);
-    if (!node || !Array.isArray(node.path)) return '';
-    return node.path.slice(0, -1).join(' / ');
-  };
-
-  const renderResults = () => {
-    const ranked = rankParticipants(state);
     return `
-      <div class="tournament-header">
-        <button class="back-btn" type="button" data-action="close" aria-label="Закрыть">${ICONS.back}</button>
-        <h1 class="screen-header-title">Итог турнира</h1>
-        <span class="screen-header-side"></span>
-      </div>
-      <div class="tournament-body">
-        <div class="tournament-final-list">
-          ${ranked.map((item, index) => `
-            <div class="tournament-final-row">
-              <span class="tournament-place">${index + 1}</span>
-              <span class="tournament-final-name">${escapeHtml(nameOf(item.id))}</span>
-              <span class="tournament-final-priority">
-                ${Number(item.initialPriority).toFixed(1)} → <strong>${Number(item.priority).toFixed(1)}</strong>
-              </span>
-            </div>
-          `).join('')}
-        </div>
-        <button class="btn-save tournament-done" type="button" data-action="close">Готово</button>
+      <div class="priority-choice side-${side}" role="button" tabindex="0" data-id="${escapeHtml(task.id)}">
+        <span class="priority-task-media">
+          ${node.image
+            ? `<img ${imageAttrs(node.image)} alt="" loading="lazy" draggable="false">`
+            : `<span>${ICONS.sprout}</span>`}
+        </span>
+        <span class="priority-task-body">
+          <span class="priority-task-name">${escapeHtml(node.name)}</span>
+          ${node.path && node.path.length > 1
+            ? `<span class="priority-task-path">${escapeHtml(node.path.slice(0, -1).join(' / '))}</span>`
+            : ''}
+          ${node.desc ? `<span class="priority-task-desc">${escapeHtml(node.desc)}</span>` : ''}
+          <span class="priority-task-count">${gamesLabel(task.games)} · побед ${task.wins}</span>
+        </span>
       </div>
     `;
   };
 
-  const renderPair = () => {
-    const pair = currentPair(state);
-    if (!pair) return '';
+  const render = () => {
+    const progress = tournamentProgress(tasks);
+    const pair = pickPair(tasks);
+
+    if (!pair) {
+      screen.innerHTML = `
+        <div class="screen-header">
+          <button class="back-btn" type="button" data-action="close" aria-label="Назад">${ICONS.back}</button>
+          <h1 class="screen-header-title">Турнир важности</h1>
+          <span class="screen-header-side"></span>
+        </div>
+        <div class="priority-empty">Для турнира нужно минимум две задачи.</div>
+      `;
+      screen.querySelector('[data-action="close"]').addEventListener('click', close);
+      return;
+    }
 
     const [idA, idB] = pair;
-    const done = answeredCount(state);
-    const total = totalMatches(state);
+    const taskA = tasks.find(task => task.id === idA);
+    const taskB = tasks.find(task => task.id === idB);
+    if (!taskA || !taskB) return;
 
-    overlay.innerHTML = `
-      <div class="tournament-header">
-        <button class="back-btn" type="button" data-action="close" aria-label="Закрыть">${ICONS.back}</button>
+    screen.innerHTML = `
+      <div class="screen-header">
+        <button class="back-btn" type="button" data-action="close" aria-label="Назад">${ICONS.back}</button>
         <h1 class="screen-header-title">Турнир важности</h1>
-        <span class="tournament-progress">${done + 1} / ${total}</span>
+        <button class="priority-finish" type="button" data-action="close">Готово</button>
       </div>
 
-      <div class="tournament-body">
-        <div class="tournament-round">Раунд ${state.round} из ${TOURNAMENT_ROUNDS}</div>
-        <div class="tournament-question">Какая задача важнее?</div>
-
-        <button class="tournament-card" type="button" data-pick="a">
-          <span class="tournament-card-name">${escapeHtml(nameOf(idA))}</span>
-          ${pathOf(idA) ? `<span class="tournament-card-path">${escapeHtml(pathOf(idA))}</span>` : ''}
-        </button>
-
-        <div class="tournament-or">или</div>
-
-        <button class="tournament-card" type="button" data-pick="b">
-          <span class="tournament-card-name">${escapeHtml(nameOf(idB))}</span>
-          ${pathOf(idB) ? `<span class="tournament-card-path">${escapeHtml(pathOf(idB))}</span>` : ''}
-        </button>
-
-        <div class="tournament-actions">
-          <button class="tournament-equal" type="button" data-pick="draw">Важны одинаково</button>
-          <button class="tournament-undo" type="button" data-action="undo" ${state.history.length ? '' : 'disabled'}>Назад</button>
+      <div class="priority-progress">
+        <div class="priority-progress-track">
+          <div class="priority-progress-fill" style="width:${Math.round(progress.progress * 100)}%"></div>
         </div>
+        <div class="priority-progress-scale">
+          <span data-accuracy="1" class="${progress.level >= 1 ? 'is-reached' : ''} ${progress.level === 1 ? 'is-current' : ''}">примерная</span>
+          <span data-accuracy="2" class="${progress.level >= 2 ? 'is-reached' : ''} ${progress.level === 2 ? 'is-current' : ''}">средняя</span>
+          <span data-accuracy="3" class="${progress.level >= 3 ? 'is-reached' : ''} ${progress.level === 3 ? 'is-current' : ''}">высокая</span>
+        </div>
+        <div class="priority-progress-text">Сравнений: ${progress.comparisons} · карточек: ${progress.total}</div>
+      </div>
+
+      <div class="priority-pair">
+        ${renderCard(taskA, 'a')}
+        <div class="priority-center">
+          <div class="priority-question">Какая задача <strong>важнее</strong>?</div>
+          <div class="priority-actions">
+            <button class="priority-undo" type="button" data-action="undo" aria-label="Отменить ответ" title="Отменить ответ" ${history.length ? '' : 'disabled'}>${ICONS.undo}</button>
+            <button class="priority-equal-choice" type="button" data-action="equal" aria-label="Одинаково" title="Одинаково">=</button>
+          </div>
+        </div>
+        ${renderCard(taskB, 'b')}
+      </div>
+
+      <div class="priority-footer">
+        Тап по карточке — она важнее. «=» — одинаково.
+        <br>
+        <span style="font-size: 11px; color: var(--text-muted);">
+          Победа даёт очко, поражение очко не отнимает. В пары попадают карточки с меньшим числом сравнений.
+          <br>
+          Результат сохраняется после каждого ответа.
+        </span>
       </div>
     `;
 
-    overlay.querySelectorAll('[data-pick]').forEach(button => {
-      button.addEventListener('click', () => {
-        state = recordResult(state, button.dataset.pick);
-        if (isFinished(state)) {
-          applyPriorities(state);
-          renderFinished();
-        } else {
-          renderPair();
-        }
+    hydrateImages(screen);
+
+    const answer = (result) => {
+      history.push(tasks.map(task => ({ ...task })));
+      tasks = applyResult(tasks, idA, idB, result);
+      persistTasks(tasks);
+      render();
+    };
+
+    screen.querySelectorAll('.priority-choice').forEach(card => {
+      const pick = () => answer(card.dataset.id === idA ? 'a' : 'b');
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        pick();
       });
     });
 
-    overlay.querySelector('[data-action="undo"]')?.addEventListener('click', () => {
-      if (!state.history.length) return;
-      state = undoResult(state);
-      renderPair();
+    screen.querySelector('[data-action="equal"]')?.addEventListener('click', () => answer('draw'));
+
+    screen.querySelector('[data-action="undo"]')?.addEventListener('click', () => {
+      if (!history.length) return;
+      tasks = history.pop();
+      persistTasks(tasks);
+      render();
     });
 
-    overlay.querySelector('[data-action="close"]')?.addEventListener('click', close);
-  };
-
-  const renderFinished = () => {
-    overlay.innerHTML = renderResults();
-    overlay.querySelectorAll('[data-action="close"]').forEach(button => {
+    screen.querySelectorAll('[data-action="close"]').forEach(button => {
       button.addEventListener('click', close);
     });
   };
 
-  renderPair();
-  document.getElementById('app').appendChild(overlay);
-  return overlay;
+  render();
+  return screen;
 }

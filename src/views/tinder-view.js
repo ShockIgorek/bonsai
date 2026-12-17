@@ -2296,10 +2296,16 @@ export function renderTinderView() {
     };
 
     const tickId = setInterval(tick, 1000);
-    timerListener = () => {
-      resortLeaves();
-      render();
+    const listener = () => {
+      // Перерисовку откладываем: событие таймера может прийти посреди
+      // открытия модалки или другого обработчика.
+      window.setTimeout(() => {
+        if (timerListener !== listener) return;
+        resortLeaves();
+        render();
+      }, 0);
     };
+    timerListener = listener;
     window.addEventListener('bonsai-timer-change', timerListener);
 
     const cleanupBeforeIntervals = window.__tinderCleanup;

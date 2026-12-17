@@ -42,10 +42,6 @@ export function openCompletionModal(task, moodId, onDone) {
 
   let activeTimer = getTimerForTask(task.id);
   const resumeAfterCancel = !!(activeTimer && !activeTimer.isPaused);
-  if (resumeAfterCancel) {
-    pauseTimer(task.id);
-    activeTimer = getTimerForTask(task.id);
-  }
 
   const lastNotes = getTaskNotes(task, 3);
 
@@ -145,6 +141,17 @@ export function openCompletionModal(task, moodId, onDone) {
     </div>
   `;
   document.getElementById('app').appendChild(overlay);
+
+  // Пауза таймера после того, как окно уже в DOM: pauseTimer шлёт событие,
+  // на которое Тиндер перерисовывается — это не должно ломать открытие окна.
+  if (resumeAfterCancel) {
+    try {
+      pauseTimer(task.id);
+      activeTimer = getTimerForTask(task.id);
+    } catch (err) {
+      console.warn('Не удалось поставить таймер на паузу', err);
+    }
+  }
 
   const difficultyButtons = overlay.querySelectorAll('[data-difficulty-value]');
   const difficultyError = overlay.querySelector('#completion-difficulty-error');

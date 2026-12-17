@@ -24,28 +24,29 @@ function randomOf(list, rng) {
 }
 
 /**
- * Пара для очередного сравнения: сначала карточки с наименьшим числом игр,
- * внутри одного уровня — случайно. Возвращает [idA, idB] или null.
+ * Пара для очередного сравнения: карточки подбираются по близкому рейтингу
+ * (набранным очкам). Сначала случайная карточка, затем случайная из
+ * ближайших по рейтингу (в пределах 2 очков от ближайшего).
+ * Возвращает [idA, idB] или null.
  */
 export function pickPair(tasks, rng = Math.random) {
   const list = (tasks || []).filter(task => task && task.id);
   if (list.length < 2) return null;
 
-  const minGames = Math.min(...list.map(gamesOf));
-  const tier = list.filter(task => gamesOf(task) === minGames);
-
-  if (tier.length >= 2) {
-    const first = randomOf(tier, rng);
-    const rest = tier.filter(task => task.id !== first.id);
-    const second = randomOf(rest, rng);
-    return [first.id, second.id];
-  }
-
-  const first = tier[0];
+  const first = randomOf(list, rng);
   const others = list.filter(task => task.id !== first.id);
-  const nextGames = Math.min(...others.map(gamesOf));
-  const nextTier = others.filter(task => gamesOf(task) === nextGames);
-  const second = randomOf(nextTier, rng);
+  const firstRating = winsOf(first);
+
+  const byCloseness = others
+    .map(task => ({ task, diff: Math.abs(winsOf(task) - firstRating) }))
+    .sort((a, b) => a.diff - b.diff);
+
+  // Берём тех, кто отличается от ближайшего не больше чем на 2 очка.
+  const closest = byCloseness[0] ? byCloseness[0].diff : 0;
+  const bucket = byCloseness
+    .filter(item => item.diff <= closest + 2)
+    .map(item => item.task);
+  const second = randomOf(bucket.length ? bucket : [byCloseness[0].task], rng);
   return [first.id, second.id];
 }
 
@@ -93,7 +94,7 @@ export function tournamentProgress(tasks) {
  * result: 'a' — победила первая, 'b' — вторая, 'draw' — ничья.
  * Возвращает новый список; исходный не меняется.
  */
-export function applyResult(tasks, firstId, secondId, result) {
+export function applyResult(tasks, firstId, secondId, result, rng = Math.random) {
   const list = (tasks || []).map(task => ({
     ...task,
     wins: winsOf(task),
@@ -108,8 +109,11 @@ export function applyResult(tasks, firstId, secondId, result) {
   first.games += 1;
   second.games += 1;
 
-  if (result === 'a') first.wins += 1;
-  else if (result === 'b') second.wins += 1;
+  // Немного рандома: победа даёт от 0.7 до 1 очка.
+  const gain = Math.round((0.7 + rng() * 0.3) * 10) / 10;
+
+  if (result === 'a') first.wins = Math.round((first.wins + gain) * 10) / 10;
+  else if (result === 'b') second.wins = Math.round((second.wins + gain) * 10) / 10;
 
   const maxWins = Math.max(...list.map(task => winsOf(task)));
   for (const task of list) {

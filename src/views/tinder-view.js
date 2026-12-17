@@ -25,7 +25,8 @@ import { getRecoveryState } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
-  setTimeDeferral
+  setTimeDeferral,
+  setTaskDeferral
 } from '../data/deferral-store.js';
 import { getDayBoundarySettings, getEffectiveDayBoundaryMinutes } from '../logic/day-boundary.js';
 import { getActivityHistogram } from '../data/activity-store.js';
@@ -656,6 +657,14 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+function taskWord(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'задачи';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'задач';
+  return 'задач';
+}
+
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;',
@@ -1024,7 +1033,7 @@ export function renderTinderView() {
       : 'base';
     const weightLabel = deferral
       ? (deferral.mode === 'tasks'
-        ? `вес после ${deferral.remainingTasks} задач`
+        ? `вес после ${deferral.remainingTasks} ${taskWord(deferral.remainingTasks)}`
         : `вес через ${formatCountdown(deferral.remainingMs)}`)
       : (recovery && recovery.multiplier < 1
         ? `вес через ${formatCountdown(Math.max(0, recovery.fullWeightAt - Date.now()))}`
@@ -1262,7 +1271,7 @@ export function renderTinderView() {
 
             <!-- Кнопки (наполовину поверх картинки) -->
             <div style="display: flex; justify-content: space-evenly; align-items: center; margin-top: -32px; margin-bottom: 8px;">
-              <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить на сутки">${ICONS.x}</button>
+              <button id="tinder-hide" class="tinder-action-btn" style="background: var(--bg-panel); border: 3px solid var(--border); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto;" title="Отложить на 5% задач">${ICONS.x}</button>
               <button id="tinder-timer-main" class="tinder-action-btn tinder-timer-btn ${timerButtonClass}" style="background: ${timerButtonBg}; border: 3px solid ${timerButtonBorder}; color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; cursor: ${canUseTimer ? 'pointer' : 'not-allowed'}; display: flex; align-items: center; justify-content: center; opacity: ${canUseTimer ? '1' : '0.3'}; pointer-events: ${canUseTimer ? 'auto' : 'none'};" title="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
               <button id="tinder-complete" class="tinder-action-btn" style="background: var(--accent); border: 3px solid var(--accent); color: var(--text-main); width: 64px; height: 64px; border-radius: 50%; font-size: 24px; display: ${isCooling ? 'none' : 'flex'}; align-items: center; justify-content: center; opacity: ${canComplete ? '1' : '0.3'}; pointer-events: ${canComplete ? 'auto' : 'none'}; cursor: ${canComplete ? 'pointer' : 'not-allowed'};" title="${canComplete ? 'Выполнить' : 'Выполнение недоступно'}" ${canComplete ? '' : 'disabled'}>${ICONS.check}</button>
             </div>
@@ -1882,12 +1891,14 @@ export function renderTinderView() {
 
     main.querySelector('#tinder-hide')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      // Один тап: откладываем задачу до завтра, без вопросов и модалок.
+      // Один тап: откладываем задачу на 5% выполненных задач, без модалок.
       const reason = 'not_now';
-      setTimeDeferral(leaf.id, { minutes: 24 * 60, reason });
-      appendActivity('defer', { id: leaf.id, mode: 'time', reason });
+      const targetTasks = Math.max(1, Math.round(leaves.length * 0.05));
+      setTaskDeferral(leaf.id, { tasks: targetTasks, reason });
+      appendActivity('defer', { id: leaf.id, mode: 'tasks', reason });
       appendActivity('skip', { id: leaf.id, moodId: activeMoodId, reason });
-      showToast('Отложено', 'Задача вернётся через сутки.');
+      const word = taskWord(targetTasks);
+      showToast('Отложено', `Вернётся после ${targetTasks} ${word}.`);
       rebuildDeckAfterAction(leaf.id);
     });
 
@@ -2121,7 +2132,7 @@ export function renderTinderView() {
       if (weightEl) {
         if (deferral) {
           weightEl.textContent = deferral.mode === 'tasks'
-            ? `вес после ${deferral.remainingTasks} задач`
+            ? `вес после ${deferral.remainingTasks} ${taskWord(deferral.remainingTasks)}`
             : `вес через ${formatCountdown(Math.max(0, deferral.remainingMs))}`;
         } else if (recovery.multiplier < 1) {
           weightEl.textContent = `вес через ${formatCountdown(Math.max(0, recovery.fullWeightAt - now))}`;

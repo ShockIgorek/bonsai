@@ -28,6 +28,8 @@ function collectLeaves(nav) {
   const list = [];
   nav.byId.forEach(node => {
     if (!node.isLeaf || node.id === nav.rootId) return;
+    // В турнире участвуют только циклические задачи.
+    if (node.type !== 'cyclic') return;
     list.push({
       id: node.id,
       priority: Number(node.priority) || 5,
@@ -104,7 +106,7 @@ export function openImportanceTournament(onDone) {
           <h1 class="screen-header-title">Турнир важности</h1>
           <span class="screen-header-side"></span>
         </div>
-        <div class="priority-empty">Для турнира нужно минимум две задачи.</div>
+        <div class="priority-empty">Для турнира нужно минимум две циклические задачи.</div>
       `;
       screen.querySelector('[data-action="close"]').addEventListener('click', close);
       return;

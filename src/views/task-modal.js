@@ -524,8 +524,14 @@ export function openEditTaskModal(task, onSaved) {
   const nav = buildNavIndex(getTasksTree());
   const effectivePriority = createPriorityResolver(nav, activeMoodId).resolve(task.id);
   const difficultyInfo = getDifficultyBreakdown(task);
-  const priorityHint = task.isLeaf
-    ? 'Приоритет существующей задачи меняется через сравнение в Тиндере.'
+  const isLeafTask = typeof task.isLeaf === 'boolean'
+    ? task.isLeaf
+    : !(Array.isArray(task.children) && task.children.length > 0);
+  const canEditPriority = isLeafTask && task.type !== 'cyclic';
+  const priorityHint = isLeafTask
+    ? (task.type === 'cyclic'
+      ? 'Важность циклической задачи меняется в турнире важности.'
+      : 'Можно менять вручную.')
     : 'Приоритет папки считается как среднее по её подзадачам.';
 
   const screen = document.createElement('div');
@@ -624,9 +630,17 @@ export function openEditTaskModal(task, onSaved) {
 
         <div class="task-metric-editor" style="color: var(--accent);">
           <div class="task-metric-label">Важность</div>
-          <div class="task-metric-row task-metric-readonly">
-            <span id="edit-priority-value" class="task-metric-value">${effectivePriority.toFixed(1)}</span>
-          </div>
+          ${canEditPriority ? `
+            <div class="task-metric-row">
+              <button type="button" id="edit-priority-minus" class="task-metric-btn">−</button>
+              <span id="edit-priority-value" class="task-metric-value">${effectivePriority.toFixed(1)}</span>
+              <button type="button" id="edit-priority-plus" class="task-metric-btn">+</button>
+            </div>
+          ` : `
+            <div class="task-metric-row task-metric-readonly">
+              <span id="edit-priority-value" class="task-metric-value">${effectivePriority.toFixed(1)}</span>
+            </div>
+          `}
           <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">${priorityHint}</div>
         </div>
 
@@ -687,7 +701,25 @@ export function openEditTaskModal(task, onSaved) {
   });
   refreshDescriptionUI();
 
-  // Метрики: время редактируется, важность и сложность только для просмотра
+  // Важность одноразовой задачи можно менять вручную; у циклической её ведёт турнир.
+  let editPriorityValue = effectivePriority;
+  const editPriorityEl = screen.querySelector('#edit-priority-value');
+  const refreshEditPriority = () => {
+    if (!editPriorityEl) return;
+    editPriorityEl.textContent = editPriorityValue.toFixed(1);
+    applyMetricStyle(editPriorityEl, editPriorityValue);
+  };
+  refreshEditPriority();
+  screen.querySelector('#edit-priority-minus')?.addEventListener('click', () => {
+    editPriorityValue = Math.max(0, Math.round((editPriorityValue - 0.5) * 10) / 10);
+    refreshEditPriority();
+  });
+  screen.querySelector('#edit-priority-plus')?.addEventListener('click', () => {
+    editPriorityValue = Math.min(10, Math.round((editPriorityValue + 0.5) * 10) / 10);
+    refreshEditPriority();
+  });
+
+  // Метрики: время редактируется, сложность только для просмотра
   applyMetricStyle(screen.querySelector('#edit-priority-value'), effectivePriority);
   applyMetricStyle(screen.querySelector('#edit-difficulty-value'), difficultyInfo.effective);
 
@@ -873,6 +905,7 @@ export function openEditTaskModal(task, onSaved) {
             node.refreshOnNextDay = recoveryDraft.refreshOnNextDay;
           } else {
             node.deadline = screen.querySelector('#task-deadline').value || null;
+            node.priority = editPriorityValue;
             delete node.interval;
             delete node.quota;
             delete node.minRestMinutes;

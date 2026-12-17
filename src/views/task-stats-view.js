@@ -1,5 +1,6 @@
-import { getCompletionStats } from '../logic/task-stats.js';
+import { getCompletionStats, getCompletionCounts } from '../logic/task-stats.js';
 import { ICONS } from '../utils/icons.js';
+import { escapeHtml } from '../utils/escape-html.js';
 
 const PERIODS = [7, 14, 30, 90];
 
@@ -41,6 +42,9 @@ export function openTaskStatsView(initialDays = 14) {
 
   function render() {
     const stats = getCompletionStats({ days });
+    const counts = getCompletionCounts({ days });
+    const maxCount = counts.tasks.length ? counts.tasks[0].count : 0;
+    const topTasks = counts.tasks.slice(0, 15);
 
     screen.innerHTML = `
       <div class="screen-header screen-header--padded">
@@ -69,6 +73,28 @@ export function openTaskStatsView(initialDays = 14) {
         </div>
 
         ${renderChart(stats)}
+
+        <div class="task-stats-hero">
+          <div class="task-stats-kicker">Выполнений за ${days} дн.</div>
+          <div class="task-stats-value">${counts.total}</div>
+          <div class="task-stats-meta">
+            <span><strong>${counts.tasks.length}</strong> задач выполнялось</span>
+          </div>
+        </div>
+
+        <div class="task-stats-counts">
+          ${topTasks.length
+            ? topTasks.map(item => `
+              <div class="task-stats-count-row">
+                <span class="task-stats-count-name">${escapeHtml(item.name)}</span>
+                <span class="task-stats-count-bar">
+                  <i style="width:${maxCount ? Math.max(4, Math.round((item.count / maxCount) * 100)) : 0}%"></i>
+                </span>
+                <span class="task-stats-count-value">${item.count}</span>
+              </div>
+            `).join('')
+            : '<div class="task-stats-empty">За этот период выполнений не было.</div>'}
+        </div>
 
         <div class="task-stats-note">
           Считается по решениям в Тиндере: выполнение или пропуск. Дни с несколькими решениями весят больше.

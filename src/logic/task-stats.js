@@ -1,4 +1,5 @@
 import { getActivityLog } from '../data/activity-store.js';
+import { getLog } from '../data/archive-store.js';
 import { getActivityHistogram } from '../data/activity-store.js';
 import {
   getDayBoundarySettings,
@@ -82,4 +83,42 @@ export function getCompletionStats(options = {}) {
     total,
     percent: total ? Math.round((completed / total) * 100) : null
   };
+}
+
+/**
+ * Сколько раз выполнялась каждая задача за период.
+ * Источник — лог выполнения (включая одноразовые, ушедшие в архив).
+ */
+export function getCompletionCounts(options = {}) {
+  const now = Number(options.now) || Date.now();
+  const days = Math.max(1, Math.min(90, Number(options.days) || 14));
+  const boundary = getEffectiveDayBoundaryMinutes(
+    getDayBoundarySettings(),
+    getActivityHistogram({ days: 30, bucketMinutes: 5, now })
+  );
+
+  const todayStart = getDayStart(now, boundary);
+  const start = new Date(todayStart);
+  start.setDate(start.getDate() - (days - 1));
+  const from = start.getTime();
+
+  const byTask = new Map();
+  let total = 0;
+
+  for (const entry of getLog()) {
+    const at = Number(entry && entry.completedAt);
+    if (!Number.isFinite(at) || at < from || at > now) continue;
+
+    const id = entry.taskId || `name:${entry.taskName || ''}`;
+    const item = byTask.get(id) || { id, name: entry.taskName || 'Задача', count: 0 };
+    item.count += 1;
+    total += 1;
+    byTask.set(id, item);
+  }
+
+  const tasks = Array.from(byTask.values()).sort((a, b) => (
+    b.count - a.count || a.name.localeCompare(b.name, 'ru')
+  ));
+
+  return { days, total, tasks };
 }

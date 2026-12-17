@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCompletionStats } from '../src/logic/task-stats.js';
+import { getCompletionStats, getCompletionCounts } from '../src/logic/task-stats.js';
 import { installMemoryStorage } from './helpers/memory-storage.js';
 
 const NOW = new Date(2026, 5, 10, 12, 0, 0).getTime();
@@ -44,4 +44,32 @@ test('пустой лог не ломает статистику', () => {
   assert.equal(stats.percent, null);
   assert.equal(stats.series.length, 7);
   assert.ok(stats.series.every(day => day.percent === null));
+});
+
+test('количество выполнений считается по задачам за период', () => {
+  installMemoryStorage({
+    'bonsai-log': [
+      { taskId: 'a', taskName: 'Зубы', completedAt: NOW - DAY },
+      { taskId: 'a', taskName: 'Зубы', completedAt: NOW - 2 * DAY },
+      { taskId: 'a', taskName: 'Зубы', completedAt: NOW - 3 * DAY },
+      { taskId: 'b', taskName: 'Вода', completedAt: NOW - DAY },
+      { taskId: 'b', taskName: 'Вода', completedAt: NOW - 20 * DAY },
+      { taskId: 'c', taskName: 'Уборка', completedAt: NOW - 40 * DAY }
+    ]
+  });
+
+  const week = getCompletionCounts({ now: NOW, days: 7 });
+  assert.equal(week.total, 4);
+  assert.equal(week.tasks.length, 2);
+  assert.deepEqual(week.tasks.map(item => [item.name, item.count]), [
+    ['Зубы', 3],
+    ['Вода', 1]
+  ]);
+});
+
+test('без выполнений список пуст', () => {
+  installMemoryStorage();
+  const result = getCompletionCounts({ now: NOW, days: 7 });
+  assert.equal(result.total, 0);
+  assert.deepEqual(result.tasks, []);
 });

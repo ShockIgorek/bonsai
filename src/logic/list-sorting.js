@@ -15,6 +15,8 @@ export const SORT_OPTIONS = [
   { id: 'difficulty-desc', label: 'Сложность: сложные → лёгкие', key: 'difficulty', dir: -1 },
   { id: 'interval-asc', label: 'Интервал: короткий → длинный', key: 'interval', dir: 1 },
   { id: 'interval-desc', label: 'Интервал: длинный → короткий', key: 'interval', dir: -1 },
+  { id: 'completions-desc', label: 'Выполнения: часто → редко', key: 'completions', dir: -1 },
+  { id: 'completions-asc', label: 'Выполнения: редко → часто', key: 'completions', dir: 1 },
   { id: 'deadline-asc', label: 'Дедлайн: близкие → далёкие', key: 'deadline', dir: 1 },
   { id: 'deadline-desc', label: 'Дедлайн: далёкие → близкие', key: 'deadline', dir: -1 },
   { id: 'name-asc', label: 'Имя: А → Я', key: 'name', dir: 1 },
@@ -25,6 +27,7 @@ export const METRIC_LABELS = {
   importance: 'важность',
   time: 'время',
   difficulty: 'сложность',
+  completions: 'выполнения',
   interval: 'интервал',
   deadline: 'дедлайн',
   name: ''
@@ -55,6 +58,9 @@ export function getMetricValue(task, key, resolver) {
   if (key === 'interval') {
     const minutes = getIntervalMinutes(task);
     return minutes > 0 ? minutes : null;
+  }
+  if (key === 'completions') {
+    return Array.isArray(task.completionHistory) ? task.completionHistory.length : 0;
   }
   if (key === 'deadline') return getDeadlineTimestamp(task);
   if (key === 'name') return task.name;
@@ -97,6 +103,9 @@ export function formatMetricValue(task, key) {
     const minutes = getIntervalMinutes(task);
     return minutes > 0 ? formatInterval(minutes) : '—';
   }
+  if (key === 'completions') {
+    return String(Array.isArray(task.completionHistory) ? task.completionHistory.length : 0);
+  }
   if (key === 'deadline') {
     const value = getDeadlineTimestamp(task);
     return value ? formatShortDateTime(value) : '—';
@@ -109,6 +118,7 @@ export function formatAverage(value, key) {
   if (key === 'importance' || key === 'difficulty') return value.toFixed(1);
   if (key === 'time') return formatTaskDuration({ estimated: Math.round(value) });
   if (key === 'interval') return formatInterval(Math.round(value));
+  if (key === 'completions') return String(Math.round(value));
   if (key === 'deadline') return formatShortDateTime(value);
   return '';
 }

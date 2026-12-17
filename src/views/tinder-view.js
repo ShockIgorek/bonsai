@@ -802,6 +802,16 @@ export function renderTinderView() {
     // (включая восстанавливающиеся), потом всё остальное.
     const activeActivityId = activeActivity ? activeActivity.id : '';
 
+    const completionCountOf = task => (
+      Array.isArray(task && task.completionHistory) ? task.completionHistory.length : 0
+    );
+
+    // Число выполнений нормируется в 0..10 по самому частому, чтобы
+    // влезть в общую шкалу ключей сортировки.
+    const maxCompletions = deckSort.metric === 'completions'
+      ? Math.max(1, ...result.map(completionCountOf))
+      : 1;
+
     const metricOf = task => {
       if (deckSort.metric === 'time') return timeInfoOf(task);
       if (deckSort.metric === 'difficulty') {
@@ -810,6 +820,12 @@ export function renderTinderView() {
       if (deckSort.metric === 'frequency') {
         const frequency = getTaskFrequency(task, now);
         return { value: frequency.score, known: frequency.known };
+      }
+      if (deckSort.metric === 'completions') {
+        return {
+          value: (completionCountOf(task) / maxCompletions) * 10,
+          known: true
+        };
       }
       return { value: priorityResolver.resolve(task.id), known: true };
     };
@@ -1070,6 +1086,10 @@ export function renderTinderView() {
       sortLabelText = 'частота';
       sortValueIsText = true;
       sortValueText = frequency.gapDays ? formatFrequencyValue(frequency.gapDays) : '—';
+    } else if (deckSort.metric === 'completions') {
+      sortLabelText = 'выполнений';
+      sortValueText = String(Array.isArray(leaf.completionHistory) ? leaf.completionHistory.length : 0);
+      sortValueIsText = false;
     } else if (deckSort.metric === 'difficulty') {
       sortLabelText = 'сложность';
       sortValueText = Number(leafDifficulty).toFixed(1);

@@ -1,7 +1,8 @@
 import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import { createPriorityResolver } from '../data/priority-resolver.js';
-import { formatTaskDuration, formatLastCompleted, formatCountdown } from '../utils/format-time.js';
+import { formatTaskDuration, formatLastCompleted, formatCountdown, formatShortDateTime } from '../utils/format-time.js';
+import { getTaskNotes } from '../logic/task-notes.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
   getCooldownState,
@@ -69,6 +70,24 @@ export function openTaskView(task, onChanged) {
         <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 8px 0;">${task.name}</h2>
         <p style="font-size: 15px; color: var(--text-secondary); margin: 0; line-height: 1.4;">${task.desc || 'Описание отсутствует'}</p>
       </div>
+
+      ${(() => {
+        const notes = getTaskNotes(task, 3);
+        if (!notes.length) return '';
+        return `
+          <div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Последние заметки</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              ${notes.map(note => `
+                <div style="padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-panel);">
+                  ${note.at ? `<div style="font-size: 10px; color: var(--text-muted); margin-bottom: 2px;">${formatShortDateTime(note.at)}</div>` : ''}
+                  <div style="font-size: 13px; line-height: 1.35; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(note.text)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      })()}
 
       <!-- Путь (где находится) -->
       <div style="font-size: 13px; color: var(--text-muted);">

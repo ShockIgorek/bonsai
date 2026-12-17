@@ -14,8 +14,10 @@ import {
 import {
   formatTimerClock,
   formatTaskDuration,
+  formatShortDateTime,
   getTaskEstimateMinutes
 } from '../utils/format-time.js';
+import { getTaskNotes } from '../logic/task-notes.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -44,6 +46,8 @@ export function openCompletionModal(task, moodId, onDone) {
     pauseTimer(task.id);
     activeTimer = getTimerForTask(task.id);
   }
+
+  const lastNotes = getTaskNotes(task, 3);
 
   const overlay = document.createElement('div');
   overlay.className = 'completion-modal-overlay';
@@ -109,6 +113,28 @@ export function openCompletionModal(task, moodId, onDone) {
               ? `Среднее по задаче: ${difficultyInfo.objective.toFixed(1)} · итог: ${difficultyInfo.effective.toFixed(1)}`
               : 'После оценки задача начнёт накапливать объективную сложность.'}
           </div>
+        </div>
+
+        <div class="completion-section">
+          <div class="completion-section-title">Заметка</div>
+          <textarea
+            id="completion-note"
+            class="completion-note-input"
+            rows="3"
+            maxlength="500"
+            placeholder="Как прошло? Необязательно"
+          ></textarea>
+          ${lastNotes.length ? `
+            <div class="completion-notes">
+              <div class="completion-notes-title">Последние заметки</div>
+              ${lastNotes.map(note => `
+                <div class="completion-note-item">
+                  ${note.at ? `<span class="completion-note-date">${formatShortDateTime(note.at)}</span>` : ''}
+                  <span class="completion-note-text">${escapeHtml(note.text)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
       </div>
 
@@ -201,6 +227,7 @@ export function openCompletionModal(task, moodId, onDone) {
       const now = Date.now();
       const actualMinutes = getActualMinutesForSave();
       const rating = selectedDifficulty;
+      const note = (overlay.querySelector('#completion-note')?.value || '').trim();
       const tree = getTasksTree();
 
       function findById(node) {
@@ -221,7 +248,8 @@ export function openCompletionModal(task, moodId, onDone) {
           at: now,
           difficulty: rating,
           moodId,
-          actualMinutes
+          actualMinutes,
+          ...(note ? { note } : {})
         });
         if (node.interval) delete node.interval.wakeAdjustedAt;
         applyActualTimeStats(node);
@@ -233,7 +261,7 @@ export function openCompletionModal(task, moodId, onDone) {
       logCompletion(
         { ...task, type: 'cyclic', path: task.path || [] },
         moodId,
-        { difficulty: rating, actualMinutes }
+        { difficulty: rating, actualMinutes, note: note || null }
       );
 
       close({ resume: false });

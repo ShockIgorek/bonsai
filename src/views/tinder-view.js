@@ -41,6 +41,7 @@ import { fitTextToLines } from '../utils/fit-text.js';
 import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { getTaskFrequency, formatFrequencyValue } from '../logic/task-frequency.js';
+import { getTaskNotes } from '../logic/task-notes.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
@@ -83,6 +84,13 @@ style.textContent = `
     flex-shrink: 0;
     stroke: currentColor;
     opacity: 0.8;
+  }
+  .tinder-note-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 20px;
+    margin-top: 2px;
   }
   .tinder-desc-marquee {
     flex: 1;
@@ -1343,6 +1351,14 @@ export function renderTinderView() {
                   </div>
                 </div>
               ` : ''}
+              ${getTaskNotes(leaf).map(note => `
+                <div class="tinder-note-line" title="${escapeHtml(note.text)}">
+                  <span class="tinder-desc-open" aria-hidden="true">${ICONS.list}</span>
+                  <div class="tinder-desc-marquee" data-desc-marquee>
+                    <span>${escapeHtml(note.text)}</span>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
     `;

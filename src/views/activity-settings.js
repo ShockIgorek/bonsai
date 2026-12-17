@@ -6,6 +6,7 @@ import {
 import { openImagePicker } from './image-picker.js';
 import { resolveImageSrc } from '../utils/image-src.js';
 import { THEMES } from './themes.js';
+import { DECK_SORT_GROUPS, getActivityDeckSort, setActivityDeckSort } from '../data/deck-sort.js';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
@@ -50,6 +51,23 @@ export function openActivitySettings(activity, onSaved) {
             <button type="button" class="activity-theme-btn ${activity.theme === theme.id ? 'is-active' : ''}" data-theme="${theme.id}">
               ${escapeHtml(theme.name)}
             </button>
+          `).join('')}
+        </div>
+
+        <div class="field-label" style="margin-top: 14px;">Сортировка по умолчанию</div>
+        <div class="activity-sort-list" id="activity-sort">
+          ${DECK_SORT_GROUPS.map(group => `
+            <div class="deck-sort-group">
+              <div class="deck-sort-title">${escapeHtml(group.title)}</div>
+              <div class="deck-sort-options">
+                ${group.options.map(option => {
+                  const current = getActivityDeckSort(activity.id);
+                  const active = current.metric === group.metric && current.order === option.order;
+                  return `<button type="button" class="deck-sort-option ${active ? 'is-active' : ''}"
+                    data-sort-metric="${group.metric}" data-sort-order="${option.order}">${escapeHtml(option.label)}</button>`;
+                }).join('')}
+              </div>
+            </div>
           `).join('')}
         </div>
 
@@ -121,7 +139,22 @@ export function openActivitySettings(activity, onSaved) {
       overlay.querySelectorAll('[data-theme]').forEach(item => {
         item.classList.toggle('is-active', item.dataset.theme === theme);
       });
-      if (typeof onSaved === 'function') onSaved();
+    });
+  });
+
+  overlay.querySelectorAll('[data-sort-metric]').forEach(button => {
+    button.addEventListener('click', () => {
+      const next = {
+        metric: button.dataset.sortMetric,
+        order: button.dataset.sortOrder
+      };
+      setActivityDeckSort(activity.id, next);
+      activity.deckSort = next;
+
+      overlay.querySelectorAll('[data-sort-metric]').forEach(item => {
+        const active = item.dataset.sortMetric === next.metric && item.dataset.sortOrder === next.order;
+        item.classList.toggle('is-active', active);
+      });
     });
   });
 

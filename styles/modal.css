@@ -1816,3 +1816,10 @@
   max-height: 88vh;
   overflow-y: auto;
 }
+
+/* Сортировка по умолчанию в редакторе занятия */
+.activity-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

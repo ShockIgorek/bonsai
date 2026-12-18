@@ -345,48 +345,78 @@ style.textContent = `
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-width: 24%;
     pointer-events: auto;
   }
   .tinder-connection-links.is-prev {
-    left: 34px;
+    left: 10px;
     align-items: flex-start;
   }
   .tinder-connection-links.is-next {
-    right: 34px;
+    right: 10px;
     align-items: flex-end;
   }
   .tinder-connection-link {
-    display: block;
-    max-width: 100%;
-    padding: 6px 9px;
-    border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text-main) 20%);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--bg-main) 58%, transparent);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 108px;
+    height: 28px;
+    flex: 0 0 auto;
+    padding: 0 9px;
+    border: 1px solid color-mix(in srgb, var(--border) 75%, var(--text-main) 25%);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-main) 62%, transparent);
     color: var(--text-main);
     font-family: inherit;
     font-size: 11px;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1;
     text-align: left;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     cursor: pointer;
-    opacity: 0.82;
-    backdrop-filter: blur(2px);
-    transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+    opacity: 0.86;
+    backdrop-filter: blur(3px);
+    transition: opacity 0.15s, border-color 0.15s, background 0.15s, transform 0.15s;
     -webkit-tap-highlight-color: transparent;
   }
   .tinder-connection-links.is-next .tinder-connection-link {
+    justify-content: flex-end;
     text-align: right;
+  }
+  .tinder-connection-links.is-next .tinder-connection-link.is-running {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .tinder-connection-link-text {
+    display: inline-block;
+    flex: 0 0 auto;
+    min-width: 100%;
+    white-space: nowrap;
+  }
+  .tinder-connection-link.is-running {
+    justify-content: flex-start;
+    text-align: left;
+    mask-image: linear-gradient(to right, transparent 0, black 5px, black calc(100% - 5px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 5px, black calc(100% - 5px), transparent 100%);
+  }
+  .tinder-connection-link.is-running .tinder-connection-link-text {
+    animation: tinderConnectionMarquee 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes tinderConnectionMarquee {
+    0%, 18% { transform: translateX(0); }
+    82%, 100% { transform: translateX(calc(-1 * var(--connection-shift, 0px))); }
   }
   .tinder-connection-link:hover,
   .tinder-connection-link:focus-visible {
     opacity: 1;
     border-color: var(--accent);
-    background: color-mix(in srgb, var(--bg-main) 78%, transparent);
+    background: color-mix(in srgb, var(--bg-main) 80%, transparent);
     outline: none;
+  }
+  .tinder-connection-link:active {
+    transform: scale(0.97);
   }
   .tinder-metric-item {
     appearance: none;
@@ -1291,14 +1321,14 @@ export function renderTinderView() {
             <div class="tinder-connection-links is-prev" aria-label="Предыдущие по связи">
               ${previousLinks.map(link => `
                 <button class="tinder-connection-link" type="button" data-connection-link="${escapeHtml(link.taskId)}" title="Обычно идёт перед этой задачей: «${escapeHtml(link.name)}» · ×${Number(link.multiplier || 1).toFixed(2)}">
-                  ${escapeHtml(link.name)}
+                  <span class="tinder-connection-link-text">${escapeHtml(link.name)}</span>
                 </button>
               `).join('')}
             </div>
             <div class="tinder-connection-links is-next" aria-label="Следующие по связи">
               ${nextLinks.map(link => `
                 <button class="tinder-connection-link" type="button" data-connection-link="${escapeHtml(link.taskId)}" title="Обычно идёт после этой задачи: «${escapeHtml(link.name)}» · ×${Number(link.multiplier || 1).toFixed(2)}">
-                  ${escapeHtml(link.name)}
+                  <span class="tinder-connection-link-text">${escapeHtml(link.name)}</span>
                 </button>
               `).join('')}
             </div>
@@ -1563,8 +1593,26 @@ export function renderTinderView() {
       });
     }
 
+    function setupConnectionMarquees() {
+      main.querySelectorAll('.tinder-connection-link').forEach(button => {
+        const text = button.querySelector('.tinder-connection-link-text');
+        if (!text || button.clientWidth <= 0) return;
+
+        const styles = window.getComputedStyle(button);
+        const padding = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+        const available = Math.max(1, button.clientWidth - padding);
+        const shift = Math.ceil(text.scrollWidth - available);
+        const overflow = shift > 2;
+
+        button.classList.toggle('is-running', overflow);
+        if (overflow) button.style.setProperty('--connection-shift', `${shift}px`);
+        else button.style.removeProperty('--connection-shift');
+      });
+    }
+
     function bindSideCards() {
       setupDescriptionMarquees();
+      setupConnectionMarquees();
       main.querySelectorAll('.tinder-side-hit').forEach(hit => {
         hit.addEventListener('click', (event) => {
           event.stopPropagation();

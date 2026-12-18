@@ -87,6 +87,18 @@ export function formatTimerClock(ms) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
+/**
+ * Цифровые часы таймера: всегда ЧЧ:ММ:СС.
+ */
+export function formatDigitalTimer(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export function formatCountdown(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const days = Math.floor(total / 86400);

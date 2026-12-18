@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatActualDuration, getTaskEstimateMinutes } from '../src/utils/format-time.js';
+import { formatActualDuration, formatDigitalTimer, getTaskEstimateMinutes } from '../src/utils/format-time.js';
+
+test('цифровые часы таймера всегда показывают часы, минуты и секунды', () => {
+  assert.equal(formatDigitalTimer(0), '00:00:00');
+  assert.equal(formatDigitalTimer(65 * 1000), '00:01:05');
+  assert.equal(formatDigitalTimer((3600 + 2 * 60 + 9) * 1000), '01:02:09');
+  assert.equal(formatDigitalTimer((100 * 3600 + 5) * 1000), '100:00:05');
+});
 
 test('фактическое время показывает секунды', () => {
   assert.equal(formatActualDuration(0.5), '30с');

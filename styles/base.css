@@ -140,16 +140,27 @@ iframe[id*="netlify"] {
   white-space: nowrap;
 }
 
-/* Быстрое добавление фото на карточке Тиндера без изображения */
-.tinder-photo-add {
+/* Центральный блок карточки Тиндера: таймер и/или добавление фото */
+.tinder-center-stack {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 5;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+/* Быстрое добавление фото на карточке Тиндера без изображения */
+.tinder-photo-add {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 88px;
   height: 88px;
   border: 2px dashed color-mix(in srgb, var(--text-main) 30%, transparent);
@@ -157,6 +168,7 @@ iframe[id*="netlify"] {
   background: color-mix(in srgb, var(--bg-main) 58%, transparent);
   color: var(--text-main);
   cursor: pointer;
+  pointer-events: auto;
   backdrop-filter: blur(2px);
   transition: border-color 0.15s, transform 0.15s, background 0.15s;
 }
@@ -167,13 +179,50 @@ iframe[id*="netlify"] {
 }
 
 .tinder-photo-add:active {
-  transform: translate(-50%, -50%) scale(0.96);
+  transform: scale(0.96);
 }
 
 .tinder-photo-add svg {
   width: 46px;
   height: 46px;
   opacity: 0.9;
+}
+
+/* Активный таймер по центру карточки — цифровые часы */
+.tinder-center-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 18px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-main) 78%, transparent);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.tinder-center-timer-label {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tinder-timer-clock {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+  white-space: nowrap;
 }
 
 /* Внутреннее уведомление, когда системные недоступны */

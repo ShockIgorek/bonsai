@@ -5,7 +5,7 @@ import { openMoodPicker } from './mood-picker.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { ICONS } from '../utils/icons.js';
 import { openHorizonForTask } from './task-horizon.js';
-import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime, getTaskDurationMinutes } from '../utils/format-time.js';
+import { formatInterval, formatTaskDuration, formatActualDuration, formatCountdown, formatLastCompleted, formatShortDateTime, formatDigitalTimer, getTaskDurationMinutes } from '../utils/format-time.js';
 import { createPriorityResolver } from '../data/priority-resolver.js';
 import { applyMetricStyle } from '../utils/metric-style.js';
 import {
@@ -45,7 +45,7 @@ import { getTaskFrequency, formatFrequencyValue } from '../logic/task-frequency.
 import { getTaskNotes } from '../logic/task-notes.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
-import { getTimerForTask, getTimers, stopTimer } from '../data/timer-store.js';
+import { getTimerForTask, getTimers, getTimerElapsedMs, stopTimer } from '../data/timer-store.js';
 import { completeSingleTask, getLog } from '../data/archive-store.js';
 import { saveTasksTreeWithRecovery, isQuotaError } from '../utils/media-compaction.js';
 
@@ -1237,6 +1237,11 @@ export function renderTinderView() {
     const overlay = interactive
       ? ''
       : `<button class="tinder-side-hit" type="button" data-index="${index}" aria-label="Перейти к карточке"></button>`;
+    const showPhotoAdd = interactive && !leaf.image && !showCooldownOverlay;
+    const showCenterTimer = interactive && timerIsRunning && !!taskTimer;
+    const timerClockText = showCenterTimer
+      ? formatDigitalTimer(getTimerElapsedMs(taskTimer))
+      : '';
 
     let contentHtml = `
 
@@ -1250,8 +1255,18 @@ export function renderTinderView() {
                    <span class="tinder-placeholder" style="display: ${interactive && !showCooldownOverlay ? 'none' : 'flex'};">${ICONS.sprout}</span>
                  </div>`
             }
-            ${interactive && !leaf.image && !showCooldownOverlay ? `
-              <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото" title="Добавить фото">${ICONS.cameraPlus}</button>
+            ${interactive && (showCenterTimer || showPhotoAdd) ? `
+              <div class="tinder-center-stack">
+                ${showCenterTimer ? `
+                  <div id="tinder-center-timer" class="tinder-center-timer">
+                    <span class="tinder-center-timer-label">таймер</span>
+                    <span id="tinder-timer-clock" class="tinder-timer-clock">${timerClockText}</span>
+                  </div>
+                ` : ''}
+                ${showPhotoAdd ? `
+                  <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото" title="Добавить фото">${ICONS.cameraPlus}</button>
+                ` : ''}
+              </div>
             ` : ''}
             <div style="position: absolute; top: 0; left: 0; right: 0; height: 26%; z-index: 1; background: linear-gradient(to bottom, var(--bg-main), transparent); pointer-events: none;"></div>
             <div style="position: absolute; bottom: 0; left: 0; right: 0; height: calc(40px + min(38%, 120px)); z-index: 1; background: linear-gradient(to bottom, transparent, var(--bg-main)); pointer-events: none;"></div>
@@ -2273,7 +2288,22 @@ export function renderTinderView() {
       }
     };
 
+    const updateActiveTimerDisplay = () => {
+      const clockEl = main.querySelector('#tinder-timer-clock');
+      if (!clockEl) return;
+
+      const current = leaves[currentIndex];
+      if (!current) return;
+
+      const timer = getTimerForTask(current.id);
+      if (!timer || timer.isPaused) return;
+
+      clockEl.textContent = formatDigitalTimer(getTimerElapsedMs(timer));
+    };
+
     const tick = () => {
+      updateActiveTimerDisplay();
+
       const current = leaves[currentIndex];
       if (!current || current.type !== 'cyclic') return;
 

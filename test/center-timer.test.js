@@ -84,10 +84,18 @@ test('запущенный таймер показан по центру кар�
       ['tinder-center-timer', 'tinder-photo-add'],
       'на карточке без фото таймер выше, кнопка фото ниже'
     );
+    assert.equal(timer.tagName, 'BUTTON', 'таймер должен быть кликабельной кнопкой');
 
     clock.advance(1000);
     ticks.forEach(tick => tick());
     assert.equal(clockEl.textContent, '01:02:06');
+
+    timer.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const overlay = document.querySelector('.completion-modal-overlay');
+    assert.ok(overlay, 'по клику на таймер открывается модалка таймера');
+    assert.ok(overlay.textContent.includes('Таймер'));
+    overlay.querySelector('[data-action="close"]')?.click();
   } finally {
     globalThis.setInterval = originalSetInterval;
     window.__tinderCleanup?.();

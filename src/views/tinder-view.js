@@ -1258,10 +1258,10 @@ export function renderTinderView() {
             ${interactive && (showCenterTimer || showPhotoAdd) ? `
               <div class="tinder-center-stack">
                 ${showCenterTimer ? `
-                  <div id="tinder-center-timer" class="tinder-center-timer">
+                  <button id="tinder-center-timer" class="tinder-center-timer" type="button" aria-label="Открыть таймер" title="Открыть таймер">
                     <span class="tinder-center-timer-label">таймер</span>
                     <span id="tinder-timer-clock" class="tinder-timer-clock">${timerClockText}</span>
-                  </div>
+                  </button>
                 ` : ''}
                 ${showPhotoAdd ? `
                   <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото" title="Добавить фото">${ICONS.cameraPlus}</button>
@@ -2100,13 +2100,21 @@ export function renderTinderView() {
       });
     });
 
-    main.querySelector('#tinder-timer-main')?.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const openTimerForCurrent = (event) => {
+      event.stopPropagation();
       if (!canUseTimer) return;
       import('./timer-modal.js').then(({ openTimerModal }) => {
         openTimerModal(leaf, activeMoodId);
       });
-    });
+    };
+    const bindTimerTrigger = (button) => {
+      if (!button) return;
+      button.addEventListener('touchstart', e => e.stopPropagation());
+      button.addEventListener('mousedown', e => e.stopPropagation());
+      button.addEventListener('click', openTimerForCurrent);
+    };
+    bindTimerTrigger(main.querySelector('#tinder-timer-main'));
+    bindTimerTrigger(main.querySelector('#tinder-center-timer'));
 
     // Единый рейтинг: прозрачность и свечение растут вместе со значением.
     if (sortNumericValue !== null) {

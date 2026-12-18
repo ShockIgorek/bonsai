@@ -190,6 +190,7 @@ iframe[id*="netlify"] {
 
 /* Активный таймер по центру карточки — цифровые часы */
 .tinder-center-timer {
+  appearance: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -199,8 +200,24 @@ iframe[id*="netlify"] {
   border-radius: 18px;
   background: color-mix(in srgb, var(--bg-main) 78%, transparent);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent);
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
   backdrop-filter: blur(4px);
-  pointer-events: none;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tinder-center-timer:hover,
+.tinder-center-timer:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--bg-main) 88%, transparent);
+  outline: none;
+}
+
+.tinder-center-timer:active {
+  transform: scale(0.97);
 }
 
 .tinder-center-timer-label {

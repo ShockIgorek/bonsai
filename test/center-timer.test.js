@@ -78,6 +78,7 @@ test('запущенный таймер показан по центру кар�
     assert.ok(timer, 'таймер должен быть по центру');
     assert.ok(clockEl, 'цифровые часы должны быть');
     assert.equal(clockEl.textContent, '01:02:05');
+    assert.ok(timer.classList.contains('is-running'), 'активный таймер пульсирует');
     assert.ok(photoAdd, 'кнопка фото тоже остаётся на карточке без фото');
     assert.deepEqual(
       Array.from(stack.children).map(child => child.id),
@@ -104,7 +105,7 @@ test('запущенный таймер показан по центру кар�
   }
 });
 
-test('таймер на паузе не занимает центр карточки', async () => {
+test('таймер на паузе остаётся в центре карточки и не пульсирует', async () => {
   const window = setupDom();
   seedTimer(true);
   const clock = setNow(NOW);
@@ -113,8 +114,14 @@ test('таймер на паузе не занимает центр карточ
     const { renderTinderView } = await import('../src/views/tinder-view.js');
     renderTinderView();
 
-    assert.equal(document.querySelector('#tinder-center-timer'), null);
-    assert.ok(document.querySelector('.tinder-center-stack'), 'кнопка фото остаётся по центру');
+    const timer = document.querySelector('#tinder-center-timer');
+    const clockEl = document.querySelector('#tinder-timer-clock');
+    assert.ok(timer, 'таймер на паузе тоже должен быть в центре');
+    assert.ok(timer.classList.contains('is-paused'));
+    assert.ok(!timer.classList.contains('is-running'));
+    assert.equal(timer.querySelector('.tinder-center-timer-label').textContent, 'пауза');
+    assert.equal(clockEl.textContent, '01:02:05');
+    assert.ok(document.querySelector('#tinder-photo-add'), 'кнопка фото остаётся ниже');
   } finally {
     window.__tinderCleanup?.();
     clock.restore();

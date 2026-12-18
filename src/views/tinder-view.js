@@ -1238,7 +1238,7 @@ export function renderTinderView() {
       ? ''
       : `<button class="tinder-side-hit" type="button" data-index="${index}" aria-label="Перейти к карточке"></button>`;
     const showPhotoAdd = interactive && !leaf.image && !showCooldownOverlay;
-    const showCenterTimer = interactive && timerIsRunning && !!taskTimer;
+    const showCenterTimer = interactive && !!taskTimer;
     const timerClockText = showCenterTimer
       ? formatDigitalTimer(getTimerElapsedMs(taskTimer))
       : '';
@@ -1258,8 +1258,8 @@ export function renderTinderView() {
             ${interactive && (showCenterTimer || showPhotoAdd) ? `
               <div class="tinder-center-stack">
                 ${showCenterTimer ? `
-                  <button id="tinder-center-timer" class="tinder-center-timer" type="button" aria-label="Открыть таймер" title="Открыть таймер">
-                    <span class="tinder-center-timer-label">таймер</span>
+                  <button id="tinder-center-timer" class="tinder-center-timer ${timerIsRunning ? 'is-running' : 'is-paused'}" type="button" aria-label="${timerIsRunning ? 'Таймер идёт — открыть' : 'Таймер на паузе — открыть'}" title="${timerIsRunning ? 'Таймер идёт' : 'Таймер на паузе'}">
+                    <span class="tinder-center-timer-label">${timerIsRunning ? 'таймер' : 'пауза'}</span>
                     <span id="tinder-timer-clock" class="tinder-timer-clock">${timerClockText}</span>
                   </button>
                 ` : ''}
@@ -2304,7 +2304,7 @@ export function renderTinderView() {
       if (!current) return;
 
       const timer = getTimerForTask(current.id);
-      if (!timer || timer.isPaused) return;
+      if (!timer) return;
 
       clockEl.textContent = formatDigitalTimer(getTimerElapsedMs(timer));
     };

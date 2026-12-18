@@ -220,6 +220,36 @@ iframe[id*="netlify"] {
   transform: scale(0.97);
 }
 
+.tinder-center-timer.is-running {
+  animation: tinderCenterTimerGlow 1.8s ease-in-out infinite;
+}
+
+.tinder-center-timer.is-paused {
+  border-color: color-mix(in srgb, var(--text-muted) 40%, var(--border));
+  background: color-mix(in srgb, var(--bg-main) 72%, transparent);
+}
+
+.tinder-center-timer.is-paused .tinder-center-timer-label {
+  color: var(--text-muted);
+}
+
+.tinder-center-timer.is-paused .tinder-timer-clock {
+  color: var(--text-secondary);
+  text-shadow: none;
+  opacity: 0.78;
+}
+
+@keyframes tinderCenterTimerGlow {
+  0%, 100% {
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  50% {
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent),
+      0 0 18px 4px color-mix(in srgb, var(--accent) 46%, transparent);
+  }
+}
+
 .tinder-center-timer-label {
   font-size: 9px;
   font-weight: 700;

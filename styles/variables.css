@@ -83,26 +83,6 @@
   --border: #2C3C55; --shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 
-/* Утрированные фильтры для картинок в зависимости от темы */
-[data-theme="noir"] .tinder-image {
-  filter: grayscale(100%) contrast(1.2);
-}
-[data-theme="training"] .tinder-image {
-  filter: contrast(1.2) saturate(1.15);
-}
-
-[data-theme="ice"] .tinder-image {
-  filter: sepia(0.3) hue-rotate(180deg) saturate(1.5);
-}
-[data-theme="neon"] .tinder-image {
-  filter: contrast(1.2) saturate(1.5) hue-rotate(300deg);
-}
-[data-theme="vice"] .tinder-image {
-  filter: contrast(1.1) saturate(1.3) hue-rotate(240deg);
-}
-[data-theme="ember"] .tinder-image {
-  filter: sepia(0.6) saturate(1.4) hue-rotate(-20deg);
-}
 [data-theme="bonsai"] {
   --bg-main: #15161A; --bg-panel: #1C1E24; --bg-card: #24262E; --bg-header: #2D3038;
   --text-main: #FFFFFF; --text-secondary: #A0A4AA; --text-muted: #6E7176;
@@ -124,12 +104,4 @@
   --border: #2a4058; --shadow: 0 4px 12px rgba(0,0,0,0.5);
 }
 
-/* Фильтры для тем, у которых их не было */
-[data-theme="dark"] .tinder-image { filter: none; }
-[data-theme="light"] .tinder-image { filter: none; }
-[data-theme="nuance"] .tinder-image { filter: sepia(0.2) hue-rotate(300deg); }
-[data-theme="aqua"] .tinder-image { filter: hue-rotate(150deg) saturate(1.2); }
-[data-theme="sunset"] .tinder-image { filter: sepia(0.4) saturate(1.3) hue-rotate(-30deg); }
-[data-theme="amber"] .tinder-image { filter: sepia(0.5) saturate(1.2); }
-[data-theme="bonsai"] .tinder-image { filter: contrast(1.1) saturate(1.2); }
-[data-theme="forest"] .tinder-image { filter: hue-rotate(60deg) saturate(1.3); }
+/* Фильтры фото задаются в src/utils/theme-filter.js */

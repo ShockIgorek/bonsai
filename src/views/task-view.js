@@ -11,6 +11,7 @@ import {
 } from '../logic/cyclic-schedule.js';
 import { getScheduleSummary } from '../logic/task-schedule.js';
 import { completeSingleTask } from '../data/archive-store.js';
+import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
@@ -43,8 +44,12 @@ export function openTaskView(task, onChanged) {
   const isFolder = !task.isLeaf;
   const isCyclic = !isFolder && task.type === 'cyclic';
   const canComplete = !isFolder;
+  const recoveryState = isCyclic ? getTaskRecoveryState(task) : null;
+  const recoveryActive = !!(recoveryState && recoveryState.multiplier < 1);
+  const deferralControlled = !!(recoveryState && recoveryState.source === 'deferral');
   const cooldown = getCooldownState(task);
-  const isCooling = isCyclic && cooldown.isCooling;
+  const isCooling = isCyclic && cooldown.isCooling && !recoveryActive && !deferralControlled;
+  const recoveryRemainingMs = recoveryActive ? recoveryState.remainingMs : 0;
   const lastCompletedAt = getLastCompletionAt(task);
   const nav = buildNavIndex(getTasksTree());
   const priority = createPriorityResolver(nav, activeMoodId).resolve(task.id);
@@ -131,10 +136,10 @@ export function openTaskView(task, onChanged) {
             <span style="color: var(--text-secondary);">Последнее выполнение</span>
             <span style="font-weight: 600; text-align: right;">${formatLastCompleted(lastCompletedAt)}</span>
           </div>
-          ${isCooling ? `
+          ${(recoveryRemainingMs > 0 || isCooling) ? `
             <div style="display: flex; justify-content: space-between; gap: 12px;">
               <span style="color: var(--text-secondary);">Восстановление через</span>
-              <span style="font-weight: 600; color: var(--accent); text-align: right;">${formatCountdown(cooldown.remainingMs)}</span>
+              <span style="font-weight: 600; color: var(--accent); text-align: right;">${formatCountdown(recoveryRemainingMs > 0 ? recoveryRemainingMs : cooldown.remainingMs)}</span>
             </div>
           ` : ''}
         ` : ''}

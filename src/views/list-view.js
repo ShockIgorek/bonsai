@@ -76,11 +76,13 @@ function completeButtonTitle(task) {
 }
 
 function getTaskVisualState(task) {
-  const cooldown = task.type === 'cyclic'
-    ? getCooldownState(task, Date.now())
-    : null;
   const timer = getTimerForTask(task.id);
   const recovery = getTaskRecoveryState(task);
+  const recoveryActive = !!(recovery && recovery.multiplier < 1);
+  const deferralControlled = !!(recovery && recovery.source === 'deferral');
+  const cooldown = task.type === 'cyclic' && !recoveryActive && !deferralControlled
+    ? getCooldownState(task, Date.now())
+    : null;
 
   return {
     cooldown,
@@ -88,8 +90,9 @@ function getTaskVisualState(task) {
     timerRunning: !!(timer && !timer.isPaused),
     timerPaused: !!(timer && timer.isPaused),
     recovery,
+    deferralControlled,
     isResting: !!(recovery && recovery.inRest),
-    isCooling: !!(cooldown && cooldown.isCooling && !recovery)
+    isCooling: !!(cooldown && cooldown.isCooling)
   };
 }
 
@@ -181,7 +184,8 @@ export function renderListView() {
       hidden: task.hidden,
       timer: visual.timer,
       resting: visual.isResting,
-      recovering: !!(visual.recovery && visual.recovery.multiplier < 1)
+      recovering: !!(visual.recovery && visual.recovery.multiplier < 1),
+      ignoreCooldown: visual.deferralControlled
     });
     const statusLabel = TASK_STATUS_LABELS[status];
     const tinderDisabled = task.hidden ? 'disabled' : '';

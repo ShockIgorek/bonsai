@@ -27,7 +27,7 @@ function collectAvailability(now, boundaryMinutes) {
 
     const deferral = getDeferral(node.id, now, boundaryMinutes);
     const deferred = !!(deferral && deferral.mode === 'time' && deferral.remainingMs > 0);
-    const cooldown = node.type === 'cyclic' ? getCooldownState(node, now) : null;
+    const cooldown = node.type === 'cyclic' && !deferral ? getCooldownState(node, now) : null;
     const cooling = !!(cooldown && cooldown.hasSchedule && cooldown.isCooling);
 
     result.set(node.id, {
@@ -63,7 +63,7 @@ export function getRecoveredTasks(since, now = Date.now(), options = {}) {
     if (!node.isLeaf) return;
 
     const deferral = getDeferral(node.id, now, boundaryMinutes);
-    const cooldown = node.type === 'cyclic' ? getCooldownState(node, now) : null;
+    const cooldown = node.type === 'cyclic' && !deferral ? getCooldownState(node, now) : null;
     const deferredNow = !!(deferral && deferral.mode === 'time' && deferral.remainingMs > 0);
     const coolingNow = !!(cooldown && cooldown.hasSchedule && cooldown.isCooling);
 

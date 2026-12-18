@@ -25,6 +25,7 @@ import { getRecoveryState } from '../logic/recovery.js';
 import { isRecoveryMigrationDone } from '../data/recovery-store.js';
 import {
   getDeferral,
+  isDeferralActive,
   setTimeDeferral,
   setTaskDeferral
 } from '../data/deferral-store.js';
@@ -747,6 +748,9 @@ export function renderTinderView() {
   const recoveryEnabled = isRecoveryMigrationDone();
   let recoveryStates = new Map();
   let deferralStates = new Map();
+  // Задачи, для которых действует явный выбор «Когда показать снова?».
+  // Он важнее и примерного восстановления, и интервала — даже после истечения.
+  let deferredIds = new Set();
   const dayBoundaryMinutes = getEffectiveDayBoundaryMinutes(
     getDayBoundarySettings(),
     getActivityHistogram({ days: 30, bucketMinutes: 5 })
@@ -757,18 +761,17 @@ export function renderTinderView() {
     const now = Date.now();
     recoveryStates = new Map();
     deferralStates = new Map();
+    deferredIds = new Set();
 
     nav.byId.forEach(node => {
       if (!node.isLeaf) return;
 
       if (node.type === 'cyclic') {
         const deferral = getDeferral(node.id, now, dayBoundaryMinutes);
-        const activeDeferral = deferral && (
-          deferral.mode === 'tasks' ? deferral.multiplier < 1 : deferral.remainingMs > 0
-        ) ? deferral : null;
-        if (activeDeferral) deferralStates.set(node.id, activeDeferral);
-
-        if (recoveryEnabled) {
+        if (deferral) {
+          deferredIds.add(node.id);
+          if (isDeferralActive(deferral)) deferralStates.set(node.id, deferral);
+        } else if (recoveryEnabled) {
           const recovery = getRecoveryState(node, { now });
           if (recovery && recovery.multiplier < 1) recoveryStates.set(node.id, recovery);
         }
@@ -861,7 +864,7 @@ export function renderTinderView() {
         multiplier = Number(deferral.multiplier) || 1;
       } else if (recovery) {
         multiplier = Number(recovery.multiplier) || 1;
-      } else {
+      } else if (!deferredIds.has(task.id)) {
         const cooldown = getCooldownState(task, now);
         multiplier = Number(cooldown.multiplier) || 1;
         if (cooldown.isCooling) connectionEligible = false;
@@ -982,19 +985,16 @@ export function renderTinderView() {
     const leafTimeScore = getRatingTimeScore(leaf);
     const leafDifficulty = getEffectiveDifficulty(leaf);
     const isCyclic = leaf.type === 'cyclic';
+    const hasDeferral = deferredIds.has(leaf.id);
     const rawRecovery = recoveryStates.get(leaf.id);
-    const recovery = rawRecovery && rawRecovery.multiplier < 1 ? rawRecovery : null;
+    const recovery = !hasDeferral && rawRecovery && rawRecovery.multiplier < 1 ? rawRecovery : null;
     const rawDeferral = deferralStates.get(leaf.id);
-    const deferral = rawDeferral && (
-      rawDeferral.mode === 'tasks'
-        ? rawDeferral.multiplier < 1
-        : rawDeferral.remainingMs > 0
-    ) ? rawDeferral : null;
+    const deferral = rawDeferral && isDeferralActive(rawDeferral) ? rawDeferral : null;
     const recoveryMultiplier = deferral
       ? deferral.multiplier
       : (recovery ? recovery.multiplier : 1);
-    const cooldown = !recovery && isCyclic ? getCooldownState(leaf, Date.now()) : null;
-    const isCooling = !recovery && isCyclic && cooldown.isCooling;
+    const cooldown = !hasDeferral && !recovery && isCyclic ? getCooldownState(leaf, Date.now()) : null;
+    const isCooling = !!cooldown && cooldown.isCooling;
     const recoveryOpacity = recoveryMultiplier < 1
       ? 0.3 + 0.7 * Math.pow(recoveryMultiplier, 1.4)
       : 1;
@@ -1002,18 +1002,28 @@ export function renderTinderView() {
       ? recoveryOpacity
       : (isCooling ? cooldown.opacity : 1);
     const recoveryActive = !!(recovery && recovery.multiplier < 1);
-    const overlayRatio = isCooling
-      ? cooldown.ratio
-      : (recoveryActive ? recovery.multiplier : 0);
-    const showCooldownOverlay = isCooling || recoveryActive;
-    const overlayNextAt = isCooling
-      ? cooldown.nextAt
-      : (recoveryActive ? recovery.fullWeightAt : null);
-    const overlayRemainingMs = isCooling
-      ? cooldown.remainingMs
-      : (recoveryActive ? recovery.remainingMs : 0);
-    const overlayRestoreLabel = 'восстановится';
-    const overlayCountdownLabel = 'до восстановления';
+    const deferralTimeActive = !!(deferral && deferral.mode === 'time' && deferral.remainingMs > 0);
+    let overlayRatio = 0;
+    let overlayNextAt = null;
+    let overlayRemainingMs = 0;
+    let overlayRestoreLabel = 'восстановится';
+    let overlayCountdownLabel = 'до восстановления';
+    if (deferralTimeActive) {
+      overlayRatio = deferral.multiplier;
+      overlayNextAt = deferral.until;
+      overlayRemainingMs = deferral.remainingMs;
+      overlayRestoreLabel = 'вернётся';
+      overlayCountdownLabel = 'через';
+    } else if (isCooling) {
+      overlayRatio = cooldown.ratio;
+      overlayNextAt = cooldown.nextAt;
+      overlayRemainingMs = cooldown.remainingMs;
+    } else if (recoveryActive) {
+      overlayRatio = recovery.multiplier;
+      overlayNextAt = recovery.fullWeightAt;
+      overlayRemainingMs = recovery.remainingMs;
+    }
+    const showCooldownOverlay = deferralTimeActive || isCooling || recoveryActive;
     const lastCompletedAt = getLastCompletionAt(leaf);
     const timeProfile = getTimeProfile(leaf, { activeMoodId, now: Date.now() });
     const connectionBoost = !isCooling
@@ -1031,7 +1041,7 @@ export function renderTinderView() {
     const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
     const taskStatus = (recovery || deferral)
       ? (timerIsRunning ? 'working' : (timerIsPaused ? 'paused' : (recoveryMultiplier < 1 ? 'recovering' : 'queued')))
-      : getTaskStatus(leaf, { timer: taskTimer });
+      : getTaskStatus(leaf, { timer: taskTimer, ignoreCooldown: hasDeferral });
     const taskStatusLabel = TASK_STATUS_LABELS[taskStatus];
     const canUseTimer = isCyclic || !!taskTimer;
     const canComplete = leaf.type === 'single' || isCyclic;
@@ -1048,7 +1058,7 @@ export function renderTinderView() {
     const averageActualMinutes = getAverageActualMinutes(leaf);
     const frequency = getTaskFrequency(leaf, Date.now());
     const timeSummary = summarizeTimeProfile(timeProfile);
-    const cooldownMultiplier = recovery
+    const cooldownMultiplier = (recovery || deferral || hasDeferral)
       ? 1
       : (cooldown ? Math.min(1, cooldown.multiplier) : 1);
     const timerBoost = timerIsRunning ? 2000 : (timerIsPaused ? 1000 : 0);
@@ -1461,13 +1471,14 @@ export function renderTinderView() {
     const unavailableIds = new Set();
 
     leaves.forEach(task => {
+      if (deferredIds.has(task.id)) {
+        const deferral = deferralStates.get(task.id);
+        if (deferral && isDeferralActive(deferral)) unavailableIds.add(task.id);
+        return;
+      }
+
       const recovery = recoveryStates.get(task.id);
       if (recovery && recovery.multiplier < 1) unavailableIds.add(task.id);
-
-      const deferral = deferralStates.get(task.id);
-      if (deferral && (deferral.remainingMs > 0 || deferral.multiplier < 1)) {
-        unavailableIds.add(task.id);
-      }
 
       if (task.type === 'cyclic') {
         const cooldown = getCooldownState(task, now);
@@ -2135,14 +2146,30 @@ export function renderTinderView() {
       }
     };
 
+    const hideRadial = () => {
+      const shade = main.querySelector('#tinder-cooldown-shade');
+      if (shade) shade.style.background = 'transparent';
+      const hand = main.querySelector('#tinder-cooldown-hand');
+      if (hand) hand.style.display = 'none';
+      const block = main.querySelector('#tinder-cooldown');
+      if (block) block.style.display = 'none';
+    };
+
     const updateRecoveryVisuals = () => {
       const current = leaves[currentIndex];
       if (!current) return;
 
       const now = Date.now();
-      const deferral = getDeferral(current.id, Date.now(), dayBoundaryMinutes);
-      const recovery = getRecoveryState(current, { now });
-      const multiplier = deferral ? deferral.multiplier : recovery.multiplier;
+      const deferralRecord = getDeferral(current.id, now, dayBoundaryMinutes);
+      const hasDeferral = !!deferralRecord;
+      const deferral = deferralRecord && isDeferralActive(deferralRecord) ? deferralRecord : null;
+      const recovery = !hasDeferral && recoveryEnabled
+        ? getRecoveryState(current, { now })
+        : null;
+      const activeRecovery = recovery && recovery.multiplier < 1 ? recovery : null;
+      const multiplier = deferral
+        ? deferral.multiplier
+        : (activeRecovery ? activeRecovery.multiplier : 1);
       const opacity = multiplier < 1
         ? 0.3 + 0.7 * Math.pow(multiplier, 1.4)
         : 1;
@@ -2170,22 +2197,14 @@ export function renderTinderView() {
           weightEl.textContent = deferral.mode === 'tasks'
             ? `вес после ${deferral.remainingTasks} ${taskWord(deferral.remainingTasks)}`
             : `вес через ${formatCountdown(Math.max(0, deferral.remainingMs))}`;
-        } else if (recovery.multiplier < 1) {
-          weightEl.textContent = `вес через ${formatCountdown(Math.max(0, recovery.fullWeightAt - now))}`;
+        } else if (activeRecovery) {
+          weightEl.textContent = `вес через ${formatCountdown(Math.max(0, activeRecovery.fullWeightAt - now))}`;
         } else {
           weightEl.textContent = '';
         }
       }
 
-      if (recovery && recovery.multiplier < 1) {
-        applyRadial(
-          recovery.multiplier,
-          recovery.fullWeightAt,
-          recovery.remainingMs,
-          'восстановится',
-          'до восстановления'
-        );
-      } else if (deferral && deferral.mode === 'time' && deferral.remainingMs > 0) {
+      if (deferral && deferral.mode === 'time' && deferral.remainingMs > 0) {
         applyRadial(
           deferral.multiplier,
           deferral.until,
@@ -2193,6 +2212,16 @@ export function renderTinderView() {
           'вернётся',
           'через'
         );
+      } else if (activeRecovery) {
+        applyRadial(
+          activeRecovery.multiplier,
+          activeRecovery.fullWeightAt,
+          activeRecovery.remainingMs,
+          'восстановится',
+          'до восстановления'
+        );
+      } else {
+        hideRadial();
       }
     };
 
@@ -2202,12 +2231,11 @@ export function renderTinderView() {
 
       const now = Date.now();
       const currentDeferral = getDeferral(current.id, now, dayBoundaryMinutes);
-      const hasDeferral = !!(currentDeferral && (
-        currentDeferral.mode === 'tasks'
-          ? currentDeferral.multiplier < 1
-          : currentDeferral.remainingMs > 0
-      ));
-      const currentRecovery = recoveryEnabled ? getRecoveryState(current, { now }) : null;
+      const hasDeferralRecord = !!currentDeferral;
+      const hasDeferral = !!(currentDeferral && isDeferralActive(currentDeferral));
+      const currentRecovery = recoveryEnabled && !hasDeferralRecord
+        ? getRecoveryState(current, { now })
+        : null;
       const hasRecovery = !!(currentRecovery && currentRecovery.multiplier < 1);
 
       if (hasDeferral || hasRecovery) {
@@ -2221,6 +2249,10 @@ export function renderTinderView() {
         render();
         return;
       }
+
+      // Явный выбор горизонта уже истёк: интервал не должен
+      // возвращать карточку в чужой таймер до следующего выполнения.
+      if (hasDeferralRecord || deferredIds.has(current.id)) return;
 
       const state = getCooldownState(current, now);
 

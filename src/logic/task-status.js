@@ -11,14 +11,21 @@ export const TASK_STATUS_LABELS = {
   recovering: 'восстановление'
 };
 
-export function resolveTaskStatus(task, { hidden = false, timer = null, now = Date.now(), resting = false, recovering = false } = {}) {
+export function resolveTaskStatus(task, {
+  hidden = false,
+  timer = null,
+  now = Date.now(),
+  resting = false,
+  recovering = false,
+  ignoreCooldown = false
+} = {}) {
   if (timer && !timer.isPaused) return 'working';
   if (timer && timer.isPaused) return 'paused';
   if (hidden) return 'hidden';
   if (resting) return 'resting';
   if (recovering) return 'recovering';
 
-  if (task && task.type === 'cyclic') {
+  if (task && task.type === 'cyclic' && !ignoreCooldown) {
     const cooldown = getCooldownState(task, now);
     if (cooldown.isCooling) return 'done';
   }

@@ -1,4 +1,10 @@
 import { getRecoveryState } from '../logic/recovery.js';
+import { getDeferral, isDeferralActive } from './deferral-store.js';
+import {
+  getDayBoundarySettings,
+  getEffectiveDayBoundaryMinutes
+} from '../logic/day-boundary.js';
+import { getActivityHistogram } from './activity-store.js';
 
 const MIGRATION_KEY = 'bonsai-recovery-migration';
 const FORCED_KEY = 'bonsai-recovery-forced';
@@ -87,8 +93,49 @@ export function clearRecoveryMigrationDraft() {
 }
 
 
-export function getTaskRecoveryState(task, now = Date.now()) {
-  if (!isRecoveryMigrationDone()) return null;
+/**
+ * Единое окно восстановления задачи для списка, навигации и экрана задачи.
+ * Явный выбор «Когда показать снова?» (deferral) важнее примерного
+ * восстановления и интервала — в том числе после истечения срока:
+ * выбранный горизонт не должен подменяться другим таймером.
+ */
+export function getTaskRecoveryState(task, now = Date.now(), options = {}) {
   if (!task || task.type !== 'cyclic') return null;
-  return getRecoveryState(task, { now });
+
+  const boundaryMinutes = Number.isFinite(Number(options.boundaryMinutes))
+    ? Number(options.boundaryMinutes)
+    : getEffectiveDayBoundaryMinutes(
+      getDayBoundarySettings(),
+      getActivityHistogram({ days: 30, bucketMinutes: 5, now })
+    );
+  const deferral = options.deferral !== undefined
+    ? options.deferral
+    : getDeferral(task.id, now, boundaryMinutes);
+
+  if (deferral) {
+    const base = getRecoveryState(task, { now });
+    const active = isDeferralActive(deferral);
+    return {
+      ...base,
+      recoveryMinutes: deferral.mode === 'time'
+        ? Math.max(1, Number(deferral.minutes) || 1)
+        : base.recoveryMinutes,
+      fullWeightAt: deferral.mode === 'time' ? (Number(deferral.until) || null) : null,
+      inRest: false,
+      remainingMs: deferral.mode === 'time' ? deferral.remainingMs : 0,
+      remainingTasks: deferral.mode === 'tasks' ? deferral.remainingTasks : 0,
+      readiness: deferral.multiplier,
+      multiplier: deferral.multiplier,
+      isDue: !active,
+      elapsedMs: deferral.mode === 'time'
+        ? Math.max(0, now - (Number(deferral.createdAt) || now))
+        : base.elapsedMs,
+      softProgress: deferral.multiplier,
+      source: 'deferral',
+      deferralMode: deferral.mode
+    };
+  }
+
+  if (!isRecoveryMigrationDone()) return null;
+  return { ...getRecoveryState(task, { now }), source: 'recovery' };
 }

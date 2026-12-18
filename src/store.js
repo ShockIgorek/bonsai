@@ -38,6 +38,9 @@ export function buildNavIndex(root) {
       difficultyCalibrated: !!node.difficultyCalibrated,
       deadline: node.deadline || null,
       interval: node.interval || null,
+      recoveryMinutes: Number.isFinite(Number(node.recoveryMinutes)) && Number(node.recoveryMinutes) > 0
+        ? Number(node.recoveryMinutes)
+        : null,
       completionHistory: Array.isArray(node.completionHistory) ? node.completionHistory : [],
       moods: Array.isArray(node.moods) ? node.moods.filter(id => typeof id === 'string') : [],
       series: node.series || 0,

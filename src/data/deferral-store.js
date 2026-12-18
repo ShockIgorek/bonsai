@@ -134,6 +134,12 @@ export function getDeferralState(
   };
 }
 
+export function isDeferralActive(deferral) {
+  if (!deferral) return false;
+  if (deferral.mode === 'tasks') return deferral.multiplier < 1;
+  return deferral.remainingMs > 0;
+}
+
 export function getDeferralMultiplier(taskId, now = Date.now()) {
   const deferral = getDeferral(taskId, now);
   return deferral ? deferral.multiplier : 1;

@@ -307,7 +307,8 @@ export function renderNavView() {
             const status = isFolder ? null : getTaskStatus(child, {
               hidden: false,
               resting: !!(recovery && recovery.inRest),
-              recovering: !!(recovery && recovery.multiplier < 1)
+              recovering: !!(recovery && recovery.multiplier < 1),
+              ignoreCooldown: !!(recovery && recovery.source === 'deferral')
             });
             const statusLabel = status ? TASK_STATUS_LABELS[status] : '';
             const priorityOpacity = metricOpacity(priority);

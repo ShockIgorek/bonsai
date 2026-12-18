@@ -363,7 +363,7 @@ style.textContent = `
     width: 108px;
     height: 28px;
     flex: 0 0 auto;
-    padding: 0 9px;
+    padding: 0 12px;
     border: 1px solid color-mix(in srgb, var(--border) 75%, var(--text-main) 25%);
     border-radius: 10px;
     background: color-mix(in srgb, var(--bg-main) 62%, transparent);
@@ -398,11 +398,11 @@ style.textContent = `
   .tinder-connection-link.is-running {
     justify-content: flex-start;
     text-align: left;
-    mask-image: linear-gradient(to right, transparent 0, black 5px, black calc(100% - 5px), transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, transparent 0, black 5px, black calc(100% - 5px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, black 7px, black calc(100% - 7px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 7px, black calc(100% - 7px), transparent 100%);
   }
   .tinder-connection-link.is-running .tinder-connection-link-text {
-    animation: tinderConnectionMarquee 5.5s ease-in-out infinite alternate;
+    animation: tinderConnectionMarquee 9s ease-in-out infinite alternate;
   }
   @keyframes tinderConnectionMarquee {
     0%, 18% { transform: translateX(0); }

@@ -1217,11 +1217,11 @@ export function renderTinderView() {
                 ? `<canvas id="tinder-photo" class="tinder-photo-canvas" style="display: block; width: 100%; height: 100%; filter: ${themeFilter}; pointer-events: none; user-select: none; -webkit-user-drag: none; opacity: ${cardOpacity}; transition: opacity 0.3s;"></canvas>`
                 : `<img ${imageAttrs(leaf.image)} alt="" draggable="false" style="display: block; width: 100%; height: 100%; object-fit: cover; filter: ${themeFilter}; opacity: ${cardOpacity}; transition: opacity 0.3s;">`)
               : `<div id="tinder-photo" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; filter: ${themeFilter}; opacity: ${0.3 * cardOpacity}; transition: opacity 0.3s;">
-                   <span class="tinder-placeholder" style="display: flex;">${ICONS.sprout}</span>
+                   <span class="tinder-placeholder" style="display: ${interactive && !showCooldownOverlay ? 'none' : 'flex'};">${ICONS.sprout}</span>
                  </div>`
             }
             ${interactive && !leaf.image && !showCooldownOverlay ? `
-              <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото">${ICONS.plus}</button>
+              <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото" title="Добавить фото">${ICONS.cameraPlus}</button>
             ` : ''}
             <div style="position: absolute; top: 0; left: 0; right: 0; height: 26%; z-index: 1; background: linear-gradient(to bottom, var(--bg-main), transparent); pointer-events: none;"></div>
             <div style="position: absolute; bottom: 0; left: 0; right: 0; height: calc(40px + min(38%, 120px)); z-index: 1; background: linear-gradient(to bottom, transparent, var(--bg-main)); pointer-events: none;"></div>

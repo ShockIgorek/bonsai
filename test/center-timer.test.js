@@ -128,3 +128,103 @@ test('таймер на паузе остаётся в центре карточ
     window.close();
   }
 });
+
+function seedNotes({ withPhoto = true, withTimer = false } = {}) {
+  const task = {
+    id: 't1',
+    name: 'Задача',
+    type: 'single',
+    priority: 5,
+    completionHistory: [
+      { at: NOW - 3000, note: 'старая заметка' },
+      { at: NOW - 2000, note: 'средняя заметка' },
+      { at: NOW - 1000, note: 'свежая заметка' }
+    ]
+  };
+  if (withPhoto) task.image = 'idb:missing';
+
+  const seed = {
+    'bonsai-tasks-tree': {
+      id: 'root',
+      name: 'Мои задачи',
+      children: [task]
+    }
+  };
+  if (withTimer) {
+    seed['bonsai-timers'] = {
+      t1: {
+        taskId: 't1',
+        taskName: 'Задача',
+        taskPath: ['Мои задачи', 'Задача'],
+        moodId: 'default',
+        startedAt: STARTED_AT,
+        accumulatedMs: 0,
+        isPaused: false,
+        lastStartedAt: STARTED_AT,
+        updatedAt: STARTED_AT
+      }
+    };
+  }
+  return installMemoryStorage(seed);
+}
+
+test('прошлые заметки бегут по центру карточки с фото, когда центр свободен', async () => {
+  const window = setupDom();
+  seedNotes({ withPhoto: true });
+  const clock = setNow(NOW);
+
+  try {
+    const { renderTinderView } = await import('../src/views/tinder-view.js');
+    renderTinderView();
+
+    const centerNotes = document.querySelector('#tinder-center-notes');
+    assert.ok(centerNotes, 'прошлые заметки должны быть по центру карточки с фото');
+    assert.equal(document.querySelector('#tinder-center-timer'), null);
+    assert.equal(document.querySelector('#tinder-photo-add'), null);
+    assert.deepEqual(
+      Array.from(centerNotes.querySelectorAll('.tinder-desc-marquee span'))
+        .map(node => node.textContent),
+      ['свежая заметка', 'средняя заметка', 'старая заметка']
+    );
+    assert.equal(document.querySelectorAll('.tinder-note-line').length, 0, 'внизу заметки не дублируются');
+  } finally {
+    window.__tinderCleanup?.();
+    clock.restore();
+    window.close();
+  }
+});
+
+test('при таймере или кнопке фото прошлые заметки не показываются в центре', async () => {
+  const window = setupDom();
+  seedNotes({ withPhoto: true, withTimer: true });
+  const clock = setNow(NOW);
+
+  try {
+    const { renderTinderView } = await import('../src/views/tinder-view.js');
+    renderTinderView();
+
+    assert.ok(document.querySelector('#tinder-center-timer'));
+    assert.equal(document.querySelector('#tinder-center-notes'), null);
+    assert.equal(document.querySelectorAll('.tinder-note-line').length, 3);
+  } finally {
+    window.__tinderCleanup?.();
+    clock.restore();
+    window.close();
+  }
+
+  const window2 = setupDom();
+  seedNotes({ withPhoto: false });
+  const clock2 = setNow(NOW);
+  try {
+    const { renderTinderView } = await import('../src/views/tinder-view.js');
+    renderTinderView();
+
+    assert.ok(document.querySelector('#tinder-photo-add'));
+    assert.equal(document.querySelector('#tinder-center-notes'), null);
+    assert.equal(document.querySelectorAll('.tinder-note-line').length, 3);
+  } finally {
+    window2.__tinderCleanup?.();
+    clock2.restore();
+    window2.close();
+  }
+});

@@ -272,6 +272,65 @@ iframe[id*="netlify"] {
   white-space: nowrap;
 }
 
+/* Прошлые заметки по центру карточки с фото (если центр свободен) */
+.tinder-center-notes {
+  box-sizing: border-box;
+  width: min(78%, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, var(--text-main) 25%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-main) 72%, transparent);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.tinder-center-notes-label {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tinder-center-note-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 20px;
+  min-width: 0;
+}
+
+.tinder-center-note-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.tinder-center-note-icon svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  opacity: 0.8;
+}
+
+.tinder-center-notes .tinder-center-note-marquee {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
 /* Внутреннее уведомление, когда системные недоступны */
 .app-toast {
   position: fixed;

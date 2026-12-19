@@ -1237,8 +1237,15 @@ export function renderTinderView() {
     const overlay = interactive
       ? ''
       : `<button class="tinder-side-hit" type="button" data-index="${index}" aria-label="Перейти к карточке"></button>`;
-    const showPhotoAdd = interactive && !leaf.image && !showCooldownOverlay;
+    const previousNotes = getTaskNotes(leaf, 3);
+    const hasPhoto = !!leaf.image;
+    const showPhotoAdd = interactive && !hasPhoto && !showCooldownOverlay;
     const showCenterTimer = interactive && !!taskTimer;
+    const showCenterNotes = interactive
+      && hasPhoto
+      && !taskTimer
+      && !showCooldownOverlay
+      && previousNotes.length > 0;
     const timerClockText = showCenterTimer
       ? formatDigitalTimer(getTimerElapsedMs(taskTimer))
       : '';
@@ -1255,7 +1262,7 @@ export function renderTinderView() {
                    <span class="tinder-placeholder" style="display: ${interactive && !showCooldownOverlay ? 'none' : 'flex'};">${ICONS.sprout}</span>
                  </div>`
             }
-            ${interactive && (showCenterTimer || showPhotoAdd) ? `
+            ${interactive && (showCenterTimer || showPhotoAdd || showCenterNotes) ? `
               <div class="tinder-center-stack">
                 ${showCenterTimer ? `
                   <button id="tinder-center-timer" class="tinder-center-timer ${timerIsRunning ? 'is-running' : 'is-paused'}" type="button" aria-label="${timerIsRunning ? 'Таймер идёт — открыть' : 'Таймер на паузе — открыть'}" title="${timerIsRunning ? 'Таймер идёт' : 'Таймер на паузе'}">
@@ -1265,6 +1272,19 @@ export function renderTinderView() {
                 ` : ''}
                 ${showPhotoAdd ? `
                   <button id="tinder-photo-add" class="tinder-photo-add" type="button" aria-label="Добавить фото" title="Добавить фото">${ICONS.cameraPlus}</button>
+                ` : ''}
+                ${showCenterNotes ? `
+                  <div id="tinder-center-notes" class="tinder-center-notes">
+                    <span class="tinder-center-notes-label">прошлые заметки</span>
+                    ${previousNotes.map(note => `
+                      <div class="tinder-center-note-row" title="${escapeHtml(note.text)}">
+                        <span class="tinder-center-note-icon" aria-hidden="true">${ICONS.list}</span>
+                        <div class="tinder-desc-marquee tinder-center-note-marquee" data-desc-marquee>
+                          <span>${escapeHtml(note.text)}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
                 ` : ''}
               </div>
             ` : ''}
@@ -1406,14 +1426,14 @@ export function renderTinderView() {
                   </div>
                 </div>
               ` : ''}
-              ${getTaskNotes(leaf).map(note => `
+              ${!showCenterNotes ? previousNotes.map(note => `
                 <div class="tinder-note-line" title="${escapeHtml(note.text)}">
                   <span class="tinder-desc-open" aria-hidden="true">${ICONS.list}</span>
                   <div class="tinder-desc-marquee" data-desc-marquee>
                     <span>${escapeHtml(note.text)}</span>
                   </div>
                 </div>
-              `).join('')}
+              `).join('') : ''}
             </div>
           </div>
     `;

@@ -2,7 +2,7 @@ import { getActivityById, updateActivity } from './activities-store.js';
 
 const KEY = 'bonsai-deck-sort';
 
-export const DECK_METRICS = ['importance', 'time', 'difficulty', 'frequency', 'completions'];
+export const DECK_METRICS = ['importance', 'time', 'difficulty', 'frequency', 'completions', 'smart'];
 export const DECK_ORDERS = ['desc', 'asc'];
 
 export const DECK_SORT_GROUPS = [
@@ -44,6 +44,14 @@ export const DECK_SORT_GROUPS = [
     options: [
       { order: 'desc', label: 'часто → редко' },
       { order: 'asc', label: 'редко → часто' }
+    ]
+  },
+  {
+    metric: 'smart',
+    title: 'Ритм',
+    options: [
+      { order: 'desc', label: 'новые и забытые → недавние' },
+      { order: 'asc', label: 'недавние → новые и забытые' }
     ]
   }
 ];

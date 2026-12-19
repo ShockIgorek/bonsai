@@ -42,6 +42,7 @@ import { fitTextToLines } from '../utils/fit-text.js';
 import { buildTimerPriority, timerPriorityBoost } from '../logic/timer-priority.js';
 import { getAverageActualMinutes } from '../logic/task-time.js';
 import { getTaskFrequency, formatFrequencyValue } from '../logic/task-frequency.js';
+import { getSmartOrder, SMART_ORDER_WEIGHTS } from '../logic/smart-order.js';
 import { getTaskNotes } from '../logic/task-notes.js';
 import { timeToScore } from '../logic/task-metrics.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
@@ -868,6 +869,13 @@ export function renderTinderView() {
           known: true
         };
       }
+      if (deckSort.metric === 'smart') {
+        const smart = getSmartOrder(task, {
+          now,
+          importance: priorityResolver.resolve(task.id)
+        });
+        return { value: smart.score, known: true };
+      }
       return { value: priorityResolver.resolve(task.id), known: true };
     };
 
@@ -1087,6 +1095,7 @@ export function renderTinderView() {
     const difficultyBreakdown = getDifficultyBreakdown(leaf);
     const averageActualMinutes = getAverageActualMinutes(leaf);
     const frequency = getTaskFrequency(leaf, Date.now());
+    const smartOrder = getSmartOrder(leaf, { importance: leafPriority });
     const timeSummary = summarizeTimeProfile(timeProfile);
     const cooldownMultiplier = (recovery || deferral || hasDeferral)
       ? 1
@@ -1142,6 +1151,10 @@ export function renderTinderView() {
       sortLabelText = 'сложность';
       sortValueText = Number(leafDifficulty).toFixed(1);
       sortNumericValue = leafDifficulty;
+    } else if (deckSort.metric === 'smart') {
+      sortLabelText = 'ритм';
+      sortValueText = smartOrder.score.toFixed(1);
+      sortNumericValue = smartOrder.score;
     } else {
       sortLabelText = 'важность';
       sortValueText = rating.base.toFixed(1);
@@ -1188,6 +1201,10 @@ export function renderTinderView() {
           label: 'Наблюдения времени',
           value: `реальных: ${timeSummary.actualCount} · предположений: ${timeSummary.subjectiveCount}`
         },
+        ...(deckSort.metric === 'smart' ? [{
+          label: 'Ритм',
+          value: `${smartOrder.score.toFixed(1)} · важность ${smartOrder.importance.toFixed(1)}×${Math.round(SMART_ORDER_WEIGHTS.importance * 100)}% + назревание ${smartOrder.due.toFixed(1)}×${Math.round(SMART_ORDER_WEIGHTS.due * 100)}% + новые/забытые ${smartOrder.discovery.toFixed(1)}×${Math.round(SMART_ORDER_WEIGHTS.discovery * 100)}%${smartOrder.isNew ? ' · новая' : (smartOrder.isForgotten ? ' · забытая' : '')}`
+        }] : []),
         ...(recovery ? [
           {
             label: 'Восстановление',

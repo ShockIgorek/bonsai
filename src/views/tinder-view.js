@@ -1275,7 +1275,6 @@ export function renderTinderView() {
                 ` : ''}
                 ${showCenterNotes ? `
                   <div id="tinder-center-notes" class="tinder-center-notes">
-                    <span class="tinder-center-notes-label">прошлые заметки</span>
                     ${previousNotes.map(note => `
                       <div class="tinder-center-note-row" title="${escapeHtml(note.text)}">
                         <span class="tinder-center-note-icon" aria-hidden="true">${ICONS.list}</span>

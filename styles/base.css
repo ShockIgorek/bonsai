@@ -275,26 +275,18 @@ iframe[id*="netlify"] {
 /* Прошлые заметки по центру карточки с фото (если центр свободен) */
 .tinder-center-notes {
   box-sizing: border-box;
-  width: min(78%, 320px);
+  width: 80%;
+  max-width: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 11px 14px 12px;
   border: 1px solid color-mix(in srgb, var(--border) 75%, var(--text-main) 25%);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-main) 72%, transparent);
+  background: color-mix(in srgb, var(--bg-main) 96%, transparent);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent);
   backdrop-filter: blur(4px);
   pointer-events: none;
-}
-
-.tinder-center-notes-label {
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .tinder-center-note-row {

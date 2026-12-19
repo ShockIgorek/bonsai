@@ -145,6 +145,7 @@ iframe[id*="netlify"] {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 80%;
   transform: translate(-50%, -50%);
   z-index: 6;
   display: flex;
@@ -275,7 +276,7 @@ iframe[id*="netlify"] {
 /* Прошлые заметки по центру карточки с фото (если центр свободен) */
 .tinder-center-notes {
   box-sizing: border-box;
-  width: 80%;
+  width: 100%;
   max-width: none;
   display: flex;
   flex-direction: column;
@@ -283,9 +284,8 @@ iframe[id*="netlify"] {
   padding: 11px 14px 12px;
   border: 1px solid color-mix(in srgb, var(--border) 75%, var(--text-main) 25%);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-main) 96%, transparent);
+  background: var(--bg-main);
   box-shadow: 0 4px 18px color-mix(in srgb, var(--bg-main) 70%, transparent);
-  backdrop-filter: blur(4px);
   pointer-events: none;
 }
 

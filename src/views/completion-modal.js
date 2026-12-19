@@ -60,6 +60,27 @@ export function openCompletionModal(task, moodId, onDone) {
           ${task.path && task.path.length ? `<div class="completion-task-path">${escapeHtml(task.path.slice(0, -1).join(' / '))}</div>` : ''}
         </div>
 
+        <div class="completion-section">
+          <div class="completion-section-title">Заметка</div>
+          <textarea
+            id="completion-note"
+            class="completion-note-input"
+            rows="3"
+            maxlength="500"
+            placeholder="Как прошло? Необязательно"
+          ></textarea>
+          ${lastNotes.length ? `
+            <div class="completion-notes">
+              <div class="completion-notes-title">Последние заметки</div>
+              ${lastNotes.map(note => `
+                <div class="completion-note-item">
+                  ${note.at ? `<span class="completion-note-date">${formatShortDateTime(note.at)}</span>` : ''}
+                  <span class="completion-note-text">${escapeHtml(note.text)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
 
           <div class="completion-section">
             <div class="completion-section-title">Время</div>
@@ -111,27 +132,6 @@ export function openCompletionModal(task, moodId, onDone) {
           </div>
         </div>
 
-        <div class="completion-section">
-          <div class="completion-section-title">Заметка</div>
-          <textarea
-            id="completion-note"
-            class="completion-note-input"
-            rows="3"
-            maxlength="500"
-            placeholder="Как прошло? Необязательно"
-          ></textarea>
-          ${lastNotes.length ? `
-            <div class="completion-notes">
-              <div class="completion-notes-title">Последние заметки</div>
-              ${lastNotes.map(note => `
-                <div class="completion-note-item">
-                  ${note.at ? `<span class="completion-note-date">${formatShortDateTime(note.at)}</span>` : ''}
-                  <span class="completion-note-text">${escapeHtml(note.text)}</span>
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
-        </div>
       </div>
 
       <div class="modal-footer completion-footer">

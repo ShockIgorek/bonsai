@@ -1037,6 +1037,8 @@ export function renderNavView() {
       let dropCrumbEl = null;
       let dropDescendEl = null;
       let dropTrashEl = null;
+      let dragMoved = false;
+      let dragStartPoint = null;
 
       function pointFromEvent(e) {
         const t = e?.changedTouches?.[0] || e?.touches?.[0] || e;
@@ -1157,7 +1159,7 @@ export function renderNavView() {
         ghostClass: 'nav-item-ghost',
         chosenClass: 'nav-item-chosen',
         dragClass: 'nav-item-drag',
-        delay: 120,
+        delay: 300,
         delayOnTouchOnly: true,
         touchStartThreshold: 4,
         onStart: (evt) => {
@@ -1167,11 +1169,20 @@ export function renderNavView() {
           clearTargets();
           hoverFolderId = null;
           draggedId = evt.item?.dataset?.id || null;
+          dragMoved = false;
+          dragStartPoint = pointFromEvent(evt.originalEvent);
 
           const handleMove = (e) => {
             if (e.type === 'dragover') e.preventDefault();
             const point = pointFromEvent(e);
-            if (point) updateTargets(point);
+            if (!point) return;
+            if (dragStartPoint && Math.hypot(
+              point.x - dragStartPoint.x,
+              point.y - dragStartPoint.y
+            ) > 8) {
+              dragMoved = true;
+            }
+            updateTargets(point);
           };
 
           document.addEventListener('dragover', handleMove, { capture: true, passive: false });
@@ -1185,7 +1196,6 @@ export function renderNavView() {
           };
         },
         onEnd: (evt) => {
-          suppressClickUntil = Date.now() + 350;
           draggedId = draggedId || evt.item?.dataset?.id || null;
 
           const originalEvent = evt.originalEvent;
@@ -1196,12 +1206,27 @@ export function renderNavView() {
           const targets = point && !canceled ? resolveTargets(point) : null;
           const sourceId = draggedId;
           const descendTargetId = hoverFolderId;
+          const hadMove = dragMoved;
+          const hasDropTarget = !!(targets && (
+            targets.trashEl
+            || targets.descendEl
+            || targets.crumbEl?.dataset.id
+            || targets.folderEl?.dataset.id
+          ));
+
+          // Клик после обычного тапа/удержания без перемещения не глотаем:
+          // он должен открывать просмотр задачи.
+          if (!canceled && (hadMove || hasDropTarget)) {
+            suppressClickUntil = Date.now() + 350;
+          }
 
           detachNavDragTracking();
           hideNavDragBar();
           clearTargets();
           draggedId = null;
           hoverFolderId = null;
+          dragMoved = false;
+          dragStartPoint = null;
 
           if (!sourceId) return;
 

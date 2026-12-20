@@ -25,7 +25,12 @@ const navSortStyle = document.createElement('style');
 navSortStyle.textContent = `
   .nav-item-ghost { opacity: 0.25; }
   .nav-item-chosen { outline: 2px solid var(--accent); outline-offset: 2px; cursor: grabbing; }
-  .nav-item-drag { opacity: 0.9; }
+  .nav-item-drag {
+    opacity: 0.95;
+    z-index: 20;
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--bg-main) 70%, transparent);
+  }
   .nav-item-drop-target { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nav-item-target { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 24%, transparent) !important; }
   .nav-crumb-drop-target { color: var(--accent) !important; }
@@ -113,6 +118,8 @@ navSortStyle.textContent = `
     transition: transform 0.15s, border-color 0.15s;
     user-select: none;
     -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    touch-action: manipulation;
     box-sizing: border-box;
   }
   .nav-item > * {
@@ -1030,7 +1037,7 @@ export function renderNavView() {
     const grid = main.querySelector('.nav-grid');
     if (grid) {
       const TAP_SLOP = 10;
-      const DRAG_HOLD_MS = 120;
+      const DRAG_HOLD_MS = 90;
       let draggedId = null;
       let hoverFolderId = null;
       let dropFolderEl = null;
@@ -1046,7 +1053,7 @@ export function renderNavView() {
 
       function resolveTargets(point) {
         const result = { folderEl: null, crumbEl: null, descendEl: null, trashEl: null };
-        if (!point) return result;
+        if (!point || typeof document.elementsFromPoint !== 'function') return result;
 
         const els = document.elementsFromPoint(point.x, point.y);
         const overBar = navDragBar
@@ -1122,7 +1129,11 @@ export function renderNavView() {
       }
 
       function clearDragVisuals(item) {
-        if (item) item.classList.remove('nav-item-drag');
+        if (item) {
+          item.classList.remove('nav-item-drag');
+          item.style.transform = '';
+          item.style.transition = '';
+        }
         clearTargets();
         hideNavDragBar();
         draggedId = null;
@@ -1230,6 +1241,10 @@ export function renderNavView() {
         };
         gesture = g;
 
+        try {
+          item.setPointerCapture?.(event.pointerId);
+        } catch (err) {}
+
         if (g.pointerType !== 'mouse') {
           g.timer = window.setTimeout(() => {
             if (gesture !== g || g.cancelled) return;
@@ -1259,6 +1274,7 @@ export function renderNavView() {
 
         if (gesture.dragActive) {
           if (event.cancelable) event.preventDefault();
+          gesture.item.style.transform = `translate(${gesture.x - gesture.x0}px, ${gesture.y - gesture.y0}px)`;
           updateTargets(point);
         }
       };
@@ -1290,7 +1306,7 @@ export function renderNavView() {
         }
 
         clearDragVisuals(g.item);
-        if (distance <= TAP_SLOP && !event.target.closest?.('[data-nav-action]')) {
+        if (distance <= TAP_SLOP) {
           lastTapHandledAt = Date.now();
           activateNavItem(g.item);
         }
@@ -1311,10 +1327,10 @@ export function renderNavView() {
       };
 
       main.addEventListener('pointerdown', handlePointerDown);
-      document.addEventListener('pointermove', handlePointerMove, { passive: false });
-      document.addEventListener('pointerup', handlePointerUp);
-      document.addEventListener('pointercancel', handlePointerCancel);
-      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+      window.addEventListener('pointermove', handlePointerMove, { passive: false });
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerCancel);
+      window.addEventListener('touchmove', handleTouchMove, { passive: false });
 
       navPointerCleanup = () => {
         if (gesture) {
@@ -1323,10 +1339,10 @@ export function renderNavView() {
           gesture = null;
         }
         main.removeEventListener('pointerdown', handlePointerDown);
-        document.removeEventListener('pointermove', handlePointerMove);
-        document.removeEventListener('pointerup', handlePointerUp);
-        document.removeEventListener('pointercancel', handlePointerCancel);
-        document.removeEventListener('touchmove', handleTouchMove);
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerCancel);
+        window.removeEventListener('touchmove', handleTouchMove);
       };
     }
 

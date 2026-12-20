@@ -42,11 +42,14 @@ test('тап по карточке задачи надёжно открывае�
   const window = setupDom();
   setNow(NOW);
   installMemoryStorage({
+    'bonsai-recovery-migration': { done: true },
     'bonsai-tasks-tree': {
       id: 'root',
       name: 'Мои задачи',
       children: [
-        leaf('tap-target', 'Задача для тапа')
+        leaf('tap-target', 'Задача для тапа', {
+          completionHistory: [{ at: NOW - HOUR }]
+        })
       ]
     }
   });
@@ -57,15 +60,17 @@ test('тап по карточке задачи надёжно открывае�
 
     const item = document.querySelector('.nav-item[data-id="tap-target"]');
     assert.ok(item);
+    const target = item.querySelector('.nav-cooldown-percent');
+    assert.ok(target, 'задача должна быть в восстановлении');
 
-    item.dispatchEvent(new window.PointerEvent('pointerdown', {
+    target.dispatchEvent(new window.PointerEvent('pointerdown', {
       bubbles: true,
       pointerId: 7,
       pointerType: 'touch',
       clientX: 20,
       clientY: 20
     }));
-    document.dispatchEvent(new window.PointerEvent('pointerup', {
+    target.dispatchEvent(new window.PointerEvent('pointerup', {
       bubbles: true,
       pointerId: 7,
       pointerType: 'touch',
@@ -75,6 +80,59 @@ test('тап по карточке задачи надёжно открывае�
 
     assert.ok(document.querySelector('.task-view-screen'), 'просмотр задачи должен открыться');
     document.querySelector('.task-view-screen [data-action="close"]')?.click();
+  } finally {
+    window.__navCleanup?.();
+    window.close();
+  }
+});
+
+test('долгое удержание включает drag, карточка следует за пальцем и отпускание завершает жест', async () => {
+  const window = setupDom();
+  setNow(NOW);
+  installMemoryStorage({
+    'bonsai-tasks-tree': {
+      id: 'root',
+      name: 'Мои задачи',
+      children: [leaf('drag-target', 'Задача для драга')]
+    }
+  });
+
+  try {
+    const { renderNavView } = await import('../src/views/nav-view.js');
+    renderNavView();
+
+    const item = document.querySelector('.nav-item[data-id="drag-target"]');
+    item.dispatchEvent(new window.PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: 20,
+      clientY: 20
+    }));
+
+    await new Promise(resolve => setTimeout(resolve, 120));
+    assert.ok(item.classList.contains('nav-item-drag'), 'drag должен начаться после удержания');
+    assert.ok(document.querySelector('.nav-drag-bar'), 'плашка перетаскивания должна появиться');
+
+    window.dispatchEvent(new window.PointerEvent('pointermove', {
+      bubbles: true,
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: 60,
+      clientY: 55
+    }));
+    assert.match(item.style.transform, /translate\(40px, 35px\)/);
+
+    window.dispatchEvent(new window.PointerEvent('pointerup', {
+      bubbles: true,
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: 60,
+      clientY: 55
+    }));
+    assert.equal(item.classList.contains('nav-item-drag'), false);
+    assert.equal(document.querySelector('.nav-drag-bar'), null);
+    assert.equal(document.querySelector('.task-view-screen'), null, 'drag не открывает просмотр');
   } finally {
     window.__navCleanup?.();
     window.close();

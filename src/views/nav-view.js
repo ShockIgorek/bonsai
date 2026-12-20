@@ -949,15 +949,6 @@ export function renderNavView() {
       }
     };
 
-    // Клик по папке/листу
-    main.querySelectorAll('.nav-item').forEach(item => {
-      item.addEventListener('click', () => {
-        if (Date.now() < suppressClickUntil) return;
-        if (Date.now() - lastTapHandledAt < 500) return;
-        activateNavItem(item);
-      });
-    });
-
     // Кнопки таймера и выполнения на карточках задач
     main.querySelectorAll('[data-nav-action]').forEach(button => {
       const stop = (event) => event.stopPropagation();
@@ -1215,11 +1206,48 @@ export function renderNavView() {
         g.timer = null;
       };
 
+      const findNavItemAt = (event) => {
+        const direct = event.target?.closest?.('.nav-item');
+        if (direct && main.contains(direct)) return direct;
+
+        const target = event.target;
+        const passiveTarget = !target
+          || target === document.body
+          || target === document.documentElement
+          || target === main
+          || target.classList?.contains('nav-grid')
+          || target.classList?.contains('nav-view');
+        if (!passiveTarget) return null;
+
+        for (const candidate of main.querySelectorAll('.nav-item')) {
+          const rect = candidate.getBoundingClientRect();
+          if (
+            event.clientX >= rect.left
+            && event.clientX <= rect.right
+            && event.clientY >= rect.top
+            && event.clientY <= rect.bottom
+          ) {
+            return candidate;
+          }
+        }
+        return null;
+      };
+
+      const handleNavClickCapture = (event) => {
+        if (Date.now() < suppressClickUntil) return;
+        if (Date.now() - lastTapHandledAt < 500) return;
+        if (event.target?.closest?.('[data-nav-action]')) return;
+        const item = findNavItemAt(event);
+        if (!item) return;
+        lastTapHandledAt = Date.now();
+        activateNavItem(item);
+      };
+
       const handlePointerDown = (event) => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
-        const item = event.target.closest?.('.nav-item');
+        if (event.target?.closest?.('[data-nav-action]')) return;
+        const item = findNavItemAt(event);
         if (!item || !main.contains(item)) return;
-        if (event.target.closest?.('[data-nav-action]')) return;
 
         if (gesture) {
           cancelGestureTimer(gesture);
@@ -1326,11 +1354,12 @@ export function renderNavView() {
         }
       };
 
-      main.addEventListener('pointerdown', handlePointerDown);
-      window.addEventListener('pointermove', handlePointerMove, { passive: false });
-      window.addEventListener('pointerup', handlePointerUp);
-      window.addEventListener('pointercancel', handlePointerCancel);
-      window.addEventListener('touchmove', handleTouchMove, { passive: false });
+      window.addEventListener('pointerdown', handlePointerDown, true);
+      window.addEventListener('pointermove', handlePointerMove, { capture: true, passive: false });
+      window.addEventListener('pointerup', handlePointerUp, true);
+      window.addEventListener('pointercancel', handlePointerCancel, true);
+      window.addEventListener('touchmove', handleTouchMove, { capture: true, passive: false });
+      window.addEventListener('click', handleNavClickCapture, true);
 
       navPointerCleanup = () => {
         if (gesture) {
@@ -1338,11 +1367,12 @@ export function renderNavView() {
           clearDragVisuals(gesture.item);
           gesture = null;
         }
-        main.removeEventListener('pointerdown', handlePointerDown);
-        window.removeEventListener('pointermove', handlePointerMove);
-        window.removeEventListener('pointerup', handlePointerUp);
-        window.removeEventListener('pointercancel', handlePointerCancel);
-        window.removeEventListener('touchmove', handleTouchMove);
+        window.removeEventListener('pointerdown', handlePointerDown, true);
+        window.removeEventListener('pointermove', handlePointerMove, true);
+        window.removeEventListener('pointerup', handlePointerUp, true);
+        window.removeEventListener('pointercancel', handlePointerCancel, true);
+        window.removeEventListener('touchmove', handleTouchMove, true);
+        window.removeEventListener('click', handleNavClickCapture, true);
       };
     }
 

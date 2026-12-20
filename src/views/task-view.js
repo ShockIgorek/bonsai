@@ -36,9 +36,12 @@ taskViewStyle.textContent = `
     gap: 16px;
     box-sizing: border-box;
   }
+  .task-view-body > * {
+    flex-shrink: 0;
+  }
   .task-view-photo {
     width: calc(100% + 32px);
-    margin: -20px -16px 0;
+    margin: 0 -16px;
     background: var(--bg-panel);
     border-radius: 0 0 18px 18px;
     display: flex;

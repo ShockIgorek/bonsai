@@ -220,6 +220,7 @@ test('в навигации у папок сетка фото (до 4), проц
     assert.ok(folderMarquee.textContent.includes('Фото 7'));
 
     const doneTask = document.querySelector('.nav-item[data-id="done-1"]');
+    assert.equal(doneTask.querySelector('.nav-item-completions').textContent, '1');
     assert.ok(doneTask.querySelector('.nav-cooldown-shade'));
     assert.ok(doneTask.querySelector('.nav-cooldown-hand'));
     assert.match(doneTask.querySelector('.nav-cooldown-percent').textContent, /^\d+%$/);

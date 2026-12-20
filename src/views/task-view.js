@@ -37,14 +37,16 @@ taskViewStyle.textContent = `
     box-sizing: border-box;
   }
   .task-view-photo {
-    width: 100%;
+    width: calc(100% + 32px);
+    margin: -20px -16px 0;
     background: var(--bg-panel);
-    border-radius: 18px;
+    border-radius: 0 0 18px 18px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: none;
+    border-bottom: 1px solid var(--border);
     box-sizing: border-box;
   }
   .task-view-photo.is-empty {

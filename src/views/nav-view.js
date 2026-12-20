@@ -243,6 +243,18 @@ navSortStyle.textContent = `
     text-align: center;
     white-space: nowrap;
   }
+  .nav-item-completions {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    z-index: 3;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.3px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
   .nav-cooldown-shade {
     position: absolute;
     inset: 0;
@@ -842,6 +854,9 @@ export function renderNavView() {
             const completeButtonTitle = child.type === 'cyclic'
               ? 'Выполнить'
               : 'Выполнить и отправить в архив';
+            const completionsCount = !isFolder && Array.isArray(child.completionHistory)
+              ? child.completionHistory.length
+              : 0;
             const lastCompletedAt = isFolder ? null : getLastCompletionAt(child);
             const createdAt = isFolder ? null : getTaskCreatedAt(child);
             const sinceAt = lastCompletedAt ?? createdAt;
@@ -868,6 +883,7 @@ export function renderNavView() {
             return `
               <div class="nav-item ${isFolder ? 'is-folder' : 'is-task'}" data-id="${child.id}" data-is-folder="${isFolder}" data-has-cooldown="${cooldownInfo ? 'true' : 'false'}">
                 ${!isFolder ? `<div class="nav-item-priority" style="position: absolute; top: 6px; left: 8px; z-index: 3; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: var(--accent); opacity: ${priorityOpacity}; text-shadow: ${priorityGlow};">${priority.toFixed(1)}</div>` : ''}
+                ${!isFolder ? `<div class="nav-item-completions" title="Выполнений: ${completionsCount}">${completionsCount}</div>` : ''}
                 ${isFolder ? `<div class="nav-folder-count" title="Вложенных элементов: ${childCount}">${childCount}</div>` : ''}
                 <div class="nav-item-media-frame">
                   ${mediaContent}

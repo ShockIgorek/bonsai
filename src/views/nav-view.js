@@ -101,11 +101,11 @@ navSortStyle.textContent = `
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    height: 196px;
+    gap: 2px;
+    height: 204px;
     overflow: hidden;
     cursor: pointer;
-    padding: 10px 8px;
+    padding: 8px 8px 10px;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -122,10 +122,10 @@ navSortStyle.textContent = `
   }
   .nav-item-media-frame {
     position: relative;
-    width: 64px;
-    height: 64px;
+    width: 78px;
+    height: 78px;
     flex: 0 0 auto;
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -141,7 +141,7 @@ navSortStyle.textContent = `
     -webkit-user-drag: none;
   }
   .nav-item-emoji {
-    font-size: 34px;
+    font-size: 40px;
     line-height: 1;
   }
   .nav-folder-photos {
@@ -165,8 +165,8 @@ navSortStyle.textContent = `
     color: var(--text-muted);
   }
   .nav-folder-fallback svg {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     stroke: currentColor;
     opacity: 0.75;
   }
@@ -265,7 +265,7 @@ navSortStyle.textContent = `
     text-overflow: ellipsis;
   }
   .nav-task-timer:empty {
-    visibility: hidden;
+    display: none;
   }
   .nav-task-timer svg {
     width: 12px;
@@ -281,16 +281,15 @@ navSortStyle.textContent = `
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin-top: auto;
-    padding-top: 2px;
+    margin-top: 2px;
   }
   .nav-action-btn {
     appearance: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     border: 2px solid var(--border);
     border-radius: 50%;
@@ -301,8 +300,8 @@ navSortStyle.textContent = `
     -webkit-tap-highlight-color: transparent;
   }
   .nav-action-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 19px;
+    height: 19px;
     stroke: currentColor;
   }
   .nav-action-btn:active {
@@ -764,7 +763,7 @@ export function renderNavView() {
                 ` : (status ? `
                   <div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>
                 ` : '')}
-                <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
+                <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
                 ${!isFolder ? `<div class="nav-task-timer ${timerIsRunning ? 'is-running' : (timerIsPaused ? 'is-paused' : '')}"${taskTimer ? ` data-timer-task="${child.id}"` : ''}>${taskTimer ? `${ICONS.timer}<span>${formatDigitalTimer(getTimerElapsedMs(taskTimer))}${timerIsPaused ? ' · пауза' : ''}</span>` : ''}</div>` : ''}
                 ${!isFolder ? `
                   <div class="nav-item-actions">
@@ -777,7 +776,7 @@ export function renderNavView() {
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 196px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 204px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>

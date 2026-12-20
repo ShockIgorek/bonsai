@@ -701,7 +701,7 @@ export function renderNavView() {
 
       const aAt = getLastCompletionAt(a) || 0;
       const bAt = getLastCompletionAt(b) || 0;
-      return bAt - aAt;
+      return aAt - bAt;
     });
     const priorityResolver = createPriorityResolver(nav, activeMoodId);
     const now = Date.now();

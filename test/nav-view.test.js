@@ -94,8 +94,8 @@ test('в навигации у папок сетка фото (до 4), проц
       .map(item => item.dataset.id);
     assert.deepEqual(
       order,
-      ['folder', 'done-1', 'active'],
-      'папки сверху, задачи — от свежего выполнения к старому'
+      ['folder', 'active', 'done-1'],
+      'папки сверху, задачи — от старого выполнения к свежему'
     );
 
     const folder = document.querySelector('.nav-item[data-id="folder"]');

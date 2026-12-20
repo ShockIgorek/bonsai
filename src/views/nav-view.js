@@ -15,6 +15,8 @@ import { completeSingleTask } from '../data/archive-store.js';
 import { formatDigitalTimer } from '../utils/format-time.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { escapeHtml } from '../utils/escape-html.js';
+import { getTaskCreatedAt } from '../logic/task-frequency.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
 import { openTaskView } from './task-view.js';
@@ -102,10 +104,11 @@ navSortStyle.textContent = `
     align-items: center;
     justify-content: flex-start;
     gap: 2px;
-    height: 204px;
+    min-height: 168px;
+    height: auto;
     overflow: hidden;
     cursor: pointer;
-    padding: 8px 8px 10px;
+    padding: 8px 6px 8px;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -283,6 +286,48 @@ navSortStyle.textContent = `
     gap: 8px;
     margin-top: 2px;
   }
+  .nav-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 14px;
+    margin-top: auto;
+    padding-top: 2px;
+    box-sizing: border-box;
+  }
+  .nav-task-since {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-card-marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.25;
+    mask-image: linear-gradient(to right, transparent 0, black 6px, black calc(100% - 6px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 6px, black calc(100% - 6px), transparent 100%);
+  }
+  .nav-card-marquee span {
+    display: inline-block;
+    min-width: 100%;
+    white-space: nowrap;
+  }
+  .nav-card-marquee.is-running span {
+    animation: navCardMarquee var(--nav-marquee-duration, 9s) linear infinite;
+  }
+  @keyframes navCardMarquee {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
   .nav-action-btn {
     appearance: none;
     display: flex;
@@ -356,6 +401,23 @@ function formatNavRemaining(ms) {
   if (hours > 0) parts.push(`${hours}ч`);
   if (minutes > 0) parts.push(`${minutes}м`);
   return `через ${parts.join(' ')}`;
+}
+
+function formatElapsedSince(timestamp, now) {
+  const value = Number(timestamp);
+  if (!Number.isFinite(value) || value <= 0) return '—';
+
+  const totalMinutes = Math.floor(Math.max(0, now - value) / 60000);
+  if (totalMinutes < 1) return 'только что';
+
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts = [];
+  if (days > 0) parts.push(`${days}д`);
+  if (hours > 0) parts.push(`${hours}ч`);
+  if (minutes > 0) parts.push(`${minutes}м`);
+  return parts.join(' ') || 'только что';
 }
 
 /**
@@ -633,12 +695,13 @@ export function renderNavView() {
     const breadcrumbs = nav.breadcrumbs;
 
     function getFolderSummary(folder) {
-      const summary = { total: 0, completed: 0, photos: [] };
+      const summary = { total: 0, completed: 0, photos: [], items: [] };
 
       function walk(folderNode) {
         for (const childId of folderNode.childIds || []) {
           const child = nav.byId.get(childId);
           if (!child) continue;
+          summary.items.push(child.name);
           if (!child.isLeaf) {
             walk(child);
             continue;
@@ -735,6 +798,16 @@ export function renderNavView() {
             const completeButtonTitle = child.type === 'cyclic'
               ? 'Выполнить'
               : 'Выполнить и отправить в архив';
+            const lastCompletedAt = isFolder ? null : getLastCompletionAt(child);
+            const createdAt = isFolder ? null : getTaskCreatedAt(child);
+            const sinceAt = lastCompletedAt ?? createdAt;
+            const sinceText = isFolder ? '' : formatElapsedSince(sinceAt, now);
+            const sinceTitle = lastCompletedAt
+              ? 'С последнего выполнения'
+              : 'С создания';
+            const folderItemsText = isFolder
+              ? (folderSummary.items.length ? folderSummary.items.join(' · ') : 'пусто')
+              : '';
 
             const mediaContent = isFolder
               ? renderFolderPreview(folderSummary)
@@ -770,13 +843,18 @@ export function renderNavView() {
                     <button class="nav-action-btn nav-action-timer ${timerButtonClass}" type="button" data-nav-action="timer" data-id="${child.id}" title="${timerButtonTitle}" aria-label="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
                     <button class="nav-action-btn nav-action-complete" type="button" data-nav-action="complete" data-id="${child.id}" title="${completeButtonTitle}" aria-label="${completeButtonTitle}">${ICONS.check}</button>
                   </div>
-                ` : ''}
+                  <div class="nav-card-footer nav-task-since" title="${sinceTitle}: ${escapeHtml(sinceText)}">${escapeHtml(sinceText)}</div>
+                ` : `
+                  <div class="nav-card-footer nav-card-marquee" data-nav-marquee title="${escapeHtml(folderItemsText)}">
+                    <span>${escapeHtml(folderItemsText)}</span>
+                  </div>
+                `}
               </div>
             `;
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 204px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 168px; height: auto; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>
@@ -786,6 +864,20 @@ export function renderNavView() {
     `;
 
     hydrateImages(main);
+
+    function setupNavMarquees() {
+      main.querySelectorAll('[data-nav-marquee]').forEach(box => {
+        const span = box.firstElementChild;
+        if (!span) return;
+        const overflow = span.scrollWidth > box.clientWidth + 2;
+        box.classList.toggle('is-running', overflow);
+        if (overflow) {
+          const length = Math.max(1, span.textContent.length);
+          box.style.setProperty('--nav-marquee-duration', `${Math.min(30, Math.max(7, length * 0.32))}s`);
+        }
+      });
+    }
+    setupNavMarquees();
 
     if (highlightId) {
       const targetItem = main.querySelector(`.nav-item[data-id="${highlightId}"]`);

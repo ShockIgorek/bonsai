@@ -96,6 +96,10 @@ test('в навигации у папок сетка фото (до 4), проц
     assert.equal(folder.querySelector('.nav-folder-count').textContent, '5');
     // В папке: done-2 выполнена, остальные 4 — нет → 20%.
     assert.equal(folder.querySelector('.nav-item-percent').textContent, '20% выполнено');
+    const folderMarquee = folder.querySelector('[data-nav-marquee]');
+    assert.ok(folderMarquee, 'у папки есть бегущая строка со списком вложенного');
+    assert.ok(folderMarquee.textContent.includes('Сделано два'));
+    assert.ok(folderMarquee.textContent.includes('Фото 7'));
 
     const doneTask = document.querySelector('.nav-item[data-id="done-1"]');
     assert.ok(doneTask.querySelector('.nav-cooldown-shade'));
@@ -112,6 +116,10 @@ test('в навигации у папок сетка фото (до 4), проц
     const timerLabel = activeTask.querySelector('.nav-task-timer');
     assert.match(timerLabel.textContent, /00:01:15/);
     assert.ok(activeTask.querySelector('.nav-action-timer.is-running'));
+    assert.equal(activeTask.querySelector('.nav-task-since').textContent, '1д 6ч');
+
+    const doneTaskSince = doneTask.querySelector('.nav-task-since');
+    assert.equal(doneTaskSince.textContent, '1ч');
 
     const actions = activeTask.querySelectorAll('[data-nav-action]');
     assert.equal(actions.length, 2, 'кнопки таймера и выполнения');

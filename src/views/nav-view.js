@@ -530,6 +530,7 @@ let navDragCleanup = null;
 let navDragBar = null;
 let navCooldownTimer = null;
 let navTimerChangeHandler = null;
+let navPointerCleanup = null;
 
 function clearNavCooldownTimer() {
   if (!navCooldownTimer) return;
@@ -542,6 +543,10 @@ function clearNavViewCleanup() {
   if (navTimerChangeHandler) {
     window.removeEventListener('bonsai-timer-change', navTimerChangeHandler);
     navTimerChangeHandler = null;
+  }
+  if (navPointerCleanup) {
+    navPointerCleanup();
+    navPointerCleanup = null;
   }
 }
 
@@ -738,6 +743,9 @@ export function renderNavView() {
     const priorityResolver = createPriorityResolver(nav, activeMoodId);
     const now = Date.now();
     let suppressClickUntil = 0;
+    let lastTapHandledAt = 0;
+    let navDragGesture = false;
+    let tapCandidate = null;
     const breadcrumbs = nav.breadcrumbs;
 
     function getFolderSummary(folder) {
@@ -938,21 +946,84 @@ export function renderNavView() {
       highlightId = null;
     }
 
+    const activateNavItem = (item) => {
+      if (!item || !item.isConnected) return;
+      const id = item.dataset.id;
+      const isFolder = item.dataset.isFolder === 'true';
+      if (isFolder) {
+        nav.currentId = id;
+        render();
+      } else {
+        const task = nav.byId.get(id);
+        if (task) openTaskView(task, () => reloadNav());
+      }
+    };
+
     // Клик по папке/листу
     main.querySelectorAll('.nav-item').forEach(item => {
       item.addEventListener('click', () => {
         if (Date.now() < suppressClickUntil) return;
-        const id = item.dataset.id;
-        const isFolder = item.dataset.isFolder === 'true';
-        if (isFolder) {
-          nav.currentId = id;
-          render();
-        } else {
-          const task = nav.byId.get(id);
-          openTaskView(task, () => reloadNav());
-        }
+        if (Date.now() - lastTapHandledAt < 500) return;
+        activateNavItem(item);
       });
     });
+
+    // Надёжный тап: открываем карточку по pointerup, не полагаясь на click,
+    // который Sortable может проглотить после удержания/перетаскивания.
+    const handleNavPointerDown = (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const item = event.target.closest?.('.nav-item');
+      if (!item || !main.contains(item)) return;
+      if (event.target.closest?.('[data-nav-action]')) return;
+
+      tapCandidate = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        item,
+        moved: false
+      };
+      navDragGesture = false;
+    };
+
+    const handleNavPointerMove = (event) => {
+      if (!tapCandidate || event.pointerId !== tapCandidate.pointerId) return;
+      if (Math.hypot(
+        event.clientX - tapCandidate.x,
+        event.clientY - tapCandidate.y
+      ) > 12) {
+        tapCandidate.moved = true;
+      }
+    };
+
+    const handleNavPointerUp = (event) => {
+      if (!tapCandidate || event.pointerId !== tapCandidate.pointerId) return;
+      const candidate = tapCandidate;
+      tapCandidate = null;
+
+      if (candidate.moved || navDragGesture) return;
+      if (event.target.closest?.('[data-nav-action]')) return;
+
+      lastTapHandledAt = Date.now();
+      activateNavItem(candidate.item);
+    };
+
+    const handleNavPointerCancel = (event) => {
+      if (tapCandidate && event.pointerId === tapCandidate.pointerId) {
+        tapCandidate = null;
+      }
+    };
+
+    main.addEventListener('pointerdown', handleNavPointerDown);
+    document.addEventListener('pointermove', handleNavPointerMove, { passive: true });
+    document.addEventListener('pointerup', handleNavPointerUp);
+    document.addEventListener('pointercancel', handleNavPointerCancel);
+    navPointerCleanup = () => {
+      main.removeEventListener('pointerdown', handleNavPointerDown);
+      document.removeEventListener('pointermove', handleNavPointerMove);
+      document.removeEventListener('pointerup', handleNavPointerUp);
+      document.removeEventListener('pointercancel', handleNavPointerCancel);
+    };
 
     // Кнопки таймера и выполнения на карточках задач
     main.querySelectorAll('[data-nav-action]').forEach(button => {
@@ -1159,7 +1230,7 @@ export function renderNavView() {
         ghostClass: 'nav-item-ghost',
         chosenClass: 'nav-item-chosen',
         dragClass: 'nav-item-drag',
-        delay: 300,
+        delay: 120,
         delayOnTouchOnly: true,
         touchStartThreshold: 4,
         onStart: (evt) => {
@@ -1170,6 +1241,7 @@ export function renderNavView() {
           hoverFolderId = null;
           draggedId = evt.item?.dataset?.id || null;
           dragMoved = false;
+          navDragGesture = false;
           dragStartPoint = pointFromEvent(evt.originalEvent);
 
           const handleMove = (e) => {
@@ -1181,6 +1253,7 @@ export function renderNavView() {
               point.y - dragStartPoint.y
             ) > 8) {
               dragMoved = true;
+              navDragGesture = true;
             }
             updateTargets(point);
           };

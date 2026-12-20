@@ -43,6 +43,19 @@ test('в навигации у папок сетка фото (до 4), проц
   setNow(NOW);
   installMemoryStorage({
     'bonsai-recovery-migration': { done: true },
+    'bonsai-timers': {
+      active: {
+        taskId: 'active',
+        taskName: 'В очереди',
+        taskPath: ['Мои задачи', 'В очереди'],
+        moodId: 'default',
+        startedAt: NOW - 75 * 1000,
+        accumulatedMs: 0,
+        isPaused: false,
+        lastStartedAt: NOW - 75 * 1000,
+        updatedAt: NOW - 75 * 1000
+      }
+    },
     'bonsai-tasks-tree': {
       id: 'root',
       name: 'Мои задачи',
@@ -93,6 +106,20 @@ test('в навигации у папок сетка фото (до 4), проц
 
     const activeTask = document.querySelector('.nav-item[data-id="active"]');
     assert.equal(activeTask.querySelector('.nav-cooldown-shade'), null);
+    assert.ok(activeTask.classList.contains('is-task'));
+    assert.ok(folder.classList.contains('is-folder'));
+
+    const timerLabel = activeTask.querySelector('.nav-task-timer');
+    assert.match(timerLabel.textContent, /00:01:15/);
+    assert.ok(activeTask.querySelector('.nav-action-timer.is-running'));
+
+    const actions = activeTask.querySelectorAll('[data-nav-action]');
+    assert.equal(actions.length, 2, 'кнопки таймера и выполнения');
+    actions[0].click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const timerOverlay = document.querySelector('.completion-modal-overlay');
+    assert.ok(timerOverlay && timerOverlay.textContent.includes('Таймер'));
+    timerOverlay.querySelector('[data-action="close"]')?.click();
   } finally {
     window.__navCleanup?.();
     window.close();

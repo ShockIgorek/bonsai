@@ -19,7 +19,7 @@ import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { fitTextToLines } from '../utils/fit-text.js';
 import {
-  formatTimerClock,
+  formatDigitalTimer,
   formatCountdown,
   formatShortDateTime
 } from '../utils/format-time.js';
@@ -226,7 +226,7 @@ export function renderListView() {
     }
 
     const timerBadge = visual.timer
-      ? `<span class="list-row-timer ${visual.timerPaused ? 'is-paused' : ''}" data-timer-task="${task.id}">${ICONS.timer} ${formatTimerClock(getTimerElapsedMs(visual.timer))}${visual.timerPaused ? ' · пауза' : ''}</span>`
+      ? `<span class="list-row-timer ${visual.timerPaused ? 'is-paused' : ''}" data-timer-task="${task.id}">${ICONS.timer} ${formatDigitalTimer(getTimerElapsedMs(visual.timer))}${visual.timerPaused ? ' · пауза' : ''}</span>`
       : '';
     const descOpen = expandedDescriptions.has(task.id);
 
@@ -634,11 +634,19 @@ export function renderListView() {
       }
 
       label.classList.toggle('is-paused', !!timer.isPaused);
-      label.innerHTML = `${ICONS.timer} ${formatTimerClock(getTimerElapsedMs(timer))}${timer.isPaused ? ' · пауза' : ''}`;
+      label.innerHTML = `${ICONS.timer} ${formatDigitalTimer(getTimerElapsedMs(timer))}${timer.isPaused ? ' · пауза' : ''}`;
     });
 
     if (missingTimer) renderItems();
   };
+
+  const timerChangeHandler = () => {
+    window.setTimeout(() => {
+      if (!itemsEl.isConnected) return;
+      renderItems();
+    }, 0);
+  };
+  window.addEventListener('bonsai-timer-change', timerChangeHandler);
 
   const timerId = window.setInterval(refreshTimerLabels, 1000);
   const cooldownId = window.setInterval(() => {
@@ -649,6 +657,7 @@ export function renderListView() {
   }, 60000);
 
   window.__listCleanup = () => {
+    window.removeEventListener('bonsai-timer-change', timerChangeHandler);
     window.clearInterval(timerId);
     window.clearInterval(cooldownId);
   };

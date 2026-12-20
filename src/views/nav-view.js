@@ -10,10 +10,15 @@ import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { getCooldownState } from '../logic/cyclic-schedule.js';
 import { getLastCompletionAt } from '../logic/recovery.js';
 import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
+import { getTimerForTask, getTimerElapsedMs, stopTimer } from '../data/timer-store.js';
+import { completeSingleTask } from '../data/archive-store.js';
+import { formatDigitalTimer } from '../utils/format-time.js';
+import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
 import { openTaskView } from './task-view.js';
+import { openHorizonForTask } from './task-horizon.js';
 
 const navSortStyle = document.createElement('style');
 navSortStyle.textContent = `
@@ -96,8 +101,8 @@ navSortStyle.textContent = `
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 5px;
-    height: 168px;
+    gap: 4px;
+    height: 196px;
     overflow: hidden;
     cursor: pointer;
     padding: 10px 8px;
@@ -108,6 +113,12 @@ navSortStyle.textContent = `
     user-select: none;
     -webkit-touch-callout: none;
     box-sizing: border-box;
+  }
+  .nav-item.is-folder {
+    background: var(--bg-panel);
+  }
+  .nav-item.is-folder .nav-item-media-frame {
+    background: var(--bg-card);
   }
   .nav-item-media-frame {
     position: relative;
@@ -237,6 +248,94 @@ navSortStyle.textContent = `
     white-space: nowrap;
     box-sizing: border-box;
   }
+  .nav-task-timer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 14px;
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-task-timer:empty {
+    visibility: hidden;
+  }
+  .nav-task-timer svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+    stroke: currentColor;
+  }
+  .nav-task-timer.is-paused {
+    color: var(--text-secondary);
+  }
+  .nav-item-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 2px;
+  }
+  .nav-action-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--bg-panel);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-action-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+  }
+  .nav-action-btn:active {
+    transform: scale(0.94);
+  }
+  .nav-action-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .nav-action-timer.is-running {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-main);
+    animation: navActionTimerPulse 1.4s ease-out infinite;
+  }
+  .nav-action-timer.is-running svg {
+    stroke: var(--bg-main);
+  }
+  .nav-action-timer.is-paused {
+    border-color: var(--accent);
+  }
+  .nav-action-complete {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-main);
+  }
+  .nav-action-complete svg {
+    stroke: var(--bg-main);
+  }
+  @keyframes navActionTimerPulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent); }
+  }
 `;
 document.head.appendChild(navSortStyle);
 
@@ -331,11 +430,20 @@ let navSortable = null;
 let navDragCleanup = null;
 let navDragBar = null;
 let navCooldownTimer = null;
+let navTimerChangeHandler = null;
 
 function clearNavCooldownTimer() {
   if (!navCooldownTimer) return;
   clearInterval(navCooldownTimer);
   navCooldownTimer = null;
+}
+
+function clearNavViewCleanup() {
+  clearNavCooldownTimer();
+  if (navTimerChangeHandler) {
+    window.removeEventListener('bonsai-timer-change', navTimerChangeHandler);
+    navTimerChangeHandler = null;
+  }
 }
 
 function detachNavDragTracking() {
@@ -511,7 +619,7 @@ export function renderNavView() {
   function render() {
     detachNavDragTracking();
     hideNavDragBar();
-    clearNavCooldownTimer();
+    clearNavViewCleanup();
     if (navSortable) {
       navSortable.destroy();
       navSortable = null;
@@ -610,6 +718,24 @@ export function renderNavView() {
             const priorityGlow = metricTextShadow(priority, 'var(--accent)');
             const cooldownInfo = isFolder ? null : getCooldownPresentation(child, now);
             const folderSummary = isFolder ? getFolderSummary(child) : null;
+            const taskTimer = isFolder ? null : getTimerForTask(child.id);
+            const timerIsRunning = !!(taskTimer && !taskTimer.isPaused);
+            const timerIsPaused = !!(taskTimer && taskTimer.isPaused);
+            const canUseTimer = !isFolder && (child.type === 'cyclic' || !!taskTimer);
+            const timerButtonClass = timerIsRunning
+              ? 'is-running'
+              : (timerIsPaused ? 'is-paused' : '');
+            const timerButtonIcon = timerIsRunning
+              ? ICONS.pause
+              : (timerIsPaused ? ICONS.play : ICONS.timer);
+            const timerButtonTitle = !canUseTimer
+              ? 'Таймер доступен для циклических задач'
+              : (taskTimer
+                ? (timerIsPaused ? 'Таймер на паузе' : 'Таймер идёт')
+                : 'Таймер');
+            const completeButtonTitle = child.type === 'cyclic'
+              ? 'Выполнить'
+              : 'Выполнить и отправить в архив';
 
             const mediaContent = isFolder
               ? renderFolderPreview(folderSummary)
@@ -624,7 +750,7 @@ export function renderNavView() {
             ` : '';
 
             return `
-              <div class="nav-item" data-id="${child.id}" data-is-folder="${isFolder}" data-has-cooldown="${cooldownInfo ? 'true' : 'false'}">
+              <div class="nav-item ${isFolder ? 'is-folder' : 'is-task'}" data-id="${child.id}" data-is-folder="${isFolder}" data-has-cooldown="${cooldownInfo ? 'true' : 'false'}">
                 ${!isFolder ? `<div class="nav-item-priority" style="position: absolute; top: 6px; left: 8px; z-index: 3; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: var(--accent); opacity: ${priorityOpacity}; text-shadow: ${priorityGlow};">${priority.toFixed(1)}</div>` : ''}
                 ${isFolder ? `<div class="nav-folder-count" title="Вложенных элементов: ${childCount}">${childCount}</div>` : ''}
                 <div class="nav-item-media-frame">
@@ -639,12 +765,19 @@ export function renderNavView() {
                   <div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>
                 ` : '')}
                 <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
+                ${!isFolder ? `<div class="nav-task-timer ${timerIsRunning ? 'is-running' : (timerIsPaused ? 'is-paused' : '')}"${taskTimer ? ` data-timer-task="${child.id}"` : ''}>${taskTimer ? `${ICONS.timer}<span>${formatDigitalTimer(getTimerElapsedMs(taskTimer))}${timerIsPaused ? ' · пауза' : ''}</span>` : ''}</div>` : ''}
+                ${!isFolder ? `
+                  <div class="nav-item-actions">
+                    <button class="nav-action-btn nav-action-timer ${timerButtonClass}" type="button" data-nav-action="timer" data-id="${child.id}" title="${timerButtonTitle}" aria-label="${timerButtonTitle}" ${canUseTimer ? '' : 'disabled'}>${timerButtonIcon}</button>
+                    <button class="nav-action-btn nav-action-complete" type="button" data-nav-action="complete" data-id="${child.id}" title="${completeButtonTitle}" aria-label="${completeButtonTitle}">${ICONS.check}</button>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 168px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 196px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>
@@ -678,6 +811,57 @@ export function renderNavView() {
         } else {
           const task = nav.byId.get(id);
           openTaskView(task, () => reloadNav());
+        }
+      });
+    });
+
+    // Кнопки таймера и выполнения на карточках задач
+    main.querySelectorAll('[data-nav-action]').forEach(button => {
+      const stop = (event) => event.stopPropagation();
+      button.addEventListener('touchstart', stop);
+      button.addEventListener('mousedown', stop);
+      button.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const task = nav.byId.get(button.dataset.id);
+        if (!task) return;
+
+        if (button.dataset.navAction === 'timer') {
+          if (!(task.type === 'cyclic' || getTimerForTask(task.id))) return;
+          import('./timer-modal.js').then(({ openTimerModal }) => {
+            openTimerModal(task, activeMoodId);
+          });
+          return;
+        }
+
+        if (button.dataset.navAction === 'complete') {
+          if (task.type === 'cyclic') {
+            import('./completion-modal.js').then(({ openCompletionModal }) => {
+              openCompletionModal(task, activeMoodId, () => {
+                reloadNav();
+                openHorizonForTask(task.id, {
+                  reason: 'completed',
+                  onSaved: () => reloadNav()
+                });
+              });
+            });
+            return;
+          }
+
+          const confirmed = window.confirm(
+            `Выполнить задачу «${task.name}»?\nОна уйдёт в архив.`
+          );
+          if (!confirmed) return;
+
+          try {
+            if (getTimerForTask(task.id)) stopTimer(task.id);
+            await completeSingleTask(task, activeMoodId);
+            reloadNav();
+          } catch (err) {
+            console.error('Не удалось выполнить задачу из навигации', err);
+            window.alert(isQuotaError(err)
+              ? 'Не хватает места для сохранения. Уменьши или удали фото.'
+              : 'Не удалось выполнить задачу. Попробуй ещё раз.');
+          }
         }
       });
     });
@@ -909,8 +1093,29 @@ export function renderNavView() {
       });
     }
 
-    window.__navCleanup = clearNavCooldownTimer;
-    if (children.some(child => child.isLeaf)) {
+    window.__navCleanup = clearNavViewCleanup;
+
+    const timerChangeHandler = () => {
+      window.setTimeout(() => {
+        if (navTimerChangeHandler !== timerChangeHandler) return;
+        render();
+      }, 0);
+    };
+    navTimerChangeHandler = timerChangeHandler;
+    window.addEventListener('bonsai-timer-change', timerChangeHandler);
+
+    if (children.length) {
+      let tickCount = 0;
+
+      const updateTimerLabels = () => {
+        main.querySelectorAll('[data-timer-task]').forEach(label => {
+          const timer = getTimerForTask(label.dataset.timerTask);
+          if (!timer) return;
+          label.classList.toggle('is-paused', !!timer.isPaused);
+          label.innerHTML = `${ICONS.timer}<span>${formatDigitalTimer(getTimerElapsedMs(timer))}${timer.isPaused ? ' · пауза' : ''}</span>`;
+        });
+      };
+
       const updateCooldowns = () => {
         const currentNow = Date.now();
         let needsRender = false;
@@ -939,7 +1144,13 @@ export function renderNavView() {
 
         if (needsRender) render();
       };
-      navCooldownTimer = setInterval(updateCooldowns, 30000);
+
+      navCooldownTimer = setInterval(() => {
+        tickCount += 1;
+        updateTimerLabels();
+        if (tickCount % 30 === 0) updateCooldowns();
+      }, 1000);
+      updateTimerLabels();
     }
   }
 

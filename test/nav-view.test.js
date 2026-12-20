@@ -48,7 +48,7 @@ test('тап по карточке задачи надёжно открывае�
       name: 'Мои задачи',
       children: [
         leaf('tap-target', 'Задача для тапа', {
-          completionHistory: [{ at: NOW - HOUR }]
+          completionHistory: [{ at: NOW - HOUR, note: 'заметка после выполнения' }]
         })
       ]
     }
@@ -78,8 +78,10 @@ test('тап по карточке задачи надёжно открывае�
       clientY: 23
     }));
 
-    assert.ok(document.querySelector('.task-view-screen'), 'просмотр задачи должен открыться');
-    document.querySelector('.task-view-screen [data-action="close"]')?.click();
+    const taskView = document.querySelector('.task-view-screen');
+    assert.ok(taskView, 'просмотр задачи должен открыться');
+    assert.ok(taskView.textContent.includes('заметка после выполнения'), 'заметка тоже должна отрисоваться');
+    taskView.querySelector('[data-action="close"]')?.click();
   } finally {
     window.__navCleanup?.();
     window.close();

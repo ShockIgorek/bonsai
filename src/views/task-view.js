@@ -15,6 +15,7 @@ import { getTaskRecoveryState } from '../data/recovery-store.js';
 import { getTimerForTask, stopTimer } from '../data/timer-store.js';
 import { isQuotaError } from '../utils/media-compaction.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
+import { escapeHtml } from '../utils/escape-html.js';
 import { fitTextToLines } from '../utils/fit-text.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openDeleteTaskModal } from './task-modal.js';

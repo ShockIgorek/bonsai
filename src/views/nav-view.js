@@ -1,4 +1,3 @@
-import Sortable from 'sortablejs';
 import { buildNavIndex } from '../store.js';
 import { getTasksTree, saveTasksTree } from '../data/tasks-store.js';
 import { getMoods } from '../data/moods-store.js';
@@ -525,8 +524,6 @@ function isTaskCompleted(task, now) {
   return false;
 }
 
-let navSortable = null;
-let navDragCleanup = null;
 let navDragBar = null;
 let navCooldownTimer = null;
 let navTimerChangeHandler = null;
@@ -547,13 +544,6 @@ function clearNavViewCleanup() {
   if (navPointerCleanup) {
     navPointerCleanup();
     navPointerCleanup = null;
-  }
-}
-
-function detachNavDragTracking() {
-  if (navDragCleanup) {
-    navDragCleanup();
-    navDragCleanup = null;
   }
 }
 
@@ -721,13 +711,8 @@ export function renderNavView() {
   }
 
   function render() {
-    detachNavDragTracking();
     hideNavDragBar();
     clearNavViewCleanup();
-    if (navSortable) {
-      navSortable.destroy();
-      navSortable = null;
-    }
 
     const node = nav.current;
     if (!node) return;
@@ -744,8 +729,6 @@ export function renderNavView() {
     const now = Date.now();
     let suppressClickUntil = 0;
     let lastTapHandledAt = 0;
-    let navDragGesture = false;
-    let tapCandidate = null;
     const breadcrumbs = nav.breadcrumbs;
 
     function getFolderSummary(folder) {
@@ -968,63 +951,6 @@ export function renderNavView() {
       });
     });
 
-    // Надёжный тап: открываем карточку по pointerup, не полагаясь на click,
-    // который Sortable может проглотить после удержания/перетаскивания.
-    const handleNavPointerDown = (event) => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const item = event.target.closest?.('.nav-item');
-      if (!item || !main.contains(item)) return;
-      if (event.target.closest?.('[data-nav-action]')) return;
-
-      tapCandidate = {
-        pointerId: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        item,
-        moved: false
-      };
-      navDragGesture = false;
-    };
-
-    const handleNavPointerMove = (event) => {
-      if (!tapCandidate || event.pointerId !== tapCandidate.pointerId) return;
-      if (Math.hypot(
-        event.clientX - tapCandidate.x,
-        event.clientY - tapCandidate.y
-      ) > 12) {
-        tapCandidate.moved = true;
-      }
-    };
-
-    const handleNavPointerUp = (event) => {
-      if (!tapCandidate || event.pointerId !== tapCandidate.pointerId) return;
-      const candidate = tapCandidate;
-      tapCandidate = null;
-
-      if (candidate.moved || navDragGesture) return;
-      if (event.target.closest?.('[data-nav-action]')) return;
-
-      lastTapHandledAt = Date.now();
-      activateNavItem(candidate.item);
-    };
-
-    const handleNavPointerCancel = (event) => {
-      if (tapCandidate && event.pointerId === tapCandidate.pointerId) {
-        tapCandidate = null;
-      }
-    };
-
-    main.addEventListener('pointerdown', handleNavPointerDown);
-    document.addEventListener('pointermove', handleNavPointerMove, { passive: true });
-    document.addEventListener('pointerup', handleNavPointerUp);
-    document.addEventListener('pointercancel', handleNavPointerCancel);
-    navPointerCleanup = () => {
-      main.removeEventListener('pointerdown', handleNavPointerDown);
-      document.removeEventListener('pointermove', handleNavPointerMove);
-      document.removeEventListener('pointerup', handleNavPointerUp);
-      document.removeEventListener('pointercancel', handleNavPointerCancel);
-    };
-
     // Кнопки таймера и выполнения на карточках задач
     main.querySelectorAll('[data-nav-action]').forEach(button => {
       const stop = (event) => event.stopPropagation();
@@ -1099,17 +1025,19 @@ export function renderNavView() {
       openAddTaskModal(node.name, () => reloadNav());
     });
 
-    // Драг-энд-дроп: только перенос в папки (сортировка отключена)
+    // Драг-энд-дроп и тапы: собственные pointer-жесты без Sortable,
+    // чтобы клик по карточке никогда не перехватывался библиотекой.
     const grid = main.querySelector('.nav-grid');
     if (grid) {
+      const TAP_SLOP = 10;
+      const DRAG_HOLD_MS = 120;
       let draggedId = null;
       let hoverFolderId = null;
       let dropFolderEl = null;
       let dropCrumbEl = null;
       let dropDescendEl = null;
       let dropTrashEl = null;
-      let dragMoved = false;
-      let dragStartPoint = null;
+      let gesture = null;
 
       function pointFromEvent(e) {
         const t = e?.changedTouches?.[0] || e?.touches?.[0] || e;
@@ -1193,6 +1121,25 @@ export function renderNavView() {
         dropFolderEl = dropCrumbEl = dropDescendEl = dropTrashEl = null;
       }
 
+      function clearDragVisuals(item) {
+        if (item) item.classList.remove('nav-item-drag');
+        clearTargets();
+        hideNavDragBar();
+        draggedId = null;
+        hoverFolderId = null;
+      }
+
+      function startDrag() {
+        if (!gesture || gesture.dragActive) return;
+        gesture.dragActive = true;
+        draggedId = gesture.item.dataset.id;
+        gesture.item.classList.add('nav-item-drag');
+        clearTargets();
+        hoverFolderId = null;
+        showNavDragBar();
+        updateNavDragBar(null);
+      }
+
       function moveIntoFolder(sourceId, targetId, openFolder = false) {
         if (!sourceId || !targetId || sourceId === targetId) return false;
 
@@ -1223,111 +1170,164 @@ export function renderNavView() {
         return true;
       }
 
-      navSortable = Sortable.create(grid, {
-        animation: 150,
-        sort: false,
-        draggable: '.nav-item',
-        ghostClass: 'nav-item-ghost',
-        chosenClass: 'nav-item-chosen',
-        dragClass: 'nav-item-drag',
-        delay: 120,
-        delayOnTouchOnly: true,
-        touchStartThreshold: 4,
-        onStart: (evt) => {
-          detachNavDragTracking();
-          showNavDragBar();
-          updateNavDragBar(null);
-          clearTargets();
-          hoverFolderId = null;
-          draggedId = evt.item?.dataset?.id || null;
-          dragMoved = false;
-          navDragGesture = false;
-          dragStartPoint = pointFromEvent(evt.originalEvent);
+      function handleDrop(sourceId, targets, descendTargetId) {
+        if (!sourceId) return;
 
-          const handleMove = (e) => {
-            if (e.type === 'dragover') e.preventDefault();
-            const point = pointFromEvent(e);
-            if (!point) return;
-            if (dragStartPoint && Math.hypot(
-              point.x - dragStartPoint.x,
-              point.y - dragStartPoint.y
-            ) > 8) {
-              dragMoved = true;
-              navDragGesture = true;
-            }
-            updateTargets(point);
-          };
+        // Корзина: удаление с подтверждением
+        if (targets?.trashEl) {
+          const task = nav.byId.get(sourceId);
+          if (task) openDeleteTaskModal(task, () => reloadNav());
+          return;
+        }
 
-          document.addEventListener('dragover', handleMove, { capture: true, passive: false });
-          document.addEventListener('pointermove', handleMove, { passive: true });
-          document.addEventListener('touchmove', handleMove, { passive: true });
+        // «Спуститься»: перенос внутрь папки + открытие этой папки
+        if (targets?.descendEl && descendTargetId) {
+          moveIntoFolder(sourceId, descendTargetId, true);
+          return;
+        }
 
-          navDragCleanup = () => {
-            document.removeEventListener('dragover', handleMove, true);
-            document.removeEventListener('pointermove', handleMove);
-            document.removeEventListener('touchmove', handleMove);
-          };
-        },
-        onEnd: (evt) => {
-          draggedId = draggedId || evt.item?.dataset?.id || null;
+        // Хлебная крошка: перенос в папку-предка
+        if (targets?.crumbEl?.dataset.id) {
+          moveIntoFolder(sourceId, targets.crumbEl.dataset.id);
+          return;
+        }
 
-          const originalEvent = evt.originalEvent;
-          // Esc / дроп вне окна / отменённый тач — ничего не переносим
-          const canceled = (originalEvent?.type === 'dragend' && originalEvent.dropEffect === 'none')
-            || originalEvent?.type === 'touchcancel';
-          const point = pointFromEvent(originalEvent);
-          const targets = point && !canceled ? resolveTargets(point) : null;
-          const sourceId = draggedId;
-          const descendTargetId = hoverFolderId;
-          const hadMove = dragMoved;
-          const hasDropTarget = !!(targets && (
-            targets.trashEl
-            || targets.descendEl
-            || targets.crumbEl?.dataset.id
-            || targets.folderEl?.dataset.id
-          ));
+        // Обычный перенос в папку без открытия
+        if (targets?.folderEl?.dataset.id) {
+          moveIntoFolder(sourceId, targets.folderEl.dataset.id);
+        }
+      }
 
-          // Клик после обычного тапа/удержания без перемещения не глотаем:
-          // он должен открывать просмотр задачи.
-          if (!canceled && (hadMove || hasDropTarget)) {
-            suppressClickUntil = Date.now() + 350;
-          }
+      const cancelGestureTimer = (g) => {
+        if (!g || !g.timer) return;
+        clearTimeout(g.timer);
+        g.timer = null;
+      };
 
-          detachNavDragTracking();
-          hideNavDragBar();
-          clearTargets();
-          draggedId = null;
-          hoverFolderId = null;
-          dragMoved = false;
-          dragStartPoint = null;
+      const handlePointerDown = (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const item = event.target.closest?.('.nav-item');
+        if (!item || !main.contains(item)) return;
+        if (event.target.closest?.('[data-nav-action]')) return;
 
-          if (!sourceId) return;
+        if (gesture) {
+          cancelGestureTimer(gesture);
+          clearDragVisuals(gesture.item);
+          gesture = null;
+        }
 
-          // Корзина: удаление с подтверждением
-          if (targets?.trashEl) {
-            const task = nav.byId.get(sourceId);
-            if (task) openDeleteTaskModal(task, () => reloadNav());
+        const g = {
+          pointerId: event.pointerId,
+          pointerType: event.pointerType || 'mouse',
+          item,
+          x0: event.clientX,
+          y0: event.clientY,
+          x: event.clientX,
+          y: event.clientY,
+          dragActive: false,
+          cancelled: false,
+          timer: null
+        };
+        gesture = g;
+
+        if (g.pointerType !== 'mouse') {
+          g.timer = window.setTimeout(() => {
+            if (gesture !== g || g.cancelled) return;
+            g.timer = null;
+            startDrag();
+          }, DRAG_HOLD_MS);
+        }
+      };
+
+      const handlePointerMove = (event) => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const point = { x: event.clientX, y: event.clientY };
+        gesture.x = point.x;
+        gesture.y = point.y;
+        const distance = Math.hypot(point.x - gesture.x0, point.y - gesture.y0);
+
+        if (!gesture.dragActive) {
+          if (gesture.pointerType === 'mouse') {
+            if (distance > 5) startDrag();
+          } else if (distance > TAP_SLOP) {
+            // До начала long-press движение — это скролл, а не drag.
+            gesture.cancelled = true;
+            cancelGestureTimer(gesture);
             return;
-          }
-
-          // «Спуститься»: перенос внутрь папки + открытие этой папки
-          if (targets?.descendEl && descendTargetId) {
-            moveIntoFolder(sourceId, descendTargetId, true);
-            return;
-          }
-
-          // Хлебная крошка: перенос в папку-предка
-          if (targets?.crumbEl?.dataset.id) {
-            moveIntoFolder(sourceId, targets.crumbEl.dataset.id);
-            return;
-          }
-
-          // Обычный перенос в папку без открытия
-          if (targets?.folderEl?.dataset.id) {
-            moveIntoFolder(sourceId, targets.folderEl.dataset.id);
           }
         }
-      });
+
+        if (gesture.dragActive) {
+          if (event.cancelable) event.preventDefault();
+          updateTargets(point);
+        }
+      };
+
+      const handlePointerUp = (event) => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const g = gesture;
+        cancelGestureTimer(g);
+        gesture = null;
+
+        const point = { x: event.clientX, y: event.clientY };
+        const distance = Math.hypot(point.x - g.x0, point.y - g.y0);
+
+        if (g.cancelled) {
+          clearDragVisuals(g.item);
+          return;
+        }
+
+        if (g.dragActive && distance > TAP_SLOP) {
+          updateTargets(point);
+          const targets = resolveTargets(point);
+          const sourceId = draggedId;
+          const descendTargetId = hoverFolderId;
+          clearDragVisuals(g.item);
+          suppressClickUntil = Date.now() + 350;
+          lastTapHandledAt = Date.now();
+          handleDrop(sourceId, targets, descendTargetId);
+          return;
+        }
+
+        clearDragVisuals(g.item);
+        if (distance <= TAP_SLOP && !event.target.closest?.('[data-nav-action]')) {
+          lastTapHandledAt = Date.now();
+          activateNavItem(g.item);
+        }
+      };
+
+      const handlePointerCancel = (event) => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const g = gesture;
+        cancelGestureTimer(g);
+        gesture = null;
+        clearDragVisuals(g.item);
+      };
+
+      const handleTouchMove = (event) => {
+        if (gesture && gesture.dragActive && event.cancelable) {
+          event.preventDefault();
+        }
+      };
+
+      main.addEventListener('pointerdown', handlePointerDown);
+      document.addEventListener('pointermove', handlePointerMove, { passive: false });
+      document.addEventListener('pointerup', handlePointerUp);
+      document.addEventListener('pointercancel', handlePointerCancel);
+      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+
+      navPointerCleanup = () => {
+        if (gesture) {
+          cancelGestureTimer(gesture);
+          clearDragVisuals(gesture.item);
+          gesture = null;
+        }
+        main.removeEventListener('pointerdown', handlePointerDown);
+        document.removeEventListener('pointermove', handlePointerMove);
+        document.removeEventListener('pointerup', handlePointerUp);
+        document.removeEventListener('pointercancel', handlePointerCancel);
+        document.removeEventListener('touchmove', handleTouchMove);
+      };
     }
 
     window.__navCleanup = clearNavViewCleanup;

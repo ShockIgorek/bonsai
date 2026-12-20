@@ -38,6 +38,49 @@ function leaf(id, name, options = {}) {
   };
 }
 
+test('тап по карточке задачи надёжно открывает просмотр', async () => {
+  const window = setupDom();
+  setNow(NOW);
+  installMemoryStorage({
+    'bonsai-tasks-tree': {
+      id: 'root',
+      name: 'Мои задачи',
+      children: [
+        leaf('tap-target', 'Задача для тапа')
+      ]
+    }
+  });
+
+  try {
+    const { renderNavView } = await import('../src/views/nav-view.js');
+    renderNavView();
+
+    const item = document.querySelector('.nav-item[data-id="tap-target"]');
+    assert.ok(item);
+
+    item.dispatchEvent(new window.PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: 20,
+      clientY: 20
+    }));
+    document.dispatchEvent(new window.PointerEvent('pointerup', {
+      bubbles: true,
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: 22,
+      clientY: 23
+    }));
+
+    assert.ok(document.querySelector('.task-view-screen'), 'просмотр задачи должен открыться');
+    document.querySelector('.task-view-screen [data-action="close"]')?.click();
+  } finally {
+    window.__navCleanup?.();
+    window.close();
+  }
+});
+
 test('в навигации у папок сетка фото (до 4), процент выполненных и КД на задачах', async () => {
   const window = setupDom();
   setNow(NOW);

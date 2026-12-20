@@ -104,10 +104,10 @@ navSortStyle.textContent = `
     align-items: center;
     justify-content: flex-start;
     gap: 2px;
-    height: 224px;
+    height: 214px;
     overflow: hidden;
     cursor: pointer;
-    padding: 8px 6px 8px;
+    padding: 6px 6px;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -125,9 +125,40 @@ navSortStyle.textContent = `
   .nav-item.is-folder .nav-item-media-frame {
     background: var(--bg-card);
   }
-  .nav-item-name {
+  .nav-item-meta-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
-    flex-shrink: 0;
+    height: 18px;
+    flex: 0 0 18px;
+    overflow: hidden;
+  }
+  .nav-item-meta-slot .nav-item-status {
+    margin-top: 0;
+    min-height: 0;
+  }
+  .nav-item-name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 32px;
+    flex: 0 0 32px;
+    overflow: hidden;
+  }
+  .nav-item-name span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--text-main);
+    word-break: break-word;
   }
   .nav-item-media-frame {
     position: relative;
@@ -274,7 +305,7 @@ navSortStyle.textContent = `
     text-overflow: ellipsis;
   }
   .nav-task-timer:empty {
-    display: none;
+    visibility: hidden;
   }
   .nav-task-timer svg {
     width: 12px;
@@ -290,16 +321,17 @@ navSortStyle.textContent = `
     align-items: center;
     justify-content: center;
     gap: 14px;
-    margin-top: 2px;
+    height: 34px;
+    flex: 0 0 34px;
   }
   .nav-card-footer {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 14px;
+    height: 14px;
+    flex: 0 0 14px;
     margin-top: auto;
-    padding-top: 2px;
     box-sizing: border-box;
   }
   .nav-task-since {
@@ -843,14 +875,16 @@ export function renderNavView() {
                   ${mediaContent}
                   ${cooldownOverlay}
                 </div>
-                ${isFolder ? `
-                  <div class="nav-item-percent" title="Выполнено ${folderSummary.completed} из ${folderSummary.total}">${folderSummary.percent}% выполнено</div>
-                ` : cooldownInfo ? `
-                  <div class="nav-item-cooldown-label" data-nav-cooldown-label="${child.id}">${cooldownInfo.label}</div>
-                ` : (status ? `
-                  <div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>
-                ` : '')}
-                <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
+                <div class="nav-item-meta-slot">
+                  ${isFolder ? `
+                    <div class="nav-item-percent" title="Выполнено ${folderSummary.completed} из ${folderSummary.total}">${folderSummary.percent}% выполнено</div>
+                  ` : cooldownInfo ? `
+                    <div class="nav-item-cooldown-label" data-nav-cooldown-label="${child.id}">${cooldownInfo.label}</div>
+                  ` : (status ? `
+                    <div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>
+                  ` : '')}
+                </div>
+                <div class="nav-item-name"><span>${child.name}</span></div>
                 ${!isFolder ? `<div class="nav-task-timer ${timerIsRunning ? 'is-running' : (timerIsPaused ? 'is-paused' : '')}"${taskTimer ? ` data-timer-task="${child.id}"` : ''}>${taskTimer ? `${ICONS.timer}<span>${formatDigitalTimer(getTimerElapsedMs(taskTimer))}${timerIsPaused ? ' · пауза' : ''}</span>` : ''}</div>` : ''}
                 ${!isFolder ? `
                   <div class="nav-item-actions">
@@ -868,7 +902,7 @@ export function renderNavView() {
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 224px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 214px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>

@@ -122,6 +122,7 @@ test('на карточке показан срок из «Когда показ
     assert.ok(!restore.textContent.includes('восстановится'));
     assert.ok(countdown.textContent.trim().startsWith('через'), countdown.textContent);
     assert.ok(weight.textContent.trim().startsWith('вес через'), weight.textContent);
+    assert.equal(main.querySelector('.tinder-completions').textContent.trim(), 'выполнений: 1');
     assert.ok(!main.textContent.includes('8 ч'), '8-часовое восстановление не должно подменять выбранный срок');
   } finally {
     window.__tinderCleanup?.();

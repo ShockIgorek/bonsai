@@ -339,9 +339,23 @@ style.textContent = `
   .tinder-metric-source.is-fact { color: var(--accent); }
   .tinder-metric-source.is-calibrated { color: var(--text-secondary); }
   .tinder-metric-source.is-estimate { color: var(--text-muted); }
+  .tinder-completions {
+    position: absolute;
+    top: 54px;
+    left: 16px;
+    z-index: 10;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .tinder-connection-links {
     position: absolute;
-    top: 58px;
+    top: 78px;
     z-index: 11;
     display: flex;
     flex-direction: column;
@@ -1246,6 +1260,9 @@ export function renderTinderView() {
     } = buildTaskCardContext(leaf, index);
 
     const moodList = getVisibleActivities();
+    const completionsCount = Array.isArray(leaf.completionHistory)
+      ? leaf.completionHistory.length
+      : 0;
 
     const cardClass = interactive
       ? 'tinder-card tinder-focus-card'
@@ -1367,6 +1384,7 @@ export function renderTinderView() {
           <div id="tinder-counter" class="tinder-counter" style="position: absolute; top: 16px; left: 16px; z-index: 10; height: 36px; display: flex; color: var(--text-main); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">
             ${formatCounter(currentIndex)}
           </div>
+          <div class="tinder-completions" title="Выполнений: ${completionsCount}">выполнений: ${completionsCount}</div>
 
           ${interactive && (previousLinks.length || nextLinks.length) ? `
             <div class="tinder-connection-links is-prev" aria-label="Предыдущие по связи">

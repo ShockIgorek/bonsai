@@ -117,11 +117,18 @@ navSortStyle.textContent = `
     -webkit-touch-callout: none;
     box-sizing: border-box;
   }
+  .nav-item > * {
+    flex-shrink: 0;
+  }
   .nav-item.is-folder {
     background: var(--bg-panel);
   }
   .nav-item.is-folder .nav-item-media-frame {
     background: var(--bg-card);
+  }
+  .nav-item-name {
+    width: 100%;
+    flex-shrink: 0;
   }
   .nav-item-media-frame {
     position: relative;

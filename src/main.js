@@ -53,6 +53,8 @@ registerSW({
       registration.update().catch(() => {});
     };
 
+    // Проверяем обновление сразу при открытии, чтобы PWA не жила со старой сборкой.
+    checkForUpdate();
     window.setInterval(checkForUpdate, 60 * 60 * 1000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkForUpdate();

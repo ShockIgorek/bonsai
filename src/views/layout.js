@@ -5,6 +5,7 @@ import {
   setActiveActivity
 } from '../data/activities-store.js';
 import { ICONS } from '../utils/icons.js';
+import { openBurgerMenu } from './burger-menu.js';
 import { getActivityMode, setActivityMode, defaultMode } from '../data/activity-modes.js';
 import { getPreferredTimer, getRunningTimers, getTimerElapsedMs } from '../data/timer-store.js';
 import { formatTimerClock } from '../utils/format-time.js';
@@ -110,7 +111,7 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
 
   // Обработчик бургер-меню (открывает меню импорта/экспорта)
   app.querySelector('.burger-menu')?.addEventListener('click', () => {
-    import('./burger-menu.js').then(m => m.openBurgerMenu());
+    openBurgerMenu();
   });
 
   // Обработчик клика на название настроения (toggle: в настроения / обратно)

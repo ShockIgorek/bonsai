@@ -24,6 +24,7 @@ function formatBackupDate(timestamp) {
  */
 
 export function openBurgerMenu() {
+  const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
   const screen = document.createElement('div');
   screen.className = 'burger-screen';
   screen.style.cssText = `
@@ -113,7 +114,7 @@ export function openBurgerMenu() {
         Очистить все задачи
       </button>
       <div style="padding-top: 4px; text-align: center; font-size: 11px; color: var(--text-muted);">
-        сборка ${__BUILD_ID__}
+        сборка ${buildId}
       </div>
     </div>
   `;

@@ -289,7 +289,7 @@ navSortStyle.textContent = `
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 14px;
     margin-top: 2px;
   }
   .nav-card-footer {

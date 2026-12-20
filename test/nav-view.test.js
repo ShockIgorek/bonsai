@@ -80,7 +80,14 @@ test('тап по карточке задачи надёжно открывае�
 
     const taskView = document.querySelector('.task-view-screen');
     assert.ok(taskView, 'просмотр задачи должен открыться');
+    assert.ok(taskView.querySelector('.task-view-photo'));
+    assert.ok(taskView.querySelector('.task-view-body'));
     assert.ok(taskView.textContent.includes('заметка после выполнения'), 'заметка тоже должна отрисоваться');
+    const editButton = taskView.querySelector('#tv-edit');
+    assert.ok(editButton.querySelector('svg'), 'у кнопки редактирования SVG-карандаш');
+    assert.ok(!editButton.textContent.includes('✏️'));
+    assert.ok(!taskView.textContent.includes('➕'));
+    assert.ok(!taskView.textContent.includes('🗑️'));
     taskView.querySelector('[data-action="close"]')?.click();
   } finally {
     window.__navCleanup?.();

@@ -21,6 +21,69 @@ import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openDeleteTaskModal } from './task-modal.js';
 import { openHorizonForTask } from './task-horizon.js';
 
+const taskViewStyle = document.createElement('style');
+taskViewStyle.textContent = `
+  .task-view-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 20px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+  .task-view-photo {
+    width: 100%;
+    height: 240px;
+    max-height: 45vh;
+    background: var(--bg-panel);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-sizing: border-box;
+  }
+  .task-view-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: var(--bg-panel);
+  }
+  .task-view-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .task-view-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .task-view-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+  }
+  .task-view-action-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+  }
+`;
+document.head.appendChild(taskViewStyle);
+
 /**
  * Открывает полноэкранный экран деталей задачи.
  * @param {object} task — объект задачи (из nav.byId)
@@ -37,6 +100,7 @@ export function openTaskView(task, onChanged) {
     z-index: 2000;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     box-sizing: border-box;
   `;
 
@@ -62,12 +126,12 @@ export function openTaskView(task, onChanged) {
       <h1 id="task-view-title" class="task-view-title" style="font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0; flex: 1; white-space: normal; overflow-wrap: anywhere;">${task.name}</h1>
     </div>
 
-    <div class="task-view-body" style="flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px;">
+    <div class="task-view-body">
       
       <!-- Картинка -->
-      <div style="width: 100%; height: 160px; background: var(--bg-panel); border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border);">
+      <div class="task-view-photo">
         ${task.image
-          ? `<img ${imageAttrs(task.image)} alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
+          ? `<img ${imageAttrs(task.image)} alt="" draggable="false" />`
           : `<span style="display: flex; opacity: 0.55;">${isFolder ? ICONS.folder : ICONS.sprout}</span>`}
       </div>
 
@@ -147,21 +211,24 @@ export function openTaskView(task, onChanged) {
       </div>
 
       <!-- Кнопки действий -->
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+      <div class="task-view-actions">
         <button id="tv-complete" class="btn-save" style="background: var(--accent); color: var(--bg-main); ${canComplete ? '' : 'opacity: 0.45; cursor: not-allowed;'}" ${canComplete ? '' : 'disabled'}>
           ${canComplete ? 'Выполнить' : 'Сначала закрой подзадачи'}
         </button>
         
-        <button id="tv-edit" class="btn-save" style="background: var(--bg-panel); color: var(--text-main);">
-          ✏️ Редактировать
+        <button id="tv-edit" class="btn-save task-view-action-btn" style="background: var(--bg-panel); color: var(--text-main);">
+          <span class="task-view-action-icon" aria-hidden="true">${ICONS.edit}</span>
+          Редактировать
         </button>
         
-        <button id="tv-subtask" class="btn-save" style="background: var(--bg-panel); color: var(--text-main);">
-          ➕ Добавить подзадачу
+        <button id="tv-subtask" class="btn-save task-view-action-btn" style="background: var(--bg-panel); color: var(--text-main);">
+          <span class="task-view-action-icon" aria-hidden="true">${ICONS.plus}</span>
+          Добавить подзадачу
         </button>
         
-        <button id="tv-delete" class="btn-save" style="background: #e5484d; color: white;">
-          🗑️ Удалить
+        <button id="tv-delete" class="btn-save task-view-action-btn" style="background: #e5484d; color: white;">
+          <span class="task-view-action-icon" aria-hidden="true">${ICONS.trash}</span>
+          Удалить
         </button>
       </div>
     </div>

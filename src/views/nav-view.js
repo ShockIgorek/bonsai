@@ -7,6 +7,9 @@ import { metricOpacity, metricTextShadow } from '../utils/metric-style.js';
 import { getThemeFilter } from '../utils/theme-filter.js';
 import { getTaskStatus, TASK_STATUS_LABELS } from '../logic/task-status.js';
 import { getTaskRecoveryState } from '../data/recovery-store.js';
+import { getCooldownState } from '../logic/cyclic-schedule.js';
+import { getLastCompletionAt } from '../logic/recovery.js';
+import { cooldownPercent, cooldownSweepDegrees, cooldownShadeBackground } from '../utils/cooldown-display.js';
 import { imageAttrs, hydrateImages } from '../utils/image-src.js';
 import { ICONS } from '../utils/icons.js';
 import { openAddTaskModal, openEditTaskModal, openDeleteTaskModal } from './task-modal.js';
@@ -79,12 +82,261 @@ navSortStyle.textContent = `
     outline-offset: 2px;
     background: color-mix(in srgb, var(--danger) 20%, var(--bg-panel));
   }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 16px;
+    overflow-y: auto;
+    align-content: start;
+  }
+  .nav-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    height: 168px;
+    overflow: hidden;
+    cursor: pointer;
+    padding: 10px 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    transition: transform 0.15s, border-color 0.15s;
+    user-select: none;
+    -webkit-touch-callout: none;
+    box-sizing: border-box;
+  }
+  .nav-item-media-frame {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex: 0 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-panel);
+  }
+  .nav-item-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .nav-item-emoji {
+    font-size: 34px;
+    line-height: 1;
+  }
+  .nav-folder-photos {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    gap: 2px;
+    background: var(--bg-panel);
+  }
+  .nav-folder-photos img {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .nav-folder-fallback {
+    color: var(--text-muted);
+  }
+  .nav-folder-fallback svg {
+    width: 30px;
+    height: 30px;
+    stroke: currentColor;
+    opacity: 0.75;
+  }
+  .nav-folder-count {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 3;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--bg-main) 74%, transparent);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .nav-item-percent {
+    max-width: 100%;
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .nav-cooldown-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    transition: background 0.3s linear;
+  }
+  .nav-cooldown-hand {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 50%;
+    width: 2px;
+    margin-left: -1px;
+    transform-origin: 50% 100%;
+    background: color-mix(in srgb, var(--text-main) 35%, transparent);
+    box-shadow: 0 0 6px 1px color-mix(in srgb, var(--bg-main) 95%, transparent);
+    z-index: 2;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .nav-cooldown-percent {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+  }
+  .nav-item-cooldown-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg-main));
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
 `;
 document.head.appendChild(navSortStyle);
+
+function navTaskWord(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'задачи';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'задач';
+  return 'задач';
+}
+
+function formatNavRemaining(ms) {
+  const totalMinutes = Math.max(1, Math.ceil(Math.max(0, Number(ms) || 0) / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts = [];
+  if (days > 0) parts.push(`${days}д`);
+  if (hours > 0) parts.push(`${hours}ч`);
+  if (minutes > 0) parts.push(`${minutes}м`);
+  return `через ${parts.join(' ')}`;
+}
+
+/**
+ * Состояние КД для карточки в Навигации.
+ * Приоритет тот же, что в Тиндере: выбранный горизонт → восстановление → интервал.
+ */
+function getCooldownPresentation(task, now) {
+  if (!task || !task.isLeaf) return null;
+
+  const recovery = getTaskRecoveryState(task, now);
+
+  if (recovery && recovery.source === 'deferral') {
+    if (recovery.multiplier >= 1) return null;
+    if (recovery.deferralMode === 'tasks') {
+      return {
+        ratio: recovery.multiplier,
+        remainingMs: 0,
+        label: `после ${recovery.remainingTasks} ${navTaskWord(recovery.remainingTasks)}`
+      };
+    }
+    const remainingMs = Math.max(0, Number(recovery.remainingMs) || 0);
+    return {
+      ratio: recovery.multiplier,
+      remainingMs,
+      label: formatNavRemaining(remainingMs)
+    };
+  }
+
+  if (recovery && recovery.source === 'recovery' && recovery.multiplier < 1) {
+    const remainingMs = Math.max(0, Number(recovery.remainingMs) || 0);
+    return {
+      ratio: recovery.multiplier,
+      remainingMs,
+      label: formatNavRemaining(remainingMs)
+    };
+  }
+
+  if (task.type === 'cyclic') {
+    const cooldown = getCooldownState(task, now);
+    if (cooldown.isCooling) {
+      const remainingMs = Math.max(0, cooldown.remainingMs);
+      return {
+        ratio: cooldown.ratio,
+        remainingMs,
+        label: formatNavRemaining(remainingMs)
+      };
+    }
+  }
+
+  return null;
+}
+
+function isTaskCompleted(task, now) {
+  if (!task || !task.isLeaf) return false;
+  if (getLastCompletionAt(task) === null) return false;
+
+  const recovery = getTaskRecoveryState(task, now);
+  if (recovery && recovery.source === 'deferral') {
+    return recovery.multiplier < 1;
+  }
+  if (recovery && recovery.multiplier < 1) return true;
+
+  if (task.type === 'cyclic') {
+    const cooldown = getCooldownState(task, now);
+    if (cooldown.isCooling) return true;
+  }
+  return false;
+}
 
 let navSortable = null;
 let navDragCleanup = null;
 let navDragBar = null;
+let navCooldownTimer = null;
+
+function clearNavCooldownTimer() {
+  if (!navCooldownTimer) return;
+  clearInterval(navCooldownTimer);
+  navCooldownTimer = null;
+}
 
 function detachNavDragTracking() {
   if (navDragCleanup) {
@@ -259,6 +511,7 @@ export function renderNavView() {
   function render() {
     detachNavDragTracking();
     hideNavDragBar();
+    clearNavCooldownTimer();
     if (navSortable) {
       navSortable.destroy();
       navSortable = null;
@@ -268,8 +521,51 @@ export function renderNavView() {
     if (!node) return;
     const children = nav.children.filter(child => isVisible(child.id));
     const priorityResolver = createPriorityResolver(nav, activeMoodId);
+    const now = Date.now();
     let suppressClickUntil = 0;
     const breadcrumbs = nav.breadcrumbs;
+
+    function getFolderSummary(folder) {
+      const summary = { total: 0, completed: 0, photos: [] };
+
+      function walk(folderNode) {
+        for (const childId of folderNode.childIds || []) {
+          const child = nav.byId.get(childId);
+          if (!child) continue;
+          if (!child.isLeaf) {
+            walk(child);
+            continue;
+          }
+          summary.total += 1;
+          if (isTaskCompleted(child, now)) summary.completed += 1;
+          if (child.image && summary.photos.length < 4) {
+            summary.photos.push(child.image);
+          }
+        }
+      }
+
+      walk(folder);
+      summary.percent = summary.total > 0
+        ? Math.round((summary.completed / summary.total) * 100)
+        : 0;
+      return summary;
+    }
+
+    function renderFolderPreview(summary) {
+      if (!summary.photos.length) {
+        return `<span class="nav-folder-fallback">${ICONS.folder}</span>`;
+      }
+
+      const count = summary.photos.length;
+      const columns = count === 1 ? '1fr' : '1fr 1fr';
+      const rows = count <= 2 ? '1fr' : '1fr 1fr';
+
+      return `
+        <div class="nav-folder-photos" style="grid-template-columns:${columns}; grid-template-rows:${rows};">
+          ${summary.photos.map(ref => `<img ${imageAttrs(ref)} alt="" draggable="false" style="filter:${themeFilter};" />`).join('')}
+        </div>
+      `;
+    }
 
     // Для крошек собираем id
     const breadcrumbIds = [];
@@ -297,13 +593,12 @@ export function renderNavView() {
           </div>
         </div>
 
-        <div class="nav-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px; overflow-y: auto; align-content: start;">
+        <div class="nav-grid">
           ${children.map(child => {
             const isFolder = !child.isLeaf;
-            const opacity = '1';
             const childCount = isFolder ? child.childIds.length : 0;
             const priority = priorityResolver.resolve(child.id);
-            const recovery = isFolder ? null : getTaskRecoveryState(child);
+            const recovery = isFolder ? null : getTaskRecoveryState(child, now);
             const status = isFolder ? null : getTaskStatus(child, {
               hidden: false,
               resting: !!(recovery && recovery.inRest),
@@ -313,32 +608,43 @@ export function renderNavView() {
             const statusLabel = status ? TASK_STATUS_LABELS[status] : '';
             const priorityOpacity = metricOpacity(priority);
             const priorityGlow = metricTextShadow(priority, 'var(--accent)');
+            const cooldownInfo = isFolder ? null : getCooldownPresentation(child, now);
+            const folderSummary = isFolder ? getFolderSummary(child) : null;
 
-            // Иконка: картинка (если есть), эмодзи или папка
-            let iconHtml = '';
-            if (child.image) {
-              iconHtml = `<img ${imageAttrs(child.image)} alt="" draggable="false" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px; filter: ${themeFilter}; pointer-events: none; -webkit-user-drag: none;" />`;
-            } else if (isFolder) {
-              iconHtml = '📁';
-            } else {
-              iconHtml = getTaskEmoji(child.name);
-            }
-            
+            const mediaContent = isFolder
+              ? renderFolderPreview(folderSummary)
+              : (child.image
+                ? `<img ${imageAttrs(child.image)} class="nav-item-photo" alt="" draggable="false" style="filter:${themeFilter};" />`
+                : `<span class="nav-item-emoji">${getTaskEmoji(child.name)}</span>`);
+
+            const cooldownOverlay = cooldownInfo ? `
+              <div class="nav-cooldown-shade" style="background:${cooldownShadeBackground(cooldownInfo.ratio)};"></div>
+              <div class="nav-cooldown-hand" style="transform:rotate(${cooldownSweepDegrees(cooldownInfo.ratio)}deg);"></div>
+              <div class="nav-cooldown-percent">${cooldownPercent(cooldownInfo.ratio)}%</div>
+            ` : '';
+
             return `
-              <div class="nav-item" data-id="${child.id}" data-is-folder="${isFolder}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 150px; overflow: hidden; cursor: pointer; padding: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; opacity: ${opacity}; user-select: none; -webkit-touch-callout: none;">
-                ${!isFolder ? `<div class="nav-item-priority" style="position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: var(--accent); opacity: ${priorityOpacity}; text-shadow: ${priorityGlow};">${priority.toFixed(1)}</div>` : ''}
-                <div class="nav-item-icon" style="position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1; filter: ${themeFilter};">
-                  ${iconHtml}
-                  ${isFolder ? `<div style="position: absolute; inset: 0; background: color-mix(in srgb, var(--bg-main) 65%, transparent); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-main); font-size: 16px; font-weight: 800;">${childCount}</div>` : ''}
+              <div class="nav-item" data-id="${child.id}" data-is-folder="${isFolder}" data-has-cooldown="${cooldownInfo ? 'true' : 'false'}">
+                ${!isFolder ? `<div class="nav-item-priority" style="position: absolute; top: 6px; left: 8px; z-index: 3; font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: var(--accent); opacity: ${priorityOpacity}; text-shadow: ${priorityGlow};">${priority.toFixed(1)}</div>` : ''}
+                ${isFolder ? `<div class="nav-folder-count" title="Вложенных элементов: ${childCount}">${childCount}</div>` : ''}
+                <div class="nav-item-media-frame">
+                  ${mediaContent}
+                  ${cooldownOverlay}
                 </div>
-                ${status ? `<div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>` : ''}
+                ${isFolder ? `
+                  <div class="nav-item-percent" title="Выполнено ${folderSummary.completed} из ${folderSummary.total}">${folderSummary.percent}% выполнено</div>
+                ` : cooldownInfo ? `
+                  <div class="nav-item-cooldown-label" data-nav-cooldown-label="${child.id}">${cooldownInfo.label}</div>
+                ` : (status ? `
+                  <div class="nav-item-status"><span class="task-status is-${status}">${statusLabel}</span></div>
+                ` : '')}
                 <div class="nav-item-name" style="font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-main); word-break: break-word; min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${child.name}</div>
               </div>
             `;
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 150px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 168px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>
@@ -601,6 +907,39 @@ export function renderNavView() {
           }
         }
       });
+    }
+
+    window.__navCleanup = clearNavCooldownTimer;
+    if (children.some(child => child.isLeaf)) {
+      const updateCooldowns = () => {
+        const currentNow = Date.now();
+        let needsRender = false;
+
+        main.querySelectorAll('.nav-item[data-is-folder="false"]').forEach(item => {
+          const task = nav.byId.get(item.dataset.id);
+          if (!task) return;
+
+          const info = getCooldownPresentation(task, currentNow);
+          const hadCooldown = item.dataset.hasCooldown === 'true';
+          if (Boolean(info) !== hadCooldown) {
+            needsRender = true;
+            return;
+          }
+          if (!info) return;
+
+          const shade = item.querySelector('.nav-cooldown-shade');
+          if (shade) shade.style.background = cooldownShadeBackground(info.ratio);
+          const hand = item.querySelector('.nav-cooldown-hand');
+          if (hand) hand.style.transform = `rotate(${cooldownSweepDegrees(info.ratio)}deg)`;
+          const percent = item.querySelector('.nav-cooldown-percent');
+          if (percent) percent.textContent = `${cooldownPercent(info.ratio)}%`;
+          const label = item.querySelector('[data-nav-cooldown-label]');
+          if (label) label.textContent = info.label;
+        });
+
+        if (needsRender) render();
+      };
+      navCooldownTimer = setInterval(updateCooldowns, 30000);
     }
   }
 

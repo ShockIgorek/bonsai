@@ -40,6 +40,10 @@ export function renderLayout({ showTabs = true, showHeader = true } = {}) {
     window.__listCleanup();
     window.__listCleanup = null;
   }
+  if (typeof window.__navCleanup === 'function') {
+    window.__navCleanup();
+    window.__navCleanup = null;
+  }
 
   // Текущий режим (для подсветки таб-бара)
   const activities = getVisibleActivities();

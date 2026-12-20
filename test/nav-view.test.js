@@ -90,6 +90,14 @@ test('в навигации у папок сетка фото (до 4), проц
     const { renderNavView } = await import('../src/views/nav-view.js');
     renderNavView();
 
+    const order = Array.from(document.querySelectorAll('.nav-item'))
+      .map(item => item.dataset.id);
+    assert.deepEqual(
+      order,
+      ['folder', 'done-1', 'active'],
+      'папки сверху, задачи — от свежего выполнения к старому'
+    );
+
     const folder = document.querySelector('.nav-item[data-id="folder"]');
     assert.ok(folder, 'карточка папки должна быть');
     assert.equal(folder.querySelectorAll('.nav-folder-photos img').length, 4, 'не больше 4 фото');

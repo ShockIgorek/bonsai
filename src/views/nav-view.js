@@ -104,8 +104,7 @@ navSortStyle.textContent = `
     align-items: center;
     justify-content: flex-start;
     gap: 2px;
-    min-height: 168px;
-    height: auto;
+    height: 224px;
     overflow: hidden;
     cursor: pointer;
     padding: 8px 6px 8px;
@@ -696,6 +695,14 @@ export function renderNavView() {
     const node = nav.current;
     if (!node) return;
     const children = nav.children.filter(child => isVisible(child.id));
+    const orderedChildren = children.slice().sort((a, b) => {
+      if (a.isLeaf !== b.isLeaf) return a.isLeaf ? 1 : -1;
+      if (!a.isLeaf) return 0;
+
+      const aAt = getLastCompletionAt(a) || 0;
+      const bAt = getLastCompletionAt(b) || 0;
+      return bAt - aAt;
+    });
     const priorityResolver = createPriorityResolver(nav, activeMoodId);
     const now = Date.now();
     let suppressClickUntil = 0;
@@ -771,7 +778,7 @@ export function renderNavView() {
         </div>
 
         <div class="nav-grid">
-          ${children.map(child => {
+          ${orderedChildren.map(child => {
             const isFolder = !child.isLeaf;
             const childCount = isFolder ? child.childIds.length : 0;
             const priority = priorityResolver.resolve(child.id);
@@ -861,7 +868,7 @@ export function renderNavView() {
           }).join('')}
           
           <!-- Карточка "Добавить" (как в настроениях) -->
-          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 168px; height: auto; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
+          <div id="nav-add-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 224px; cursor: pointer; padding: 12px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 16px; transition: transform 0.15s, border-color 0.15s; box-sizing: border-box;">
             <div style="font-size: 40px; line-height: 1; color: var(--text-muted);">+</div>
             <div style="font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary);">Добавить</div>
           </div>

@@ -38,8 +38,6 @@ taskViewStyle.textContent = `
   }
   .task-view-photo {
     width: 100%;
-    height: 240px;
-    max-height: 45vh;
     background: var(--bg-panel);
     border-radius: 18px;
     display: flex;
@@ -49,12 +47,13 @@ taskViewStyle.textContent = `
     border: 1px solid var(--border);
     box-sizing: border-box;
   }
+  .task-view-photo.is-empty {
+    height: 180px;
+  }
   .task-view-photo img {
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: auto;
     display: block;
-    background: var(--bg-panel);
   }
   .task-view-actions {
     display: flex;
@@ -129,7 +128,7 @@ export function openTaskView(task, onChanged) {
     <div class="task-view-body">
       
       <!-- Картинка -->
-      <div class="task-view-photo">
+      <div class="task-view-photo ${task.image ? 'has-image' : 'is-empty'}">
         ${task.image
           ? `<img ${imageAttrs(task.image)} alt="" draggable="false" />`
           : `<span style="display: flex; opacity: 0.55;">${isFolder ? ICONS.folder : ICONS.sprout}</span>`}
